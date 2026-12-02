@@ -57,6 +57,7 @@ the skill's own methodology.
 | `devartslab-code-review`            | Pre-push code review and security gate. Run before every git push, pull request, or commit                     |
 | `devartslab-contact-vetting`        | Log, triage, and vet inbound professional inquiries against supply chain and governance criteria               |
 | `devartslab-cv-compiler`            | Convert historical career information into a single interconnected career content bank                         |
+| `devartslab-devin-cloud-handoff`    | Recover Devin Cloud session context and continue locally after suspension or quota interruption              |
 | `devartslab-distribution-checklist` | Evaluate a finished tool/app for distribution formats and open-source readiness                                |
 | `devartslab-figma-figjam-sync`      | Sync a source diagram in the IDE to an editable FigJam board via the Figma MCP                                 |
 | `devartslab-forensic-report`        | Verify claims against primary sources and emit a telegraphic verdict with evidence refs                        |
