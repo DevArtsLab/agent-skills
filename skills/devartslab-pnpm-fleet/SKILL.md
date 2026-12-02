@@ -24,6 +24,7 @@ bin/pnpm-fleet check [DIR]  # fleet audit, exit 1 on violations (default: siblin
 bin/pnpm-fleet apply REPO   # .npmrc + packageManager pin into one repo
 bin/pnpm-fleet pin VERSION  # re-pin every repo + fleet.conf
 bin/pnpm-fleet audit [DIR]  # vulnerability sweep
+bin/pnpm-fleet alerts [DIR] # open Dependabot alerts across repos with github remotes (exit 1 if any)
 bin/pnpm-fleet dupes REPO   # duplicate-version check
 ```
 
