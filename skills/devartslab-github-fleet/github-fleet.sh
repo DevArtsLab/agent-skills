@@ -117,7 +117,7 @@ sudo_auth="" # empty = untried, then 0/1; cached for the run
 
 human_gate() {
   # sudo is the interactive auth check only; git never runs under it.
-  [ -n "$sudo_auth" ] && return "$sudo_auth"
+  [[ -n "$sudo_auth" ]] && return "$sudo_auth"
   sudo -k
   if sudo -v; then sudo_auth=0; else sudo_auth=1; fi
   return "$sudo_auth"
@@ -129,7 +129,7 @@ prune_branches() { # branch... -> delete merged local branches in this repo
   git -C "$root" fetch origin >/dev/null 2>&1 \
     || echo "WARN  git fetch origin failed; continuing with existing refs"
   default=$(git -C "$root" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
-  if [ -z "$default" ]; then
+  if [[ -z "$default" ]]; then
     for cand in main master; do
       if git -C "$root" show-ref --verify --quiet "refs/remotes/origin/$cand" \
         || git -C "$root" show-ref --verify --quiet "refs/heads/$cand"; then
@@ -144,17 +144,17 @@ prune_branches() { # branch... -> delete merged local branches in this repo
       echo "WARN  $b: no such local branch"
       continue
     fi
-    if [ "$b" = "$current" ]; then
+    if [[ "$b" = "$current" ]]; then
       echo "SKIP  $b: checked out"
       continue
     fi
-    if [ -n "$default" ] && [ "$b" = "$default" ]; then
+    if [[ -n "$default" ]] && [[ "$b" = "$default" ]]; then
       echo "SKIP  $b: default branch"
       continue
     fi
     tip=$(git -C "$root" rev-parse "refs/heads/$b")
     short=$(git -C "$root" rev-parse --short "$tip")
-    if [ -n "$default" ] \
+    if [[ -n "$default" ]] \
       && git -C "$root" merge-base --is-ancestor "$tip" "origin/$default" 2>/dev/null; then
       # branch -d only checks against HEAD; ancestry vs origin/<default> is verified above.
       if ! human_gate; then
@@ -172,9 +172,9 @@ prune_branches() { # branch... -> delete merged local branches in this repo
       --jq '.[].headRefOid' 2>/dev/null)
     match=0
     while IFS= read -r sha; do
-      [ "$sha" = "$tip" ] && { match=1; break; }
+      [[ "$sha" = "$tip" ]] && { match=1; break; }
     done <<< "$pr_shas"
-    if [ "$match" = 1 ]; then
+    if [[ "$match" = 1 ]]; then
       if ! human_gate; then
         echo "DENIED $b (needs human: sudo password)"
         denied=1
@@ -227,7 +227,7 @@ case "$mode" in
     for r in $(repos "$@"); do sonar_one "$r" || fail=1; done
     exit "$fail" ;;
   prune)
-    if [ "$#" -eq 0 ]; then
+    if [[ "$#" -eq 0 ]]; then
       echo "usage: github-fleet.sh prune <branch> [<branch> ...]" >&2
       exit 2
     fi
