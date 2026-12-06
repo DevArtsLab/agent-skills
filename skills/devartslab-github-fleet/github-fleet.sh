@@ -5,6 +5,11 @@
 #   github-fleet.sh check [repo ...]          audit default-branch rulesets
 #   github-fleet.sh apply [--strict] [repo..] apply the standard ruleset
 #   github-fleet.sh create <name> [--private] create repo + apply ruleset
+#   github-fleet.sh sonar [repo ...]          audit SonarCloud config files
+#
+# sonar mode: automatic analysis ignores sonar-project.properties and only
+# honors .sonarcloud.properties at repo root. Repos with neither file are
+# INFO (still analyzed, just unconfigured).
 #
 # check/apply with no repo args covers every repo in $ORG.
 # Default ruleset: block deletion + block force-push on the default branch.
@@ -76,6 +81,26 @@ apply_one() {
   fi
 }
 
+has_file() { # repo path -> 0 if file exists on the default branch
+  gh api "repos/$ORG/$1/contents/$2" >/dev/null 2>&1
+}
+
+sonar_one() {
+  local repo="$1"
+  if has_file "$repo" ".sonarcloud.properties"; then
+    if has_file "$repo" "sonar-project.properties"; then
+      echo "WARN  $repo has both files; sonar-project.properties is dead weight under automatic analysis"
+    else
+      echo "PASS  $repo .sonarcloud.properties"
+    fi
+  elif has_file "$repo" "sonar-project.properties"; then
+    echo "FAIL  $repo sonar-project.properties ignored by automatic analysis; rename to .sonarcloud.properties"
+    return 1
+  else
+    echo "INFO  $repo no sonar config (analyzed with defaults once imported)"
+  fi
+}
+
 mode="${1:-check}"; shift || true
 case "$mode" in
   --strict) STRICT=1 mode=apply; shift ;;
@@ -96,5 +121,9 @@ case "$mode" in
     vis="--public"; [ "${2:-}" = "--private" ] && vis="--private"
     gh repo create "$ORG/$name" "$vis" || exit 1
     apply_one "$name" ;;
-  *) echo "usage: github-fleet.sh check|apply [--strict]|create [repos...]" >&2; exit 2 ;;
+  sonar)
+    fail=0
+    for r in $(repos "$@"); do sonar_one "$r" || fail=1; done
+    exit "$fail" ;;
+  *) echo "usage: github-fleet.sh check|apply [--strict]|create|sonar [repos...]" >&2; exit 2 ;;
 esac

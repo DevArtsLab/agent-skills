@@ -26,7 +26,15 @@ repository ruleset named `default-branch-protection`.
 ./github-fleet.sh apply                 # apply ruleset org-wide
 ./github-fleet.sh apply --strict repo   # stricter variant on one repo
 ./github-fleet.sh create my-repo        # gh repo create + protect
+./github-fleet.sh sonar                 # audit SonarCloud config files
 ```
+
+`ORG` env var overrides the target org (default `DevArtsLab`).
+
+`sonar` mode flags `sonar-project.properties` files — SonarCloud automatic
+analysis ignores them; the config filename for autoscan is
+`.sonarcloud.properties`. Repos with no sonar file report INFO (still
+analyzed with defaults once imported into the SonarCloud org).
 
 ## When to run
 
