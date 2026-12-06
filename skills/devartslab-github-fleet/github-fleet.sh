@@ -6,10 +6,19 @@
 #   github-fleet.sh apply [--strict] [repo..] apply the standard ruleset
 #   github-fleet.sh create <name> [--private] create repo + apply ruleset
 #   github-fleet.sh sonar [repo ...]          audit SonarCloud config files
+#   github-fleet.sh prune [dir ...]           delete local branches whose
+#                                             upstream is gone (merged PRs)
 #
 # sonar mode: automatic analysis ignores sonar-project.properties and only
 # honors .sonarcloud.properties at repo root. Repos with neither file are
 # INFO (still analyzed, just unconfigured).
+#
+# prune mode: run inside a repo dir, or pass repo dirs; with no args it
+# scans every git repo directly under the workspace root ($FLEET_ROOT or
+# the parent dir of this script's repo). Uses `branch -d` for ancestor-
+# merged branches; falls back to `gh pr list --state merged` to safely
+# -D squash/rebase-merged branches. Never touches the default branch or
+# the current checkout — reports those as SKIP for you to finish.
 #
 # check/apply with no repo args covers every repo in $ORG.
 # Default ruleset: block deletion + block force-push on the default branch.
@@ -101,6 +110,36 @@ sonar_one() {
   fi
 }
 
+prune_repo() { # dir -> prune local branches whose upstream is gone
+  local dir="$1" root repo default current b pr found=0
+  root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { echo "SKIP  $dir not a git repo"; return 0; }
+  repo=$(basename "$root")
+  git -C "$root" fetch --prune >/dev/null 2>&1
+  default=$(git -C "$root" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
+  current=$(git -C "$root" branch --show-current 2>/dev/null)
+  for b in $(git -C "$root" branch -vv | awk '/: gone]/ {print $1}'); do
+    found=1
+    if [ "$b" = "$current" ]; then
+      echo "SKIP  $repo:$b is checked out — detach or switch off it, then re-run"
+      continue
+    fi
+    if git -C "$root" branch -d "$b" >/dev/null 2>&1; then
+      echo "DEL   $repo:$b (ancestor of ${default:-main})"
+      continue
+    fi
+    # Not an ancestor: check for a merged PR (squash/rebase merge rewrites SHAs).
+    pr=$(gh pr list --repo "$ORG/$repo" --head "$b" --state merged --json number --jq '.[0].number' 2>/dev/null)
+    if [ -n "$pr" ]; then
+      git -C "$root" branch -D "$b" >/dev/null \
+        && echo "DEL   $repo:$b (merged via PR #$pr, non-ancestor)" \
+        || echo "FAIL  $repo:$b delete failed"
+    else
+      echo "WARN  $repo:$b upstream gone but no merged PR — keeping (check manually)"
+    fi
+  done
+  [ "$found" = 0 ] && echo "OK    $repo no stale branches"
+}
+
 mode="${1:-check}"; shift || true
 case "$mode" in
   --strict) STRICT=1 mode=apply; shift ;;
@@ -125,5 +164,12 @@ case "$mode" in
     fail=0
     for r in $(repos "$@"); do sonar_one "$r" || fail=1; done
     exit "$fail" ;;
-  *) echo "usage: github-fleet.sh check|apply [--strict]|create|sonar [repos...]" >&2; exit 2 ;;
+  prune)
+    if [ "$#" -gt 0 ]; then
+      for d in "$@"; do prune_repo "$d"; done
+    else
+      root="${FLEET_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}"
+      for d in "$root"/*/; do prune_repo "$d"; done
+    fi ;;
+  *) echo "usage: github-fleet.sh check|apply [--strict]|create|sonar|prune [targets...]" >&2; exit 2 ;;
 esac

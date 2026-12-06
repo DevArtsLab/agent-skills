@@ -27,6 +27,8 @@ repository ruleset named `default-branch-protection`.
 ./github-fleet.sh apply --strict repo   # stricter variant on one repo
 ./github-fleet.sh create my-repo        # gh repo create + protect
 ./github-fleet.sh sonar                 # audit SonarCloud config files
+./github-fleet.sh prune                 # delete merged local branches fleet-wide
+./github-fleet.sh prune /path/to/repo   # prune one clone
 ```
 
 `ORG` env var overrides the target org (default `DevArtsLab`).
@@ -35,6 +37,12 @@ repository ruleset named `default-branch-protection`.
 analysis ignores them; the config filename for autoscan is
 `.sonarcloud.properties`. Repos with no sonar file report INFO (still
 analyzed with defaults once imported into the SonarCloud org).
+
+`prune` mode sweeps merged branches out of local clones: `fetch --prune`,
+then for each local branch whose upstream is gone it tries `git branch -d`
+(works when the PR used a merge commit) and falls back to checking
+`gh pr list --state merged` + `branch -D` for squash/rebase merges. Run it
+from the user's shell — `branch -D` is intentionally blocked for agents.
 
 ## When to run
 
