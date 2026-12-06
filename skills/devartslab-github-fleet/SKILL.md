@@ -46,6 +46,11 @@ may be deliberate snapshots or separate product lines):
 - a branch is deleted only when merged: tip is an ancestor of
   `origin/<default>`, or its tip SHA matches a merged PR head (squash /
   rebase merges); checked-out and default branches are always kept
+- every deletion is gated by a fresh sudo auth (`sudo -k` then `sudo -v`):
+  only a human at a terminal can type the password, so agents cannot
+  self-authorize; on failure the branch is kept (`DENIED`) and the script
+  exits non-zero
+- sudo is the auth check only, git never runs as root
 - agents: run only when the user names the branch
 
 ## When to run

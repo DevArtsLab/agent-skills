@@ -20,7 +20,8 @@
 # of the current directory (merged branches may be deliberate snapshots or
 # product lines, so nothing is implicit). Deletes when the tip is an
 # ancestor of origin/<default> or matches a merged PR head SHA; never the
-# checked-out or default branch.
+# checked-out or default branch. Each deletion is gated by a fresh sudo
+# auth: only a human can type the password, so agents cannot self-authorize.
 #
 # check/apply with no repo args covers every repo in $ORG.
 # Default ruleset: block deletion + block force-push on the default branch.
@@ -112,8 +113,18 @@ sonar_one() {
   fi
 }
 
+sudo_auth="" # empty = untried, then 0/1; cached for the run
+
+human_gate() {
+  # sudo is the interactive auth check only; git never runs under it.
+  [ -n "$sudo_auth" ] && return "$sudo_auth"
+  sudo -k
+  if sudo -v; then sudo_auth=0; else sudo_auth=1; fi
+  return "$sudo_auth"
+}
+
 prune_branches() { # branch... -> delete merged local branches in this repo
-  local root b default current tip short sha cand match pr_shas
+  local root b default current tip short sha cand match pr_shas denied=0
   root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "WARN  not a git repo"; return 0; }
   git -C "$root" fetch origin >/dev/null 2>&1 \
     || echo "WARN  git fetch origin failed; continuing with existing refs"
@@ -146,7 +157,10 @@ prune_branches() { # branch... -> delete merged local branches in this repo
     if [ -n "$default" ] \
       && git -C "$root" merge-base --is-ancestor "$tip" "origin/$default" 2>/dev/null; then
       # branch -d only checks against HEAD; ancestry vs origin/<default> is verified above.
-      if git -C "$root" branch -d "$b" >/dev/null 2>&1 \
+      if ! human_gate; then
+        echo "DENIED $b (needs human: sudo password)"
+        denied=1
+      elif git -C "$root" branch -d "$b" >/dev/null 2>&1 \
         || git -C "$root" branch -D "$b" >/dev/null 2>&1; then
         echo "DEL   $b (was $short)"
       else
@@ -161,7 +175,10 @@ prune_branches() { # branch... -> delete merged local branches in this repo
       [ "$sha" = "$tip" ] && { match=1; break; }
     done <<< "$pr_shas"
     if [ "$match" = 1 ]; then
-      if git -C "$root" branch -D "$b" >/dev/null 2>&1; then
+      if ! human_gate; then
+        echo "DENIED $b (needs human: sudo password)"
+        denied=1
+      elif git -C "$root" branch -D "$b" >/dev/null 2>&1; then
         echo "DEL   $b (was $short)"
       else
         echo "WARN  $b: could not delete, kept"
@@ -170,6 +187,7 @@ prune_branches() { # branch... -> delete merged local branches in this repo
       echo "WARN  $b: not merged (or has commits beyond the merged PR), kept"
     fi
   done
+  return "$denied"
 }
 
 protect_one() { # repo branch -> ruleset locking refs/heads/<branch>
