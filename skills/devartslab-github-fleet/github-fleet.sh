@@ -7,15 +7,17 @@
 #   github-fleet.sh create <name> [--private] create repo + apply ruleset
 #   github-fleet.sh sonar [repo ...]          audit SonarCloud config files
 #   github-fleet.sh prune [dir ...]           delete local branches whose
-#                                             upstream is gone (merged PRs)
+#                                             upstream is gone (merged PRs);
+#                                             bare `prune` = current dir only,
+#                                             `prune --all` = workspace sweep
 #
 # sonar mode: automatic analysis ignores sonar-project.properties and only
 # honors .sonarcloud.properties at repo root. Repos with neither file are
 # INFO (still analyzed, just unconfigured).
 #
-# prune mode: run inside a repo dir, or pass repo dirs; with no args it
-# scans every git repo directly under the workspace root ($FLEET_ROOT or
-# the parent dir of this script's repo). Uses `branch -d` for ancestor-
+# prune mode: run inside a repo dir, or pass repo dirs. A repo-wide sweep
+# needs the explicit --all flag (scans every git repo directly under
+# $FLEET_ROOT / the workspace root). Uses `branch -d` for ancestor-
 # merged branches; falls back to `gh pr list --state merged` to safely
 # -D squash/rebase-merged branches. Never touches the default branch or
 # the current checkout — reports those as SKIP for you to finish.
@@ -165,11 +167,13 @@ case "$mode" in
     for r in $(repos "$@"); do sonar_one "$r" || fail=1; done
     exit "$fail" ;;
   prune)
-    if [ "$#" -gt 0 ]; then
-      for d in "$@"; do prune_repo "$d"; done
-    else
+    if [ "$#" -gt 0 ] && [ "$1" = "--all" ]; then
       root="${FLEET_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}"
       for d in "$root"/*/; do prune_repo "$d"; done
+    elif [ "$#" -gt 0 ]; then
+      for d in "$@"; do prune_repo "$d"; done
+    else
+      prune_repo "$PWD"
     fi ;;
   *) echo "usage: github-fleet.sh check|apply [--strict]|create|sonar|prune [targets...]" >&2; exit 2 ;;
 esac
