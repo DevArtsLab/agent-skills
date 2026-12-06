@@ -10,6 +10,8 @@
 #                                             upstream is gone (merged PRs);
 #                                             bare `prune` = current dir only,
 #                                             `prune --all` = workspace sweep
+#   github-fleet.sh protect <repo> <branch>   lock a non-default branch
+#                                             against deletion/force-push
 #
 # sonar mode: automatic analysis ignores sonar-project.properties and only
 # honors .sonarcloud.properties at repo root. Repos with neither file are
@@ -142,6 +144,18 @@ prune_repo() { # dir -> prune local branches whose upstream is gone
   [ "$found" = 0 ] && echo "OK    $repo no stale branches"
 }
 
+protect_one() { # repo branch -> ruleset locking refs/heads/<branch>
+  local repo="$1" branch="$2" name
+  name="protect-$(printf '%s' "$branch" | tr '/ ' '--' | tr -cd '[:alnum:]_.-')"
+  gh api -X POST "repos/$ORG/$repo/rulesets" --input - >/dev/null <<EOF \
+    && echo "LOCK  $repo:$branch ruleset '$name'" \
+    || { echo "FAIL  $repo:$branch (see stderr)"; return 1; }
+{"name":"$name","target":"branch","enforcement":"active",
+ "conditions":{"ref_name":{"include":["refs/heads/$branch"],"exclude":[]}},
+ "rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}
+EOF
+}
+
 mode="${1:-check}"; shift || true
 case "$mode" in
   --strict) STRICT=1 mode=apply; shift ;;
@@ -175,5 +189,9 @@ case "$mode" in
     else
       prune_repo "$PWD"
     fi ;;
-  *) echo "usage: github-fleet.sh check|apply [--strict]|create|sonar|prune [targets...]" >&2; exit 2 ;;
+  protect)
+    repo="${1:?usage: github-fleet.sh protect <repo> <branch>}"
+    branch="${2:?usage: github-fleet.sh protect <repo> <branch>}"
+    protect_one "$repo" "$branch" ;;
+  *) echo "usage: github-fleet.sh check|apply [--strict]|create|sonar|prune|protect [targets...]" >&2; exit 2 ;;
 esac
