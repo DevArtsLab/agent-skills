@@ -1,22 +1,12 @@
 #!/usr/bin/env bash
-# DevArts Lab GitHub fleet hygiene: default-branch protection.
+# DevArts Lab GitHub fleet hygiene. Policy and mode details: SKILL.md (same dir).
 #
-# Usage:
 #   github-fleet.sh check [repo ...]          audit default-branch rulesets
 #   github-fleet.sh apply [--strict] [repo..] apply the standard ruleset
 #   github-fleet.sh create <name> [--private] create repo + apply ruleset
 #   github-fleet.sh sonar [repo ...]          audit SonarCloud config files
-#
-# sonar mode: automatic analysis ignores sonar-project.properties and only
-# honors .sonarcloud.properties at repo root. Repos with neither file are
-# INFO (still analyzed, just unconfigured).
-#
-# check/apply with no repo args covers every repo in $ORG.
-# Default ruleset: block deletion + block force-push on the default branch.
-# --strict also requires a pull request (0 approvals) before merge.
-#
-# Free org note: rulesets only ENFORCE on public repos; private-repo
-# rulesets apply but stay inactive until the plan supports them.
+#   github-fleet.sh prune <branch>...         delete named merged branches, sudo-gated
+#   github-fleet.sh protect <repo> <branch>   lock a branch vs deletion/force-push
 set -uo pipefail
 
 ORG="${ORG:-DevArtsLab}"
@@ -97,8 +87,97 @@ sonar_one() {
     echo "FAIL  $repo sonar-project.properties ignored by automatic analysis; rename to .sonarcloud.properties"
     return 1
   else
-    echo "INFO  $repo no sonar config (analyzed with defaults once imported)"
+    echo "INFO  $repo no sonar config (analyzed with defaults)"
   fi
+}
+
+sudo_auth="" # empty = untried, then 0/1; cached for the run
+
+human_gate() {
+  # sudo is the interactive auth check only; git never runs under it.
+  [[ -n "$sudo_auth" ]] && return "$sudo_auth"
+  sudo -k
+  if sudo -v; then sudo_auth=0; else sudo_auth=1; fi
+  return "$sudo_auth"
+}
+
+prune_branches() { # branch... -> delete merged local branches in this repo
+  local root b default current tip short sha cand match pr_shas denied=0
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "WARN  not a git repo"; return 0; }
+  git -C "$root" fetch origin >/dev/null 2>&1 \
+    || echo "WARN  git fetch origin failed; continuing with existing refs"
+  default=$(git -C "$root" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
+  if [[ -z "$default" ]]; then
+    for cand in main master; do
+      if git -C "$root" show-ref --verify --quiet "refs/remotes/origin/$cand" \
+        || git -C "$root" show-ref --verify --quiet "refs/heads/$cand"; then
+        default=$cand
+        break
+      fi
+    done
+  fi
+  current=$(git -C "$root" branch --show-current 2>/dev/null)
+  for b in "$@"; do
+    if ! git -C "$root" show-ref --verify --quiet "refs/heads/$b"; then
+      echo "WARN  $b: no such local branch"
+      continue
+    fi
+    if [[ "$b" = "$current" ]]; then
+      echo "SKIP  $b: checked out"
+      continue
+    fi
+    if [[ -n "$default" ]] && [[ "$b" = "$default" ]]; then
+      echo "SKIP  $b: default branch"
+      continue
+    fi
+    tip=$(git -C "$root" rev-parse "refs/heads/$b")
+    short=$(git -C "$root" rev-parse --short "$tip")
+    if [[ -n "$default" ]] \
+      && git -C "$root" merge-base --is-ancestor "$tip" "origin/$default" 2>/dev/null; then
+      # branch -d only checks against HEAD; ancestry vs origin/<default> is verified above.
+      if ! human_gate; then
+        echo "DENIED $b (needs human: sudo password)"
+        denied=1
+      elif git -C "$root" branch -d "$b" >/dev/null 2>&1 \
+        || git -C "$root" branch -D "$b" >/dev/null 2>&1; then
+        echo "DEL   $b (was $short)"
+      else
+        echo "WARN  $b: could not delete, kept"
+      fi
+      continue
+    fi
+    pr_shas=$(gh pr list --state merged --head "$b" --json headRefOid \
+      --jq '.[].headRefOid' 2>/dev/null)
+    match=0
+    while IFS= read -r sha; do
+      [[ "$sha" = "$tip" ]] && { match=1; break; }
+    done <<< "$pr_shas"
+    if [[ "$match" = 1 ]]; then
+      if ! human_gate; then
+        echo "DENIED $b (needs human: sudo password)"
+        denied=1
+      elif git -C "$root" branch -D "$b" >/dev/null 2>&1; then
+        echo "DEL   $b (was $short)"
+      else
+        echo "WARN  $b: could not delete, kept"
+      fi
+    else
+      echo "WARN  $b: not merged (or has commits beyond the merged PR), kept"
+    fi
+  done
+  return "$denied"
+}
+
+protect_one() { # repo branch -> ruleset locking refs/heads/<branch>
+  local repo="$1" branch="$2" name
+  name="protect-$(printf '%s' "$branch" | tr '/ ' '--' | tr -cd '[:alnum:]_.-')"
+  gh api -X POST "repos/$ORG/$repo/rulesets" --input - >/dev/null <<EOF \
+    && echo "LOCK  $repo:$branch ruleset '$name'" \
+    || { echo "FAIL  $repo:$branch (see stderr)"; return 1; }
+{"name":"$name","target":"branch","enforcement":"active",
+ "conditions":{"ref_name":{"include":["refs/heads/$branch"],"exclude":[]}},
+ "rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}
+EOF
 }
 
 mode="${1:-check}"; shift || true
@@ -125,5 +204,22 @@ case "$mode" in
     fail=0
     for r in $(repos "$@"); do sonar_one "$r" || fail=1; done
     exit "$fail" ;;
-  *) echo "usage: github-fleet.sh check|apply [--strict]|create|sonar [repos...]" >&2; exit 2 ;;
+  prune)
+    if [[ "$#" -eq 0 ]]; then
+      echo "usage: github-fleet.sh prune <branch> [<branch> ...]" >&2
+      exit 2
+    fi
+    for b in "$@"; do
+      case "$b" in
+        *\**|*\?*|*\[*)
+          echo "github-fleet.sh prune: '$b' is a pattern; name branches literally" >&2
+          exit 2 ;;
+      esac
+    done
+    prune_branches "$@" ;;
+  protect)
+    repo="${1:?usage: github-fleet.sh protect <repo> <branch>}"
+    branch="${2:?usage: github-fleet.sh protect <repo> <branch>}"
+    protect_one "$repo" "$branch" ;;
+  *) echo "usage: github-fleet.sh check|apply [--strict]|create|sonar|prune|protect [targets...]" >&2; exit 2 ;;
 esac

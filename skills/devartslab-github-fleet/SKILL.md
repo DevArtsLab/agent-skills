@@ -27,6 +27,7 @@ repository ruleset named `default-branch-protection`.
 ./github-fleet.sh apply --strict repo   # stricter variant on one repo
 ./github-fleet.sh create my-repo        # gh repo create + protect
 ./github-fleet.sh sonar                 # audit SonarCloud config files
+./github-fleet.sh prune feat-x y        # delete named merged branches here
 ```
 
 `ORG` env var overrides the target org (default `DevArtsLab`).
@@ -34,7 +35,23 @@ repository ruleset named `default-branch-protection`.
 `sonar` mode flags `sonar-project.properties` files — SonarCloud automatic
 analysis ignores them; the config filename for autoscan is
 `.sonarcloud.properties`. Repos with no sonar file report INFO (still
-analyzed with defaults once imported into the SonarCloud org).
+analyzed with defaults; SonarCloud auto-provisions the project).
+
+`prune` deletes only branches named on the command line, in the repo of
+the current directory; nothing is selected implicitly (merged branches
+may be deliberate snapshots or separate product lines):
+
+- `./github-fleet.sh prune <branch> [<branch> ...]` : branch names
+  required, glob patterns rejected
+- a branch is deleted only when merged: tip is an ancestor of
+  `origin/<default>`, or its tip SHA matches a merged PR head (squash /
+  rebase merges); checked-out and default branches are always kept
+- every deletion is gated by a fresh sudo auth (`sudo -k` then `sudo -v`):
+  only a human at a terminal can type the password, so agents cannot
+  self-authorize; on failure the branch is kept (`DENIED`) and the script
+  exits non-zero
+- sudo is the auth check only, git never runs as root
+- agents: run only when the user names the branch
 
 ## When to run
 
