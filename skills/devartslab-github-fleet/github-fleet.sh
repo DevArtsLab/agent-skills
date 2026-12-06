@@ -1,34 +1,12 @@
 #!/usr/bin/env bash
-# DevArts Lab GitHub fleet hygiene: default-branch protection.
+# DevArts Lab GitHub fleet hygiene. Policy and mode details: SKILL.md (same dir).
 #
-# Usage:
 #   github-fleet.sh check [repo ...]          audit default-branch rulesets
 #   github-fleet.sh apply [--strict] [repo..] apply the standard ruleset
 #   github-fleet.sh create <name> [--private] create repo + apply ruleset
 #   github-fleet.sh sonar [repo ...]          audit SonarCloud config files
-#   github-fleet.sh prune <branch> [<branch> ...]
-#                                             delete named local branches in
-#                                             the current repo (merged only)
-#   github-fleet.sh protect <repo> <branch>   lock a non-default branch
-#                                             against deletion/force-push
-#
-# sonar mode: automatic analysis ignores sonar-project.properties and only
-# honors .sonarcloud.properties at repo root. Repos with neither file are
-# INFO (still analyzed, just unconfigured).
-#
-# prune mode: deletes only branches named on the command line, in the repo
-# of the current directory (merged branches may be deliberate snapshots or
-# product lines, so nothing is implicit). Deletes when the tip is an
-# ancestor of origin/<default> or matches a merged PR head SHA; never the
-# checked-out or default branch. Each deletion is gated by a fresh sudo
-# auth: only a human can type the password, so agents cannot self-authorize.
-#
-# check/apply with no repo args covers every repo in $ORG.
-# Default ruleset: block deletion + block force-push on the default branch.
-# --strict also requires a pull request (0 approvals) before merge.
-#
-# Free org note: rulesets only ENFORCE on public repos; private-repo
-# rulesets apply but stay inactive until the plan supports them.
+#   github-fleet.sh prune <branch>...         delete named merged branches, sudo-gated
+#   github-fleet.sh protect <repo> <branch>   lock a branch vs deletion/force-push
 set -uo pipefail
 
 ORG="${ORG:-DevArtsLab}"
