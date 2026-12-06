@@ -6,13 +6,9 @@
 #   github-fleet.sh apply [--strict] [repo..] apply the standard ruleset
 #   github-fleet.sh create <name> [--private] create repo + apply ruleset
 #   github-fleet.sh sonar [repo ...]          audit SonarCloud config files
-#   github-fleet.sh prune [dir ...]           delete local branches whose
-#                                             upstream is gone (merged PRs);
-#                                             bare `prune` = current dir only.
-#                                             No --all: branch deletion is
-#                                             explicit, never fleet-wide —
-#                                             merged branches may be kept as
-#                                             snapshots or separate products.
+#   github-fleet.sh prune <branch> [<branch> ...]
+#                                             delete named local branches in
+#                                             the current repo (merged only)
 #   github-fleet.sh protect <repo> <branch>   lock a non-default branch
 #                                             against deletion/force-push
 #
@@ -20,12 +16,11 @@
 # honors .sonarcloud.properties at repo root. Repos with neither file are
 # INFO (still analyzed, just unconfigured).
 #
-# prune mode: run inside a repo dir, or pass repo dirs. Deliberately
-# unscoped to a fleet sweep — branches are deleted only where the caller
-# points. Uses `branch -d` for ancestor-
-# merged branches; falls back to `gh pr list --state merged` to safely
-# -D squash/rebase-merged branches. Never touches the default branch or
-# the current checkout — reports those as SKIP for you to finish.
+# prune mode: deletes only branches named on the command line, in the repo
+# of the current directory (merged branches may be deliberate snapshots or
+# product lines, so nothing is implicit). Deletes when the tip is an
+# ancestor of origin/<default> or matches a merged PR head SHA; never the
+# checked-out or default branch.
 #
 # check/apply with no repo args covers every repo in $ORG.
 # Default ruleset: block deletion + block force-push on the default branch.
@@ -113,38 +108,68 @@ sonar_one() {
     echo "FAIL  $repo sonar-project.properties ignored by automatic analysis; rename to .sonarcloud.properties"
     return 1
   else
-    echo "INFO  $repo no sonar config (analyzed with defaults once imported)"
+    echo "INFO  $repo no sonar config (analyzed with defaults)"
   fi
 }
 
-prune_repo() { # dir -> prune local branches whose upstream is gone
-  local dir="$1" root repo default current b pr found=0
-  root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { echo "SKIP  $dir not a git repo"; return 0; }
-  repo=$(basename "$root")
-  git -C "$root" fetch --prune >/dev/null 2>&1
+prune_branches() { # branch... -> delete merged local branches in this repo
+  local root b default current tip short sha cand match pr_shas
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "WARN  not a git repo"; return 0; }
+  git -C "$root" fetch origin >/dev/null 2>&1 \
+    || echo "WARN  git fetch origin failed; continuing with existing refs"
   default=$(git -C "$root" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
+  if [ -z "$default" ]; then
+    for cand in main master; do
+      if git -C "$root" show-ref --verify --quiet "refs/remotes/origin/$cand" \
+        || git -C "$root" show-ref --verify --quiet "refs/heads/$cand"; then
+        default=$cand
+        break
+      fi
+    done
+  fi
   current=$(git -C "$root" branch --show-current 2>/dev/null)
-  for b in $(git -C "$root" branch -vv | awk '/: gone]/ {print $1}'); do
-    found=1
+  for b in "$@"; do
+    if ! git -C "$root" show-ref --verify --quiet "refs/heads/$b"; then
+      echo "WARN  $b: no such local branch"
+      continue
+    fi
     if [ "$b" = "$current" ]; then
-      echo "SKIP  $repo:$b is checked out — detach or switch off it, then re-run"
+      echo "SKIP  $b: checked out"
       continue
     fi
-    if git -C "$root" branch -d "$b" >/dev/null 2>&1; then
-      echo "DEL   $repo:$b (ancestor of ${default:-main})"
+    if [ -n "$default" ] && [ "$b" = "$default" ]; then
+      echo "SKIP  $b: default branch"
       continue
     fi
-    # Not an ancestor: check for a merged PR (squash/rebase merge rewrites SHAs).
-    pr=$(gh pr list --repo "$ORG/$repo" --head "$b" --state merged --json number --jq '.[0].number' 2>/dev/null)
-    if [ -n "$pr" ]; then
-      git -C "$root" branch -D "$b" >/dev/null \
-        && echo "DEL   $repo:$b (merged via PR #$pr, non-ancestor)" \
-        || echo "FAIL  $repo:$b delete failed"
+    tip=$(git -C "$root" rev-parse "refs/heads/$b")
+    short=$(git -C "$root" rev-parse --short "$tip")
+    if [ -n "$default" ] \
+      && git -C "$root" merge-base --is-ancestor "$tip" "origin/$default" 2>/dev/null; then
+      # branch -d only checks against HEAD; ancestry vs origin/<default> is verified above.
+      if git -C "$root" branch -d "$b" >/dev/null 2>&1 \
+        || git -C "$root" branch -D "$b" >/dev/null 2>&1; then
+        echo "DEL   $b (was $short)"
+      else
+        echo "WARN  $b: could not delete, kept"
+      fi
+      continue
+    fi
+    pr_shas=$(gh pr list --state merged --head "$b" --json headRefOid \
+      --jq '.[].headRefOid' 2>/dev/null)
+    match=0
+    while IFS= read -r sha; do
+      [ "$sha" = "$tip" ] && { match=1; break; }
+    done <<< "$pr_shas"
+    if [ "$match" = 1 ]; then
+      if git -C "$root" branch -D "$b" >/dev/null 2>&1; then
+        echo "DEL   $b (was $short)"
+      else
+        echo "WARN  $b: could not delete, kept"
+      fi
     else
-      echo "WARN  $repo:$b upstream gone but no merged PR — keeping (check manually)"
+      echo "WARN  $b: not merged (or has commits beyond the merged PR), kept"
     fi
   done
-  [ "$found" = 0 ] && echo "OK    $repo no stale branches"
 }
 
 protect_one() { # repo branch -> ruleset locking refs/heads/<branch>
@@ -184,11 +209,18 @@ case "$mode" in
     for r in $(repos "$@"); do sonar_one "$r" || fail=1; done
     exit "$fail" ;;
   prune)
-    if [ "$#" -gt 0 ]; then
-      for d in "$@"; do prune_repo "$d"; done
-    else
-      prune_repo "$PWD"
-    fi ;;
+    if [ "$#" -eq 0 ]; then
+      echo "usage: github-fleet.sh prune <branch> [<branch> ...]" >&2
+      exit 2
+    fi
+    for b in "$@"; do
+      case "$b" in
+        *\**|*\?*|*\[*)
+          echo "github-fleet.sh prune: '$b' is a pattern; name branches literally" >&2
+          exit 2 ;;
+      esac
+    done
+    prune_branches "$@" ;;
   protect)
     repo="${1:?usage: github-fleet.sh protect <repo> <branch>}"
     branch="${2:?usage: github-fleet.sh protect <repo> <branch>}"

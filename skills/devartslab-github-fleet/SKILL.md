@@ -27,10 +27,7 @@ repository ruleset named `default-branch-protection`.
 ./github-fleet.sh apply --strict repo   # stricter variant on one repo
 ./github-fleet.sh create my-repo        # gh repo create + protect
 ./github-fleet.sh sonar                 # audit SonarCloud config files
-./github-fleet.sh prune                 # prune current repo dir only
-./github-fleet.sh prune /path/to/repo   # prune specific clones
-# no fleet-wide prune: merged branches may be kept as snapshots or
-# separate product lines; deletion only runs where the user points
+./github-fleet.sh prune feat-x y        # delete named merged branches here
 ```
 
 `ORG` env var overrides the target org (default `DevArtsLab`).
@@ -38,15 +35,18 @@ repository ruleset named `default-branch-protection`.
 `sonar` mode flags `sonar-project.properties` files — SonarCloud automatic
 analysis ignores them; the config filename for autoscan is
 `.sonarcloud.properties`. Repos with no sonar file report INFO (still
-analyzed with defaults once imported into the SonarCloud org).
+analyzed with defaults; SonarCloud auto-provisions the project).
 
-`prune` mode deletes local branches whose upstream is gone: `branch -d`
-when the branch is an ancestor of the default branch (merge-commit PRs);
-for squash/rebase merges it verifies a merged PR via `gh pr list` before
-`branch -D`. Branches that are checked out or have no merged PR are kept
-(SKIP/WARN). There is intentionally no fleet-wide prune: deletion only
-runs on the repo(s) the user explicitly names — merged branches may still
-be intentional snapshots or separate product/deployment lines.
+`prune` deletes only branches named on the command line, in the repo of
+the current directory; nothing is selected implicitly (merged branches
+may be deliberate snapshots or separate product lines):
+
+- `./github-fleet.sh prune <branch> [<branch> ...]` : branch names
+  required, glob patterns rejected
+- a branch is deleted only when merged: tip is an ancestor of
+  `origin/<default>`, or its tip SHA matches a merged PR head (squash /
+  rebase merges); checked-out and default branches are always kept
+- agents: run only when the user names the branch
 
 ## When to run
 
