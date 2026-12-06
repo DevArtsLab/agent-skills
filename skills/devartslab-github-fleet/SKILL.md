@@ -29,7 +29,8 @@ repository ruleset named `default-branch-protection`.
 ./github-fleet.sh sonar                 # audit SonarCloud config files
 ./github-fleet.sh prune                 # prune current repo dir only
 ./github-fleet.sh prune /path/to/repo   # prune specific clones
-./github-fleet.sh prune --all           # sweep every clone in the workspace
+# no fleet-wide prune: merged branches may be kept as snapshots or
+# separate product lines; deletion only runs where the user points
 ```
 
 `ORG` env var overrides the target org (default `DevArtsLab`).
@@ -43,8 +44,9 @@ analyzed with defaults once imported into the SonarCloud org).
 when the branch is an ancestor of the default branch (merge-commit PRs);
 for squash/rebase merges it verifies a merged PR via `gh pr list` before
 `branch -D`. Branches that are checked out or have no merged PR are kept
-(SKIP/WARN). Only run the wide `prune --all` sweep when the user asks for
-the whole workspace — otherwise prune the repo they name.
+(SKIP/WARN). There is intentionally no fleet-wide prune: deletion only
+runs on the repo(s) the user explicitly names — merged branches may still
+be intentional snapshots or separate product/deployment lines.
 
 ## When to run
 
