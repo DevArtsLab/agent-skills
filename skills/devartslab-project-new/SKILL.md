@@ -52,6 +52,7 @@ Inverse of scaffold, same gate. `--slug <slug> --retire` prints the footprint; `
 - Choosing the slug, identity, and secret id list
 - Supplying real credential values into `<store>/projects/<slug>/secrets/` and `.env.local`
 - All git staging/committing and the first push
+- GitHub repo creation and protection (after first push: `agent-skills/skills/devartslab-github-fleet/github-fleet.sh apply <slug>`, or use its `create` command instead of bare `gh repo create`)
 - Regenerating `REPO_INDEX.md` / `LAB_INDEX.md` (run the update-index skill after files exist)
 
 ## Failure behavior
