@@ -54,10 +54,9 @@ the skill's own methodology.
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `devartslab-career-knowledge-bank`  | Convert historical career information from multiple sources into a single interconnected career knowledge bank |
 | `devartslab-check-references`       | Check cross-references and semantic consistency between roadmap documents                                      |
-| `devartslab-code-review`            | Pre-push code review and security gate. Run before every git push, pull request, or commit                     |
 | `devartslab-contact-vetting`        | Log, triage, and vet inbound professional inquiries against supply chain and governance criteria               |
 | `devartslab-cv-compiler`            | Convert historical career information into a single interconnected career content bank                         |
-| `devartslab-devin-cloud-handoff`    | Recover Devin Cloud session context and continue locally after suspension or quota interruption              |
+| `devartslab-devin-cloud-handoff`    | Recover Devin Cloud session context and continue locally after suspension or quota interruption                |
 | `devartslab-distribution-checklist` | Evaluate a finished tool/app for distribution formats and open-source readiness                                |
 | `devartslab-figma-figjam-sync`      | Sync a source diagram in the IDE to an editable FigJam board via the Figma MCP                                 |
 | `devartslab-forensic-report`        | Verify claims against primary sources and emit a telegraphic verdict with evidence refs                        |
@@ -68,7 +67,9 @@ the skill's own methodology.
 | `devartslab-org-new`                | Onboard a new partner organization (scaffold org tree, validate, first build)                                  |
 | `devartslab-pnpm-fleet`             | Enforce DevArts Lab pnpm fleet policy across repos via tool-pnpm-fleet                                         |
 | `devartslab-readme-badges`          | Catalog of README badges for GitHub repositories                                                               |
+| `devartslab-review`                 | Thin pre-push gate (secrets, files, dependency alerts); deep review delegated to provider tools                |
 | `devartslab-salesforce-deploy`      | Deploy Salesforce metadata to a target org with certificate restoration                                        |
+| `devartslab-security-audit`         | Full-repo security audit via the Cloudflare security-audit skill; periodic and pre-release, not a push gate    |
 | `devartslab-scrapy-resources`       | Building, refactoring, or debugging Scrapy spiders for city-scrapers projects                                  |
 | `devartslab-sync-all`               | Master sync - run all document update chains in order                                                          |
 | `devartslab-sync-external`          | Push validated docs to external systems (Figma, etc.)                                                          |
@@ -79,7 +80,6 @@ the skill's own methodology.
 | `devartslab-update-index`           | Regenerate INDEX.md after adding/removing/changing repo content                                                |
 | `devartslab-update-memory`          | Update MEMORY.md with distilled facts from source documents                                                    |
 | `devartslab-upgrade-stripe`         | Guide for upgrading Stripe API versions and SDKs                                                               |
-| `devartslab-review`                 | Alias for devartslab-code-review                                                                               |
 
 ## Layout
 
