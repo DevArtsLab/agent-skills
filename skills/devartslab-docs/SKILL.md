@@ -38,6 +38,7 @@ Applies to every tracked markdown file a repo ships: README, AGENTS.md, docs/, C
 
 - Write every doc as if the remote is public, even on private repos.
 - Never name private repo paths, absolute local paths, internal hostnames, webhook IDs, vault paths, or PII-adjacent locations. Cite private material by description ("private lab records", "the org baseline").
+- Substitute generic placeholders for identifying names: orgs, labs, companies, partners, entities, people. Public docs say "the lab", "a partner org", "`<org>`"; real names live in private config only.
 - Security analyses, threat models, and endpoint inventories live in the research/ vault or a private repo, not in the public project. A public repo carries at most a controls summary with no live addresses.
 
 ## References
