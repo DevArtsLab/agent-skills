@@ -28,6 +28,8 @@ The lab's one Python shape. `project-blueprint` renders it (`has_python: true`);
 - Ruff configured in `[tool.ruff]` (lint + format + isort), not invoked ad hoc.
 - pytest config in `[tool.pytest.ini_options]`; `tests/` shipped by the template.
 - `Makefile` standard targets: `install` (`uv sync`), `check` (ruff + typecheck), `test` (pytest), `validate` (check + test). `make check` is the agent entrypoint.
+- Makefiles call `.venv/bin/<tool>` — versions live only in `uv.lock`, never pinned in commands. Optional hardening: `[tool.ruff] required-version` to catch ad-hoc `uvx ruff` runs.
+- Bumps come from Renovate (shared `renovate-config` preset: pep621/uv/pyenv managers + lockfile maintenance) or `uv lock --upgrade`, not hand edits.
 
 ## Hygiene
 
