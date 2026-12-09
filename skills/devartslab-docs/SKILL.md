@@ -1,0 +1,57 @@
+---
+name: devartslab-docs
+description: Authoring standard for repository documentation (README, AGENTS.md, docs/, changelogs) across DevArts Lab repos. Use when writing, restructuring, or auditing project docs, adding a README, deciding what belongs in a tracked doc vs an ignored runtime dir, or preparing docs for a public remote.
+---
+
+<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-08 | last_updated: 2026-12-08 -->
+
+# Repository documentation standard
+
+Applies to every tracked markdown file a repo ships: README, AGENTS.md, docs/, CHANGELOG.md. Lab-wide operating rules live in the workspace AGENTS.md; this skill is the per-repo authoring contract.
+
+## Structure
+
+- One sentence per line in prose.
+- Multi-fact statements become unordered lists; sub-bullets for items that enumerate parts of a parent (station lists, flag sets).
+- Command blocks carry no `#` comments; explanation goes in prose around the block.
+- Documents state current truth only. Removed or replaced behavior is omitted unless needed for migration, incident analysis, or audit.
+
+## Single source
+
+- Each fact lives in exactly one file; other files reference it by path.
+- Version numbers, pins, and requirements are never restated in docs when a manifest already declares them (package.json `engines`, lockfiles, config). Docs explain why a requirement exists and point at the declaration.
+- Internal tool files (CLAUDE.md etc.) are pointers (`@AGENTS.md`), not copies.
+
+## Staleness budget
+
+- Architecture docs describe structure and flows, not versions, counts, endpoints, or deployment specifics that drift.
+- Per-release deltas go in the repo's CHANGELOG.md (Keep a Changelog style); release notes and migration detail do not accumulate in README or architecture docs.
+- Facts that decay by nature (metrics, partner names, dates) carry an explicit date or live outside tracked docs.
+- Frozen or variant docs are labeled in their heading (variant name + status) and referenced from the current doc, never silently left stale.
+
+## Runtime vs tracked
+
+- Agent-generated or machine-churned content (run logs, session notes, progress files) writes only to gitignored runtime dirs (e.g. `.factory/`, `notes/`, `data/`).
+- Nothing volatile gets committed; if a file needs constant regeneration it is a script output, not a document.
+
+## Public-repo safety
+
+- Write every doc as if the remote is public, even on private repos.
+- Never name private repo paths, absolute local paths, internal hostnames, webhook IDs, vault paths, or PII-adjacent locations. Cite private material by description ("private lab records", "the org baseline").
+- Security analyses, threat models, and endpoint inventories live in the research/ vault or a private repo, not in the public project. A public repo carries at most a controls summary with no live addresses.
+
+## References
+
+- Reference by repository-relative path or upstream URL; never absolute filesystem paths.
+- Prefer stable identifiers: branch names, file paths, published URLs. Avoid links and paths that change on renames, rehosts, or per-client installs; where one is unavoidable, it goes in config, not prose.
+
+## Review checklist
+
+Run over any doc diff before commit:
+
+- [ ] every sentence on its own line; lists where facts enumerate
+- [ ] no fact restated that a manifest or another file already declares
+- [ ] no dates, versions, counts, endpoints that will rot
+- [ ] no private paths, hostnames, or internal identifiers
+- [ ] each referenced path exists in this checkout
+- [ ] changelog updated if the change is a release delta
