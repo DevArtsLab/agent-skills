@@ -7,7 +7,7 @@ description: Authoring standard for repository documentation (README, AGENTS.md,
 
 # Repository documentation standard
 
-Applies to every tracked markdown file a repo ships: README, AGENTS.md, docs/, CHANGELOG.md. Lab-wide operating rules live in the workspace AGENTS.md; this skill is the per-repo authoring contract.
+Applies to every durable written surface: tracked markdown a repo ships (README, AGENTS.md, docs/, CHANGELOG.md) and Linear content (issue descriptions, comments, documents). Lab-wide operating rules live in the workspace AGENTS.md; this skill is the authoring contract.
 
 ## Structure
 
@@ -55,4 +55,5 @@ Run over any doc diff before commit:
 - [ ] no dates, versions, counts, endpoints that will rot
 - [ ] no private paths, hostnames, or internal identifiers
 - [ ] each referenced path exists in this checkout
+- [ ] read the target before editing or creating: duplicate templates, existing scripts, and prior conventions get extended, not re-created
 - [ ] changelog updated if the change is a release delta

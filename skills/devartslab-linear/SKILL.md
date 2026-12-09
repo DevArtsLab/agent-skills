@@ -13,8 +13,9 @@ The `linear-mcp-server` MCP server exposes the full Linear API as tools. Call `m
 
 ## Writing Style
 
+- Format follows the docs standard: one sentence per line, unordered lists for multi-fact content; applies to descriptions, comments, and documents alike.
 - Record what changed, where (repo/commit/URL), the outcome and impact.
-- Skip session narration and meta commentary; log only durable facts.
+- Skip session narration and meta commentary; log only durable facts. Do not record transient state (staged/uncommitted, task in flight); only shipped artifacts and outcomes.
 - Issue descriptions hold durable content only: what was decided or changed, the outcome, and where the evidence lives (PR, session, log path). One short line per item.
 - Comments carry new lasting information, at most ~3 lines; prefer updating the description over stacking comments; delete superseded comments instead of appending corrections.
 - Record versions only as before/after evidence when they matter (e.g. security audits), not as routine logging.

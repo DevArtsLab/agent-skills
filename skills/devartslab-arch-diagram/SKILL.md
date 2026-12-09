@@ -1,6 +1,6 @@
 ---
 name: devartslab-arch-diagram
-description: "Animated architecture SVGs via a Python generator, Inkscape round-trip editing, and a local command panel. Use when creating or updating architecture/system diagrams for repo docs, when the user wants visual editing of generated SVGs, when building a local HTML command panel, or when applying a design system (uirules MCP, vendored kit like uiui) to a lab tool page. Encodes the full session-voice pipeline: generator-is-source-of-truth, orthogonal wires, text-never-overflows, self-contained SVG output."
+description: "Animated architecture SVGs via a Python generator, Inkscape round-trip editing, and a local command panel. Use when creating or updating architecture/system diagrams for repo docs, when the user wants visual editing of generated SVGs, when building a local HTML command panel, or when applying a design system (uirules MCP, vendored kit like uiui) to a lab tool page. Encodes the full session-voice pipeline: generator-is-source-of-truth, orthogonal wires, text-always-contained, self-contained SVG output."
 ---
 
 # Architecture diagram pipeline
@@ -23,12 +23,12 @@ Self-contained SVG, no JS, no external refs. Required because GitHub/markdown re
 
 - Shared `STYLE` block, palette vars (`--green`, `--amber`, `--blue`, `--red`, `--dot`), `&lt;defs&gt;`, and helpers (`card`, `pill`, `wire`, `dot`, `tag`, `title`, `sub`, `badge`) live in ONE script.
 - One function per diagram; `emit()` writes each SVG. `make diagrams` regenerates all.
-- Recolor globally = edit the palette vars. Recolor one object = change the `tag(..., color)` arg. Never edit an output SVG — regeneration overwrites.
+- Recolor globally = edit the palette vars. Recolor one object = change the `tag(..., color)` arg. Do not edit output SVGs — regeneration overwrites them.
 - Palette gotcha: dark-mode accent values reused as text fail contrast; lighten with `color-mix(in oklch, var(--x) N%, white)` instead of inventing hex.
 
 ## Visual rules (learned the hard way)
 
-- Wires: orthogonal only (straight or 90° elbows), routed through free space, never through nodes. Drawn over cards with round caps.
+- Wires: orthogonal only (straight or 90° elbows), routed through free space, not through nodes. Drawn over cards with round caps.
 - Text containment: never abbreviate to fit. Widen the box, or wrap at word/camel-case boundary (generic rule: title >14 chars splits at first uppercase boundary).
 - Padding is real padding: pills/cards sized to content, ~14px+ side room.
 - One hierarchy everywhere: `tag` (colored category) → `title` → `sub` → `pill`. Same card radii/shadows across all diagrams.
@@ -46,7 +46,7 @@ Self-contained SVG, no JS, no external refs. Required because GitHub/markdown re
 Inkscape is a sketchpad, not an editor of record.
 
 - Install sandboxed: `brew install --cask inkscape --appdir=<sandbox>`; keep the `.app` gitignored inside its own project folder, not the sandbox root.
-- Edit visually → save a COPY (Inkscape injects `sodipodi:`/`inkscape:` namespaces and reorders attributes; never save over a generated file).
+- Edit visually → save a COPY (Inkscape injects `sodipodi:`/`inkscape:` namespaces and reorders attributes; do not save over a generated file).
 - `gen-arch-diagrams.py --import edited.svg` prints `b.append(...)` literals in document order — strips namespaces, applies translate offsets, detects card/tag/pill/wire/title params. Paste into the diagram function, fix `dot()` paths if nodes moved, regenerate.
 - Headless uses: `--export-type=png`, `--query-all` (every object id + bbox — good for overflow audits).
 
@@ -54,7 +54,7 @@ Inkscape is a sketchpad, not an editor of record.
 
 Browsers cannot run shell. Pair a static HTML page with a tiny loopback server.
 
-- Server: `http.server`, bind `127.0.0.1` only, whitelisted command map (never arbitrary exec), POST `{cmd, arg}` → run → `{code, out}`.
+- Server: `http.server`, bind `127.0.0.1` only, whitelisted command map (no arbitrary exec), POST `{cmd, arg}` → run → `{code, out}`.
 - Serve static deps under a dedicated route with extension whitelist + path-traversal guard; strip query strings before route matching (`self.path` includes them).
 - Panel JS: escape command output, `disabled` + `aria-busy` on pending, `aria-live` console region, file-picker selects fed by an `/api/files` endpoint.
 
