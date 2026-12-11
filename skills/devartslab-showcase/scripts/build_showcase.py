@@ -7,24 +7,32 @@ images inline as base64 data URIs; SVGs inline live (animations and
 prefers-color-scheme theming preserved).
 
 Usage:
-  build_showcase.py <repo_root> [--readme README.md] [--out docs/showcase.html]
+  build_showcase.py <repo_root> [--mode showcase|doc] [--readme README.md]
+    [--out docs/showcase.html|docs/readme.html]
     [--eyebrow TEXT] [--headline TEXT] [--sub TEXT] [--chips "a, b, c"]
     [--shots-section NAME] [--diagrams-section NAME]
     [--shots-label TEXT] [--shots-title TEXT]
     [--diagrams-label TEXT] [--diagrams-title TEXT]
     [--feature-titles "a, b, c"] [--footer TEXT]
+
+--mode doc renders the full README as a reading page (pandoc required):
+sticky TOC, anchor links, figure captions, same inlining and tokens.
 """
 import argparse
 import base64
 import html as htmllib
 import re
+import shutil
 import struct
+import subprocess
+import sys
 from pathlib import Path
 
 p = argparse.ArgumentParser()
 p.add_argument("repo")
+p.add_argument("--mode", choices=["showcase", "doc"], default="showcase")
 p.add_argument("--readme", default="README.md")
-p.add_argument("--out", default="docs/showcase.html")
+p.add_argument("--out")
 p.add_argument("--eyebrow")
 p.add_argument("--headline")
 p.add_argument("--sub")
@@ -41,7 +49,7 @@ args = p.parse_args()
 
 repo = Path(args.repo).resolve()
 md = (repo / args.readme).read_text()
-out = repo / args.out
+out = repo / (args.out or ("docs/readme.html" if args.mode == "doc" else "docs/showcase.html"))
 esc = htmllib.escape
 
 
@@ -129,6 +137,136 @@ headline = (args.headline or title).replace("\n", "<br>")
 sub = args.sub if args.sub is not None else tagline
 
 
+def slugify(t):
+    t = re.sub(r"<[^>]+>", "", t)
+    return re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")
+
+
+def build_doc():
+    pandoc = shutil.which("pandoc")
+    if not pandoc:
+        sys.exit("doc mode needs pandoc on PATH (https://pandoc.org/installing.html)")
+    frag = subprocess.run(
+        [pandoc, "-f", "gfm", "-t", "html5", "--wrap=none", str(repo / args.readme)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+    def inline_img(m):
+        tag = m.group(0)
+        src_m = re.search(r'src="([^"]+)"', tag)
+        if not src_m or re.match(r"https?://", src_m.group(1)):
+            return tag
+        f = repo / src_m.group(1)
+        if not f.exists():
+            return tag
+        if f.suffix == ".svg":
+            svg = re.sub(r"<\?xml[^>]*\?>", "", f.read_text())
+            return re.sub(r'\s(width|height)="\d+"', "", svg, count=2).strip()
+        return tag.replace(src_m.group(1), data_uri(f))
+
+    frag = re.sub(r"<img[^>]*>", inline_img, frag)
+    frag = re.sub(r"<h1[^>]*>.*?</h1>", "", frag, count=1, flags=re.S)
+    frag = re.sub(
+        r"<p><strong>([^<]+)</strong></p>\s*(<img[^>]*>|<svg[\s\S]*?</svg>)",
+        r"<figure><figcaption>\1</figcaption>\2</figure>",
+        frag,
+    )
+
+    toc = []
+
+    def heading(m):
+        lvl, attrs, inner = m.groups()
+        ident_m = re.search(r'id="([^"]+)"', attrs)
+        ident = ident_m.group(1) if ident_m else slugify(inner)
+        if not ident_m:
+            attrs += f' id="{ident}"'
+        toc.append((int(lvl), ident, re.sub(r"<[^>]+>", "", inner)))
+        return f'<h{lvl}{attrs}>{inner}<a class="anchor" href="#{ident}">#</a></h{lvl}>'
+
+    frag = re.sub(r"<h([23])([^>]*)>(.*?)</h\1>", heading, frag, flags=re.S)
+    nav = "".join(f'<a class="toc-item l{lvl}" href="#{i}">{esc(t)}</a>' for lvl, i, t in toc)
+    eyebrow = f'<p class="eyebrow">{esc(args.eyebrow)}</p>' if args.eyebrow else ""
+    doc_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}</title>
+<link rel="icon" href="data:,">
+<style>
+{BASE_CSS}
+  header.top {{ padding: 72px 0 36px; text-align: center; border-bottom: 1px solid var(--border); }}
+  header.top h1 {{
+    font-size: clamp(34px, 5vw, 48px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.08;
+    background: linear-gradient(120deg, var(--fg) 55%, var(--muted));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }}
+  header.top .sub {{ max-width: 620px; margin: 16px auto 0; font-size: 17px; color: var(--muted); }}
+
+  .doc-grid {{ display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 48px; padding: 44px 0 24px; }}
+  .toc {{ position: sticky; top: 28px; align-self: start; }}
+  .toc-item {{
+    display: block; font-size: 13.5px; color: var(--muted); text-decoration: none;
+    padding: 5px 0 5px 12px; border-left: 2px solid var(--border);
+  }}
+  .toc-item.l3 {{ padding-left: 26px; font-size: 12.5px; }}
+  .toc-item:hover {{ color: var(--fg); border-left-color: var(--muted); }}
+
+  .doc-body {{ min-width: 0; font-size: 16px; }}
+  .doc-body h2 {{ font-size: 24px; letter-spacing: -.02em; margin: 42px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }}
+  .doc-body h3 {{ font-size: 18px; margin: 28px 0 12px; }}
+  .doc-body p, .doc-body ul, .doc-body ol {{ margin: 12px 0; }}
+  .doc-body li {{ margin: 4px 0; }}
+  .doc-body a {{ color: var(--fg); }}
+  .doc-body code {{ font: 13px/1.5 ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; background: var(--chip-bg); padding: 2px 6px; border-radius: 6px; }}
+  .doc-body pre {{ background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow: auto; }}
+  .doc-body pre code {{ background: none; padding: 0; }}
+  .doc-body table {{ border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px; }}
+  .doc-body th, .doc-body td {{ border: 1px solid var(--border); padding: 8px 12px; text-align: left; }}
+  .doc-body th {{ background: var(--chip-bg); }}
+  .doc-body blockquote {{ border-left: 3px solid var(--border); margin: 12px 0; padding: 4px 16px; color: var(--muted); }}
+  .doc-body figure {{ margin: 24px 0; }}
+  .doc-body figcaption {{ font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }}
+  .doc-body figure p {{ margin: 0; }}
+  .doc-body img {{ display: block; max-width: 100%; border: 1px solid var(--border); border-radius: 12px; }}
+  .doc-body svg {{ display: block; width: 100%; height: auto; }}
+  .anchor {{ color: var(--muted); text-decoration: none; opacity: 0; margin-left: 10px; font-weight: 400; transition: opacity .15s; }}
+  .doc-body h2:hover .anchor, .doc-body h3:hover .anchor {{ opacity: 1; }}
+
+  footer {{ margin-top: 48px; padding: 36px 0 48px; border-top: 1px solid var(--border); text-align: center; color: var(--muted); font-size: 13.5px; }}
+  @media (max-width: 900px) {{
+    .doc-grid {{ grid-template-columns: 1fr; }}
+    .toc {{ position: static; display: flex; flex-wrap: wrap; gap: 2px 18px; }}
+    .toc-item, .toc-item.l3 {{ border-left: none; padding: 3px 0; }}
+  }}
+  @media print {{
+    .toc {{ display: none; }}
+    .doc-grid {{ grid-template-columns: 1fr; }}
+  }}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  {eyebrow}
+  <h1>{esc(title)}</h1>
+  {f'<p class="sub">{esc(sub)}</p>' if sub else ""}
+  {f'<div class="chips">{chips}</div>' if chips else ""}
+</div></header>
+<div class="wrap doc-grid">
+  <nav class="toc">{nav}</nav>
+  <main class="doc-body">{frag}</main>
+</div>
+<div class="wrap"><footer><p>{esc(args.footer or title)}</p></footer></div>
+</body>
+</html>
+"""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(doc_html)
+    print(out, out.stat().st_size, "bytes")
+
+
 def block(label, sec_title, grid_cls, cards):
     if not cards:
         return ""
@@ -139,50 +277,58 @@ def block(label, sec_title, grid_cls, cards):
     )
 
 
+BASE_CSS = """
+  :root {
+    --bg: #fbfbfd; --fg: #1d2129; --muted: #5d6472;
+    --card: #ffffff; --border: #e2e5ec; --chip-bg: #f1f2f7; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0d12; --fg: #e7eaf2; --muted: #9aa2b1;
+      --card: #12151d; --border: #242a38; --chip-bg: #171b26; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--muted); color: var(--bg); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+  .eyebrow {
+    font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+    letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 20px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 32px; }
+  .chip {
+    font: 500 12.5px/1 ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--chip-bg); color: var(--muted);
+  }
+"""
+
+if args.mode == "doc":
+    build_doc()
+    sys.exit(0)
+
 html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
+<link rel="icon" href="data:,">
 <style>
-  :root {{
-    --bg: #fbfbfd; --fg: #1d2129; --muted: #5d6472;
-    --card: #ffffff; --border: #e2e5ec; --chip-bg: #f1f2f7; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06);
-  }}
-  @media (prefers-color-scheme: dark) {{
-    :root {{
-      --bg: #0b0d12; --fg: #e7eaf2; --muted: #9aa2b1;
-      --card: #12151d; --border: #242a38; --chip-bg: #171b26; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
-    }}
-  }}
-  * {{ box-sizing: border-box; margin: 0; }}
-  html {{ scroll-behavior: smooth; }}
-  body {{
-    background: var(--bg); color: var(--fg);
-    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }}
-  ::selection {{ background: var(--muted); color: var(--bg); }}
-  .wrap {{ max-width: 1080px; margin: 0 auto; padding: 0 28px; }}
-
+{BASE_CSS}
   .hero {{ padding: 96px 0 56px; text-align: center; }}
-  .eyebrow {{
-    font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-    letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 20px;
-  }}
   h1 {{
     font-size: clamp(40px, 6vw, 64px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05;
     background: linear-gradient(120deg, var(--fg) 55%, var(--muted));
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }}
   .sub {{ max-width: 620px; margin: 20px auto 0; font-size: 19px; color: var(--muted); }}
-  .chips {{ display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 32px; }}
-  .chip {{
-    font: 500 12.5px/1 ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
-    padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px;
-    background: var(--chip-bg); color: var(--muted);
-  }}
 
   section {{ padding: 56px 0; }}
   .sec-label {{

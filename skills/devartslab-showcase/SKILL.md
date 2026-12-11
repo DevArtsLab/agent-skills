@@ -1,6 +1,6 @@
 ---
 name: devartslab-showcase
-description: "Generate a self-contained one-page visual showcase (hero, feature cards, screenshot bento, diagram grid, lightbox zoom, light/dark tokens) from any project's README and image assets. Use when a repo needs a presentation/demo page, a docs landing, or a 'show me the project' artifact without writing bespoke HTML."
+description: "Generate self-contained HTML pages from any project's README: a one-page visual showcase (hero, feature cards, screenshot bento, diagram grid, lightbox zoom) or a full doc page (sticky TOC, anchor links, captioned figures) via --mode doc. Same engine, same light/dark tokens. Use when a repo needs a presentation/demo page, a docs landing, or a readable README render without writing bespoke HTML."
 ---
 
 # Showcase page generator
@@ -22,26 +22,33 @@ python3 <skill>/scripts/build_showcase.py <repo_root> [flags]
 - Same pairs under `--diagrams-section` (default `Architecture`) pointing at `.svg` -> inlined live diagrams.
 - Missing section or no pairs -> that block is omitted; page still builds.
 
+## Modes
+
+- `showcase` (default): the visual one-pager described below.
+- `doc`: the whole README as a reading page — slim header (eyebrow/title/sub/chips), sticky h2/h3 sidebar TOC, hover anchor links, `**Caption**` blocks become `<figure>` elements, same asset inlining. Requires `pandoc` on PATH; exits with an install hint when absent. Default `--out` becomes `docs/readme.html`.
+- Doc mode ignores feature/shot/diagram flags (that content is already in the body); it still uses `--eyebrow`, `--sub`, `--chips`, `--footer`, `--headline` for the header and `<title>`.
+
 ## Flags
 
-| Flag                                 | Default                        | Effect                                      |
-| ------------------------------------ | ------------------------------ | ------------------------------------------- |
-| `--readme`                           | `README.md`                    | Source markdown                             |
-| `--out`                              | `docs/showcase.html`           | Output path (tracked docs live in `docs/`)  |
-| `--eyebrow`                          | hidden                         | Small uppercase line above h1               |
-| `--headline`                         | README `# title`               | h1; embed real newline for `<br>`           |
-| `--sub`                              | tagline                        | Hero subline                                |
-| `--chips`                            | hidden                         | Comma-separated tech chips                  |
-| `--shots-section`                    | `Screenshots`                  | README section scanned for screenshot pairs |
-| `--diagrams-section`                 | `Architecture`                 | README section scanned for diagram pairs    |
-| `--shots-label` / `--diagrams-label` | section name                   | Section eyebrow text                        |
-| `--shots-title` / `--diagrams-title` | hidden                         | Section h2                                  |
-| `--feature-titles`                   | auto (first 3 words of bullet) | Comma list, positional per intro bullet     |
-| `--footer`                           | project title                  | Footer line                                 |
+| Flag                                 | Default                                               | Effect                                      |
+| ------------------------------------ | ----------------------------------------------------- | ------------------------------------------- |
+| `--mode`                             | `showcase`                                            | `showcase` \| `doc`                         |
+| `--readme`                           | `README.md`                                           | Source markdown                             |
+| `--out`                              | `docs/showcase.html` (`docs/readme.html` in doc mode) | Output path                                 |
+| `--eyebrow`                          | hidden                                                | Small uppercase line above h1               |
+| `--headline`                         | README `# title`                                      | h1; embed real newline for `<br>`           |
+| `--sub`                              | tagline                                               | Hero subline                                |
+| `--chips`                            | hidden                                                | Comma-separated tech chips                  |
+| `--shots-section`                    | `Screenshots`                                         | README section scanned for screenshot pairs |
+| `--diagrams-section`                 | `Architecture`                                        | README section scanned for diagram pairs    |
+| `--shots-label` / `--diagrams-label` | section name                                          | Section eyebrow text                        |
+| `--shots-title` / `--diagrams-title` | hidden                                                | Section h2                                  |
+| `--feature-titles`                   | auto (first 3 words of bullet)                        | Comma list, positional per intro bullet     |
+| `--footer`                           | project title                                         | Footer line                                 |
 
 ## Wire into a project
 
-Thin wrapper at `scripts/build_showcase.py` resolves the skill script and passes project flags; expose `make showcase`. Resolution order: `$SHOWCASE_SKILL` env (direct path to the skill dir), `$AGENT_CONFIG_HOME/skills`, each ancestor dir's `.agents/skills`, `~/.agents/skills`. The project repo owns all project-specific values (eyebrow, chips, footer, titles); the skill script owns none.
+Thin wrapper at `scripts/build_showcase.py` resolves the skill script and passes project flags plus any extra CLI args (`sys.argv[1:]`), so `make doc-page` can be `wrapper --mode doc --out <path>`; expose `make showcase`. Resolution order: `$SHOWCASE_SKILL` env (direct path to the skill dir), `$AGENT_CONFIG_HOME/skills`, each ancestor dir's `.agents/skills`, `~/.agents/skills`. The project repo owns all project-specific values (eyebrow, chips, footer, titles); the skill script owns none.
 
 ## Visual rules carried (do not regress)
 
@@ -56,3 +63,5 @@ Thin wrapper at `scripts/build_showcase.py` resolves the skill script and passes
 - [ ] Hand-editing the output HTML — rerun the generator; fix in script or README.
 - [ ] Image paths in README are repo-relative; generator resolves against `--repo`, not cwd.
 - [ ] Deterministic regeneration: running `make diagrams` (or the project's diagram generator) first keeps inlined SVGs current.
+- [ ] Doc mode: pandoc emits bare `<img>` lines, not `<p><img></p>` — the figure regex matches caption + element, not caption + paragraph.
+- [ ] Doc mode: strip the README's `<h1>` from the fragment — the page header renders the title.
