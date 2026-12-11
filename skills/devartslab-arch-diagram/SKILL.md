@@ -1,13 +1,13 @@
 ---
 name: devartslab-arch-diagram
-description: "Animated architecture SVGs via a Python generator, Inkscape round-trip editing, and a local command panel. Use when creating or updating architecture/system diagrams for repo docs, when the user wants visual editing of generated SVGs, when building a local HTML command panel, or when applying a design system (uirules MCP, vendored kit like uiui) to a lab tool page. Encodes the full session-voice pipeline: generator-is-source-of-truth, orthogonal wires, text-always-contained, self-contained SVG output."
+description: "Animated architecture SVGs via a Python generator, Inkscape round-trip editing, and a local command panel. Use when creating or updating architecture/system diagrams for repo docs, when the user wants visual editing of generated SVGs, when building a local HTML command panel, or when applying a design system (uirules MCP, vendored kit like uiui) to a lab tool page. Encodes the generated-SVG pipeline: generator-is-source-of-truth, orthogonal wires, text-always-contained, self-contained SVG output, geometry lint."
 ---
 
 # Architecture diagram pipeline
 
-<!-- author: DevArts Lab | created: 2026-12-09 | last_updated: 2026-12-09 -->
+<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-09 | last updated: 2026-12-11 -->
 
-Working implementation: `session-voice/scripts/gen-arch-diagrams.py`, `docs/diagrams/`, `scripts/diagram-panel.py`. Copy its shape; do not reinvent.
+The generator lives in the consuming repo: `scripts/gen-arch-diagrams.py` emits `docs/diagrams/*.svg` (optional `scripts/diagram-panel.py` for the local panel). Copy its shape; do not reinvent.
 
 ## The SVG method (output contract)
 
@@ -33,6 +33,15 @@ Self-contained SVG, no JS, no external refs. Required because GitHub/markdown re
 - Padding is real padding: pills/cards sized to content, ~14px+ side room.
 - One hierarchy everywhere: `tag` (colored category) → `title` → `sub` → `pill`. Same card radii/shadows across all diagrams.
 - Do not float labels above wires in tight gaps — drop the label if the wire is self-evident.
+
+## Geometry lint
+
+`scripts/lint-diagrams.py <dir|file...>` audits generated SVGs; run after every `make diagrams`. Exit 1 on errors.
+
+- Errors: diagonal `<line>` or `<path>` segments outside `<defs>`; rows of same-size cards with unequal gaps; margin asymmetry when a row/column set spans the full content extent; equal inter-column gaps across >=3 tall column clusters.
+- Warn: card/module bounding-box margins skewed >15px on either axis.
+- Row margin checks apply only to rows spanning the full content width — partial rows (cards beside a wider column) check gaps only.
+- Fix findings in the generator, never the SVG; label gaps are not exempt — widen spacing or drop the label.
 
 ## Verification loop
 
