@@ -1,0 +1,58 @@
+---
+name: devartslab-showcase
+description: "Generate a self-contained one-page visual showcase (hero, feature cards, screenshot bento, diagram grid, lightbox zoom, light/dark tokens) from any project's README and image assets. Use when a repo needs a presentation/demo page, a docs landing, or a 'show me the project' artifact without writing bespoke HTML. Reference implementation: session-voice/docs/showcase.html."
+---
+
+# Showcase page generator
+
+<!-- author: DevArts Lab | created: 2026-12-11 | last_updated: 2026-12-11 -->
+
+Deterministic build, zero hand-edited HTML. `scripts/build_showcase.py` parses a README and emits one self-contained HTML file; raster images inline as base64, SVGs inline live (SMIL animations + `prefers-color-scheme` theming preserved). No JS deps, no external refs.
+
+## Run
+
+```sh
+python3 <skill>/scripts/build_showcase.py <repo_root> [flags]
+```
+
+## README contract (parsed automatically)
+
+- `# title` -> page title; first paragraph after it -> tagline; leading `- bullets` before the first `##` -> feature cards.
+- `**Caption**` + `<img src="...">` pairs under `--shots-section` (default `Screenshots`) -> screenshot cards.
+- Same pairs under `--diagrams-section` (default `Architecture`) pointing at `.svg` -> inlined live diagrams.
+- Missing section or no pairs -> that block is omitted; page still builds.
+
+## Flags
+
+| Flag | Default | Effect |
+| ---- | ------- | ------ |
+| `--readme` | `README.md` | Source markdown |
+| `--out` | `docs/showcase.html` | Output path (tracked docs live in `docs/`) |
+| `--eyebrow` | hidden | Small uppercase line above h1 |
+| `--headline` | README `# title` | h1; embed real newline for `<br>` |
+| `--sub` | tagline | Hero subline |
+| `--chips` | hidden | Comma-separated tech chips |
+| `--shots-section` | `Screenshots` | README section scanned for screenshot pairs |
+| `--diagrams-section` | `Architecture` | README section scanned for diagram pairs |
+| `--shots-label` / `--diagrams-label` | section name | Section eyebrow text |
+| `--shots-title` / `--diagrams-title` | hidden | Section h2 |
+| `--feature-titles` | auto (first 3 words of bullet) | Comma list, positional per intro bullet |
+| `--footer` | project title | Footer line |
+
+## Wire into a project
+
+Thin wrapper at `scripts/build_showcase.py` resolves the skill script and passes project flags; expose `make showcase`. Resolution order: `$AGENT_CONFIG_HOME/skills`, `<workspace>/.agents/skills`, `~/.agents/skills`, `agent-skills` source checkout. Reference: `session-voice/scripts/build_showcase.py`.
+
+## Visual rules carried (do not regress)
+
+- Neutral tokens only: muted eyebrows/labels/hover borders, no accent-colored text; `::selection` neutral.
+- First screenshot = full-width banner with capped height; remaining shots uniform 16/10 row; portrait images (PNG/JPEG dims, not filename) contain-fit.
+- Inlined SVGs: strip `width`/`height` attrs, keep `viewBox`, CSS scales them; never emit `height="auto"`.
+- Lightbox clones the node into the overlay — SMIL keeps running; click or Esc closes.
+- Escape all README-derived text before inserting into markup.
+
+## Pitfalls
+
+- [ ] Hand-editing the output HTML — rerun the generator; fix in script or README.
+- [ ] Image paths in README are repo-relative; generator resolves against `--repo`, not cwd.
+- [ ] Deterministic regeneration: running `make diagrams` (or the project's diagram generator) first keeps inlined SVGs current.

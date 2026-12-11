@@ -1,6 +1,6 @@
 # Project context
 
-- Updated: 2026-10-28
+- Updated: 2026-12-09
 - Repository or folder: DevArtsLab/agent-skills
 - Visibility: public
 - Context confidence: verified
@@ -13,9 +13,7 @@ skill directories are installed or synchronized copies.
 
 ## Current state
 
-The repository contains 25 `SKILL.md` files across the `skills/` library.
-The README documents installation with `npx skills add DevArtsLab/agent-skills`
-and subsequent distribution through the universal-ai-config sync workflow.
+The repository contains 34 `SKILL.md` files across the `skills/` library.
 
 ## Technology and architecture
 
