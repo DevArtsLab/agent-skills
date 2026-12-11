@@ -73,6 +73,7 @@ the skill's own methodology.
 | `devartslab-salesforce-deploy`      | Deploy Salesforce metadata to a target org with certificate restoration                                     |
 | `devartslab-security-audit`         | Full-repo security audit via the Cloudflare security-audit skill; periodic and pre-release, not a push gate |
 | `devartslab-scrapy-resources`       | Building, refactoring, or debugging Scrapy spiders for city-scrapers projects                               |
+| `devartslab-showcase`               | Self-contained one-page visual showcase HTML generated from a project's README and image assets             |
 | `devartslab-session-closeout`       | End-of-session checklist: drift scan, pushed-vs-committed honesty, Linear evidence                          |
 | `devartslab-sync-all`               | Master sync - run all document update chains in order                                                       |
 | `devartslab-sync-external`          | Push validated docs to external systems (Figma, etc.)                                                       |

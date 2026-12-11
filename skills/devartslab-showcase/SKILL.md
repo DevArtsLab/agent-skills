@@ -1,11 +1,11 @@
 ---
 name: devartslab-showcase
-description: "Generate a self-contained one-page visual showcase (hero, feature cards, screenshot bento, diagram grid, lightbox zoom, light/dark tokens) from any project's README and image assets. Use when a repo needs a presentation/demo page, a docs landing, or a 'show me the project' artifact without writing bespoke HTML. Reference implementation: session-voice/docs/showcase.html."
+description: "Generate a self-contained one-page visual showcase (hero, feature cards, screenshot bento, diagram grid, lightbox zoom, light/dark tokens) from any project's README and image assets. Use when a repo needs a presentation/demo page, a docs landing, or a 'show me the project' artifact without writing bespoke HTML."
 ---
 
 # Showcase page generator
 
-<!-- author: DevArts Lab | created: 2026-12-11 | last_updated: 2026-12-11 -->
+<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-11 | last updated: 2026-12-11 -->
 
 Deterministic build, zero hand-edited HTML. `scripts/build_showcase.py` parses a README and emits one self-contained HTML file; raster images inline as base64, SVGs inline live (SMIL animations + `prefers-color-scheme` theming preserved). No JS deps, no external refs.
 
@@ -24,24 +24,24 @@ python3 <skill>/scripts/build_showcase.py <repo_root> [flags]
 
 ## Flags
 
-| Flag | Default | Effect |
-| ---- | ------- | ------ |
-| `--readme` | `README.md` | Source markdown |
-| `--out` | `docs/showcase.html` | Output path (tracked docs live in `docs/`) |
-| `--eyebrow` | hidden | Small uppercase line above h1 |
-| `--headline` | README `# title` | h1; embed real newline for `<br>` |
-| `--sub` | tagline | Hero subline |
-| `--chips` | hidden | Comma-separated tech chips |
-| `--shots-section` | `Screenshots` | README section scanned for screenshot pairs |
-| `--diagrams-section` | `Architecture` | README section scanned for diagram pairs |
-| `--shots-label` / `--diagrams-label` | section name | Section eyebrow text |
-| `--shots-title` / `--diagrams-title` | hidden | Section h2 |
-| `--feature-titles` | auto (first 3 words of bullet) | Comma list, positional per intro bullet |
-| `--footer` | project title | Footer line |
+| Flag                                 | Default                        | Effect                                      |
+| ------------------------------------ | ------------------------------ | ------------------------------------------- |
+| `--readme`                           | `README.md`                    | Source markdown                             |
+| `--out`                              | `docs/showcase.html`           | Output path (tracked docs live in `docs/`)  |
+| `--eyebrow`                          | hidden                         | Small uppercase line above h1               |
+| `--headline`                         | README `# title`               | h1; embed real newline for `<br>`           |
+| `--sub`                              | tagline                        | Hero subline                                |
+| `--chips`                            | hidden                         | Comma-separated tech chips                  |
+| `--shots-section`                    | `Screenshots`                  | README section scanned for screenshot pairs |
+| `--diagrams-section`                 | `Architecture`                 | README section scanned for diagram pairs    |
+| `--shots-label` / `--diagrams-label` | section name                   | Section eyebrow text                        |
+| `--shots-title` / `--diagrams-title` | hidden                         | Section h2                                  |
+| `--feature-titles`                   | auto (first 3 words of bullet) | Comma list, positional per intro bullet     |
+| `--footer`                           | project title                  | Footer line                                 |
 
 ## Wire into a project
 
-Thin wrapper at `scripts/build_showcase.py` resolves the skill script and passes project flags; expose `make showcase`. Resolution order: `$AGENT_CONFIG_HOME/skills`, `<workspace>/.agents/skills`, `~/.agents/skills`, `agent-skills` source checkout. Reference: `session-voice/scripts/build_showcase.py`.
+Thin wrapper at `scripts/build_showcase.py` resolves the skill script and passes project flags; expose `make showcase`. Resolution order: `$SHOWCASE_SKILL` env (direct path to the skill dir), `$AGENT_CONFIG_HOME/skills`, each ancestor dir's `.agents/skills`, `~/.agents/skills`. The project repo owns all project-specific values (eyebrow, chips, footer, titles); the skill script owns none.
 
 ## Visual rules carried (do not regress)
 
