@@ -46,6 +46,25 @@ credentials, logs with tokens, OS-generated files (`.DS_Store`, `Thumbs.db`,
 `desktop.ini`), local caches, large or generated blobs without clear
 provenance, dated report/log files.
 
+## 3a. Identifier scan (public-remote gate)
+
+When the repo has or may get a public remote, scan the diff for lab
+identifiers that must not ship:
+
+- Org/lab/company/partner names and service namespaces (e.g. the Keychain
+  `<org>-<scope>` service prefix rendered literally)
+- Internal hostnames and URLs (`*.devartslab.*`, `*.internal`, `*.local`
+  hosts, tunnel endpoints)
+- Absolute local paths: `/Users/`, `$HOME/projects/...` written literally
+- Webhook/integration IDs, vault paths, PII-adjacent locations
+- Threat models, endpoint inventories, attack-relevant detail (belongs in
+  the private research vault; a public repo carries at most a controls
+  summary)
+
+Placeholder forms (`<org>`, `<scope>`, `keychain://` refs, "the lab",
+"private records") are the compliant substitutes. Any hit is a blocker on
+public remotes, warn on private ones.
+
 ## 4. Dependency alerts
 
 When a manifest or lockfile changed:
