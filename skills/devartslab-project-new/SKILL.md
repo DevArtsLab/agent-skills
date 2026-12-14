@@ -29,7 +29,9 @@ python3 $AGENT_CONFIG_HOME/skills/devartslab-project-new/scripts/project_new.py 
 
 3. **Checkpoint.** Show the printed plan and ask once: proceed? Do not ask per-file questions.
 4. On approval, rerun the same command with `--apply`.
-5. Report the printed next steps. Do not stage, commit, or push anything.
+5. Report the printed next steps. Do not stage, commit, or push anything unless `--remote` was passed.
+
+`--remote` (with `--apply`) publishes the project: creates `<github_org>/<slug>` (visibility via `--visibility`, default public), runs `github-fleet.sh apply` for the ruleset and repo settings, pushes an empty `main`, then pushes the scaffold on `feat/scaffold` so the blueprint's auto-pr opens PR #1 and every line of the scaffold gets a reviewable diff. `GITHUB_FLEET` overrides the fleet script path.
 
 Blueprint source resolution: `--blueprint` path/URL > `gh:<github_org>/<blueprint_repo>` from manifest > sibling `project-blueprint/` dir.
 
@@ -51,7 +53,7 @@ Inverse of scaffold, same gate. `--slug <slug> --retire` prints the footprint; `
 
 - Choosing the slug, identity, and secret id list
 - Supplying real credential values into `<store>/projects/<slug>/secrets/` and `.env.local`
-- All git staging/committing and the first push
+- All git staging/committing and pushes, unless `--remote` is used for the first publish
 
 - Regenerating `REPO_INDEX.md` / `LAB_INDEX.md` (run the update-index skill after files exist)
 
