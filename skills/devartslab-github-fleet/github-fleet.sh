@@ -209,9 +209,9 @@ EOF
 
 mode="${1:-check}"; shift || true
 case "$mode" in
-  --strict) STRICT=1 mode=apply; shift ;;
+  --strict) mode=apply; shift ;;
 esac
-[ "${1:-}" = "--strict" ] && { STRICT=1; shift; }
+[ "${1:-}" = "--strict" ] && shift
 
 case "$mode" in
   check)
