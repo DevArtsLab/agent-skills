@@ -3,7 +3,7 @@ name: devartslab-docs
 description: Authoring standard for repository documentation (README, AGENTS.md, docs/, changelogs) across DevArts Lab repos. Use when writing, restructuring, or auditing project docs, adding a README, deciding what belongs in a tracked doc vs an ignored runtime dir, or preparing docs for a public remote.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-08 | last_updated: 2026-12-13 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-08 | last_updated: 2026-12-13 -->
 
 # Repository documentation standard
 

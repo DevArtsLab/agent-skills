@@ -5,7 +5,7 @@ description: "Drive a locally running Chrome over the DevTools protocol for brow
 
 # Browser Control (pointer)
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-12 | last updated: 2026-12-12 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-12 | last_updated: 2026-12-12 -->
 
 The tool lives in the `tool-browser-ctl` repository. Never reimplement browser-control scripts; use or extend that repo.
 

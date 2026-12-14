@@ -3,7 +3,7 @@ name: devartslab-contact-vetting
 description: Log, triage, and vet inbound professional inquiries (recruiters, staffing firms, hiring managers) against a structured interaction record and supply chain / governance criteria (FOCI, FASCSA, CFIUS). Use when an inbound contact arrives, when deciding to proceed, decline, or archive, or when auditing contact history.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-11-06 | last_updated: 2026-11-06 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-11-06 | last_updated: 2026-11-06 -->
 
 # Contact Vetting
 

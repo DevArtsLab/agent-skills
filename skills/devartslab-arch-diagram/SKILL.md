@@ -5,7 +5,7 @@ description: "Animated architecture SVGs via a Python generator, Inkscape round-
 
 # Architecture diagram pipeline
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-09 | last updated: 2026-12-11 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-09 | last_updated: 2026-12-11 -->
 
 The generator lives in the consuming repo: `scripts/gen-arch-diagrams.py` emits `docs/diagrams/*.svg` (optional `scripts/diagram-panel.py` for the local panel). Copy its shape; do not reinvent.
 

@@ -3,7 +3,7 @@ name: devartslab-distribution-checklist
 description: Evaluate a finished tool/app for distribution formats (package, binary, MCP, skill, extension, etc.) and open-source readiness. Run whenever a repo or tool is complete and the question is "what's next for distribution/scaling/reuse?"
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-10-10 | last_updated: 2026-10-10 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-10 | last_updated: 2026-10-10 -->
 
 Use this after any tool, app, or repo is finished (or merged/released) to produce a
 concrete distribution and open-source recommendation instead of re-deriving the

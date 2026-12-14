@@ -4,7 +4,7 @@ trigger: model-decision
 description: Convert historical career information from multiple sources into a single interconnected career knowledge bank that preserves facts, stories, voice, terminology, and evidence for future role-specific extraction and reinterpretation
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-09-02 | last updated: 2026-09-04 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-09-02 | last_updated: 2026-09-04 -->
 
 # Historical Career Content Bank
 

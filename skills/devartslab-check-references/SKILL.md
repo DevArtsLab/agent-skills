@@ -3,7 +3,7 @@ name: devartslab-check-references
 description: Check cross-references and semantic consistency between roadmap documents
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-07-19 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-19 | last_updated: 2026-07-19 -->
 
 Run this to validate that cross-references between roadmap documents are consistent and up-to-date. This workflow checks that referenced documents exist, validates semantic consistency, and flags documents that should be updated together.
 
