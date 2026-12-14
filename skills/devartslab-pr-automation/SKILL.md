@@ -15,7 +15,7 @@ description: DevArts Lab PR automation chain - push opens a PR via the lab GitHu
 
 - `devartslab-pr-automation` (id 6206930): org-owned, installed on all repos.
 - Permissions: contents write, pull_requests write.
-- Workflows mint a per-run token via `actions/create-github-app-token@v2` with `app-id` + `private-key`; never use `github.token` for `gh pr` calls.
+- Workflows mint a per-run token via `actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349` (v2) with `app-id` + `private-key`; never use `github.token` for `gh pr` calls.
 
 ## Secrets and variables
 
@@ -26,7 +26,7 @@ description: DevArts Lab PR automation chain - push opens a PR via the lab GitHu
 
 - `auto-pr.yml` (push to feature branch): opens a PR via the app; skips export-data, renovate, dependabot, factory branches.
 - `ci.yml`: the required check runs on the PR.
-- `auto-merge-on-approve.yml` (pull_request_review submitted): job runs only when `TRUSTED_APPROVERS` is set; a step validates the JSON array and exact-matches the reviewer, then squash-merges with `--delete-branch`.
+- `auto-merge-on-approve.yml` (pull_request_review submitted): job runs only when `TRUSTED_APPROVERS` is set; a step validates the JSON array and exact-matches the reviewer, then queues a squash merge with `gh pr merge --squash --auto --delete-branch` so required checks can finish after approval.
 - Automation data branches (e.g. `export-data-*`): same create + merge, no approval, because the app is a ruleset bypass actor.
 - `conflict-watch.yml` (push to main + 6h cron): labels and comments on open PRs that conflict with main; removes the `merge-conflict` label once mergeable again.
 
@@ -45,7 +45,7 @@ description: DevArts Lab PR automation chain - push opens a PR via the lab GitHu
 
 ## Rollout to a new repo (in order)
 
-- Copy `.github/workflows/auto-pr.yml` + `auto-merge-on-approve.yml` from tool-github-export verbatim.
+- Copy `.github/workflows/auto-pr.yml` + `ci.yml` + `auto-merge-on-approve.yml` from tool-github-export verbatim; `ci.yml` must emit the ruleset's required `test` check.
 - Secrets/variables come from the org level; repo-level copies only while the repo is private.
 - Update the repo ruleset: `required_approving_review_count: 1`, bypass actors app + owner (pull_request scope).
 - Skip the approval rule only for repos that must stay fully automatic.
