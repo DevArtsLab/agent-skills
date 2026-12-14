@@ -52,7 +52,7 @@ Inverse of scaffold, same gate. `--slug <slug> --retire` prints the footprint; `
 ## What stays human
 
 - Choosing the slug, identity, and secret id list
-- Supplying real credential values into `<store>/projects/<slug>/secrets/` and `.env.local`
+- Storing real credential values in Keychain under `<org>-<slug>`; `.env.local` holds `keychain://` refs only
 - All git staging/committing and pushes, unless `--remote` is used for the first publish
 
 - Regenerating `REPO_INDEX.md` / `LAB_INDEX.md` (run the update-index skill after files exist)

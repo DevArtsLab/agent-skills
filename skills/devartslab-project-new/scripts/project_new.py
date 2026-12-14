@@ -202,7 +202,7 @@ def plan_and_apply(args):
         f"project.json         -> slug + {len(secrets)} secret ids (rendered by copier)",
         f"create store dirs    -> {store}/{{secrets,config,data}}",
         f"create env dir       -> {env_dir}/",
-        f"render .env.local    -> {env_dir}/.env.local (key names only)",
+        f"render .env.local    -> {env_dir}/.env.local (keychain:// refs only)",
         f"update registry      -> {registry} ({len(secrets)} entries)",
         "git init             -> new repo (no commits)",
     ]
