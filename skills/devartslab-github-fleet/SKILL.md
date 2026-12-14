@@ -3,6 +3,8 @@ name: devartslab-github-fleet
 description: Enforce DevArts Lab GitHub repo hygiene across the org (default-branch protection rulesets). Use when creating GitHub repos, auditing branch protection, checking ruleset drift, or questions about repo governance (force-push, deletion, PR requirements).
 ---
 
+<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-06 | last_updated: 2026-12-14 -->
+
 # GitHub Fleet Policy
 
 Every repo in the `DevArtsLab` org protects its default branch with a
