@@ -62,7 +62,7 @@ def section(name):
 
 
 def pairs(sec):
-    return re.findall(r"\*\*(.+?)\*\*\s*\n\s*\n<img src=\"([^\"]+)\"([^>]*)>", sec)
+    return re.findall(r"\*\*([^*\n]+)\*\*\s*\n\s*\n<img src=\"([^\"]+)\"([^>]*)>", sec)
 
 
 def remote(src):

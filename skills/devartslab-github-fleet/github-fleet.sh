@@ -14,8 +14,8 @@ RULESET_NAME="default-branch-protection"
 
 ruleset_json() {
   local actors=""
-  [ -n "${APP_ACTOR_ID:-}" ] && actors='{"actor_id":'"$APP_ACTOR_ID"',"actor_type":"Integration","bypass_mode":"pull_request"}'
-  [ -n "${OWNER_ACTOR_ID:-}" ] && actors="${actors:+$actors,}{\"actor_id\":$OWNER_ACTOR_ID,\"actor_type\":\"User\",\"bypass_mode\":\"pull_request\"}"
+  [[ -n "${APP_ACTOR_ID:-}" ]] && actors='{"actor_id":'"$APP_ACTOR_ID"',"actor_type":"Integration","bypass_mode":"pull_request"}'
+  [[ -n "${OWNER_ACTOR_ID:-}" ]] && actors="${actors:+$actors,}{\"actor_id\":$OWNER_ACTOR_ID,\"actor_type\":\"User\",\"bypass_mode\":\"pull_request\"}"
   cat <<EOF
 {"name":"$RULESET_NAME","target":"branch","enforcement":"active",
  "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
@@ -27,7 +27,7 @@ EOF
 }
 
 repos() {
-  if [ "$#" -gt 0 ]; then printf '%s\n' "$@"; else
+  if [[ "$#" -gt 0 ]]; then printf '%s\n' "$@"; else
     gh repo list "$ORG" --limit 100 --json name --jq '.[].name'
   fi
 }
@@ -39,7 +39,7 @@ ruleset_id() { # -> numeric id of our ruleset on $1, or empty
 }
 
 is_private() {
-  [ "$(gh repo view "$ORG/$1" --json visibility --jq '.visibility' 2>/dev/null)" = "PRIVATE" ]
+  [[ "$(gh repo view "$ORG/$1" --json visibility --jq '.visibility' 2>/dev/null)" = "PRIVATE" ]]
 }
 
 check_one() {
@@ -49,11 +49,11 @@ check_one() {
     return 0
   fi
   id=$(ruleset_id "$repo")
-  if [ -n "$id" ]; then
+  if [[ -n "$id" ]]; then
     local enforcement rules
     enforcement=$(gh api "repos/$ORG/$repo/rulesets/$id" --jq '.enforcement' 2>/dev/null)
     rules=$(gh api "repos/$ORG/$repo/rulesets/$id" --jq '.rules[].type' 2>/dev/null)
-    if [ -z "$rules" ]; then
+    if [[ -z "$rules" ]]; then
       echo "FAIL  $repo could not verify ruleset rules"
       return 1
     fi
@@ -61,7 +61,7 @@ check_one() {
       echo "FAIL  $repo ruleset lacks pull_request"
       return 1
     fi
-    [ "$enforcement" = "active" ] && echo "PASS  $repo" || echo "WARN  $repo ruleset exists but enforcement=$enforcement"
+    [[ "$enforcement" = "active" ]] && echo "PASS  $repo" || echo "WARN  $repo ruleset exists but enforcement=$enforcement"
     writeback_audit "$repo" "$rules"
     return 0
   else
@@ -75,7 +75,7 @@ writeback_audit() { # repo rules -> warn on write-back workflows broken/ungated 
   files=$(gh api "repos/$ORG/$repo/contents/.github/workflows" \
     --jq '.[] | select(.name | test("\\.ya?ml$")) | .name' 2>/dev/null)
   while IFS= read -r f; do
-    [ -z "$f" ] && continue
+    [[ -z "$f" ]] && continue
     c=$(gh api "repos/$ORG/$repo/contents/.github/workflows/$f" --jq '.content' 2>/dev/null | base64 -d 2>/dev/null)
     printf '%s' "$c" | grep -q 'git push' || continue
     if printf '%s' "$c" | grep -q 'gh pr merge'; then
@@ -86,7 +86,7 @@ writeback_audit() { # repo rules -> warn on write-back workflows broken/ungated 
       echo "WARN  $repo $f: direct git push to default; strict ruleset rejects it (GH013)"
     fi
   done <<< "$files"
-  [ "$merges" = 1 ] && ! printf '%s\n' "$rules" | grep -qx 'required_status_checks' \
+  [[ "$merges" = 1 ]] && ! printf '%s\n' "$rules" | grep -qx 'required_status_checks' \
     && echo "WARN  $repo: PR merges not gated on checks; add required_status_checks to the ruleset"
   return 0
 }
@@ -101,7 +101,7 @@ apply_one() {
     return 0
   fi
   id=$(ruleset_id "$repo")
-  if [ -n "$id" ]; then
+  if [[ -n "$id" ]]; then
     gh api -X PUT "repos/$ORG/$repo/rulesets/$id" --input <(ruleset_json) >/dev/null \
       && echo "UPD   $repo" || echo "FAIL  $repo update failed"
   else
@@ -223,7 +223,7 @@ mode="${1:-check}"; shift || true
 case "$mode" in
   --strict) mode=apply; shift ;;
 esac
-[ "${1:-}" = "--strict" ] && shift
+[[ "${1:-}" = "--strict" ]] && shift
 
 case "$mode" in
   check)
@@ -236,7 +236,7 @@ case "$mode" in
     exit "$fail" ;;
   create)
     name="${1:?usage: github-fleet.sh create <name> [--private]}"
-    vis="--public"; [ "${2:-}" = "--private" ] && vis="--private"
+    vis="--public"; [[ "${2:-}" = "--private" ]] && vis="--private"
     gh repo create "$ORG/$name" "$vis" || exit 1
     apply_one "$name" ;;
   sonar)

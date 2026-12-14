@@ -25,7 +25,7 @@ SECRET_RE = re.compile(
     rb"AKIA[0-9A-Z]{16}|(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 )
 FIXTURE_RE = re.compile(
-    rb"(\d)\1{4,}|0?1234567890?|your[-_]|EXAMPLE|example|xxx|placeholder|dummy|fake",
+    rb"(\d)\1{4,}|0?1234567890?|your[-_]|EXAMPLE|xxx|placeholder|dummy|fake",
     re.IGNORECASE,
 )
 LOCALPATH_RE = re.compile(rb"/(?:Users|home)/[A-Za-z0-9._-]+")

@@ -263,7 +263,7 @@ def plan_and_apply(args):
                    / "devartslab-github-fleet" / "github-fleet.sh"))
         if fleet.is_file():
             subprocess.run(
-                ["bash", str(fleet), "apply", slug],
+                ["bash", str(fleet), "apply", slug],  # NOSONAR: slug validated by SLUG_RE at entry
                 env={**os.environ, "ORG": org},
                 check=True)
         else:

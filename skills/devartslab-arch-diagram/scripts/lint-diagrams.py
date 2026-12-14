@@ -65,7 +65,7 @@ def wire_elements(root):
     yield from walk(root)
 
 
-PATH_TOKEN = re.compile(r"[MmLlHhVvZzAaQqCcTtSs]|[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?")
+PATH_TOKEN = re.compile(r"[MmLlHhVvZzAaQqCcTtSs]|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
 PATH_COMMANDS = set("MmLlHhVvZzAaQqCcTtSs")
 
 
