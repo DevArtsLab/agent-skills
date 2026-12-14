@@ -1,6 +1,6 @@
 ---
 name: devartslab-repo-hygiene
-description: "Fleet-wide read-only audit of lab file/rules conventions across every git repo under a root: tracked files in runtime dirs, skills-lock provenance, foreign lockfiles, secret-shaped strings, unignored .agents dirs, absolute local paths in tracked files. Use to audit repo hygiene, sweep the workspace for rule drift, or verify conventions before publishing a repo."
+description: "Read-only audits of lab repo state: audit_repos.py sweeps every git repo under a root for convention violations (tracked runtime-dir files, skills-lock provenance, foreign lockfiles, secret-shaped strings, unignored .agents, local paths); env_doctor.py checks one repo's referenced env vars against env/.env*/Keychain resolution. Use for repo hygiene audits, rule drift sweeps, publish readiness, or env/secrets onboarding checks."
 ---
 
 # Repo hygiene audit
@@ -20,6 +20,15 @@ description: "Fleet-wide read-only audit of lab file/rules conventions across ev
 - **warn** — `skills-lock.json` entry with no installed `.agents/skills/` copy (stale lock).
 - **warn** — absolute `/Users/…` or `/home/…` paths in tracked files (public-repo rule).
 
+Exceptions: a tracked `.repo-hygiene` file at the repo root lists `allow:<rule>:<target>` lines (rules: `runtime-dir`, `secret`, `local-path`, `agents`; `<target>` or `*`) — the repo documents its own sanctioned deviations, like the pnpm-fleet exceptions list.
+
+## env_doctor.py
+
+`scripts/env_doctor.py <repo> [--verbose]` answers "can I run this repo now": scans code for env-var references (`os.environ[.get|.setdefault]`, `os.getenv`, `process.env`) plus `.env.example` keys, then resolves each var against process env, root `.env*` files, and Keychain (service = `<org>-<repo>`, then repo dir name, then `<org>`).
+
+- Tiers: `ok` (resolved, shows source), `MISS` (required, unset), `opt` (has code default or a safe-read exists), `ci` (platform-injected: `GITHUB_`, `ACTIONS_`, `VERCEL*`, `NETLIFY_`, `PORT`, `CI`). Exit 1 on any MISS.
+- Skips hidden dirs (except `.github`), dependency/build dirs, universal vars (`PATH`, `HOME`, …), and files >1MB. Never prints values.
+
 ## Reading results
 
 - `--verbose` also lists repos with no findings (default prints only WARN/FAIL).
@@ -32,3 +41,5 @@ description: "Fleet-wide read-only audit of lab file/rules conventions across ev
 - [ ] `sk-` needs a non-word lookbehind — slugs like `risk-specific` and repo names like `sk-python-boilerplate` false-positive without it.
 - [ ] grep -E lacks lookbehind; spot-check matches with Python `re`.
 - [ ] Test/fixture paths get warn-tier, not silence — real keys do get pasted into test files.
+- [ ] `git check-ignore` on a nonexistent dir path misses dir-only patterns — probe a file under the dir (`.agents/skills/x`).
+- [ ] env_doctor: a var is optional when ANY safe-read exists — guarded `os.environ["X"]` under `if os.environ.get("X")` is common.

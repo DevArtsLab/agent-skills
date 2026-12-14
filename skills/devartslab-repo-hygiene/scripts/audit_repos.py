@@ -57,14 +57,30 @@ def iter_text_files(repo, files):
         yield f, data
 
 
+def load_allows(repo):
+    af = repo / ".repo-hygiene"
+    if not af.exists():
+        return set()
+    return {
+        l.strip().removeprefix("allow:").strip()
+        for l in af.read_text().splitlines()
+        if l.strip() and not l.lstrip().startswith("#") and l.strip().startswith("allow:")
+    }
+
+
 def audit(repo, verbose):
     fails, warns = [], []
+    allow = load_allows(repo)
+
+    def allowed(rule, target):
+        return f"{rule}:{target}" in allow or f"{rule}:*" in allow
+
     files = tracked(repo)
     fset = set(files)
 
     for d in RUNTIME_DIRS:
         hits = [f for f in files if f.startswith(d)]
-        if hits:
+        if hits and not allowed("runtime-dir", d):
             fails.append(f"{len(hits)} tracked file(s) in runtime dir {d}")
 
     if "skills-lock.json" in fset:
@@ -79,7 +95,7 @@ def audit(repo, verbose):
         except (json.JSONDecodeError, OSError):
             warns.append("skills-lock.json unreadable")
 
-    has_pnpm = "pnpm-lock.yaml" in fset or "package-lock.json" in fset
+    has_pnpm = "pnpm-lock.yaml" in fset
     if "package.json" in fset and not has_pnpm:
         try:
             pkg = json.loads((repo / "package.json").read_text())
@@ -92,11 +108,11 @@ def audit(repo, verbose):
                 fails.append(f"foreign lockfile {foreign} beside pnpm")
 
     if (repo / ".agents").is_dir():
-        if not ignored(repo, ".agents") and not ignored(repo, ".agents/skills"):
+        if not ignored(repo, ".agents") and not ignored(repo, ".agents/skills/x"):
             warns.append(".agents/ on disk but not gitignored")
-    else:
+    elif not allowed("agents", ".agents"):
         for f in files:
-            if f.startswith(".agents/"):
+            if f.startswith(".agents/") and not allowed("agents", f):
                 warns.append(f"tracked file under .agents/: {f}")
                 break
 
@@ -107,8 +123,9 @@ def audit(repo, verbose):
             fakeish = all(FIXTURE_RE.search(h) for h in hits) or re.search(
                 r"(^|/)(tests?|fixtures?|examples?|docs?)/", f
             )
-            (fixtures if fakeish else secrets).append(f)
-        if LOCALPATH_RE.search(data):
+            if not allowed("secret", f):
+                (fixtures if fakeish else secrets).append(f)
+        if LOCALPATH_RE.search(data) and not allowed("local-path", f):
             paths.append(f)
     if secrets:
         fails.append("secret-shaped strings in: " + ", ".join(secrets[:5]))
