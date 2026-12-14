@@ -13,12 +13,14 @@ ORG="${ORG:-DevArtsLab}"
 RULESET_NAME="default-branch-protection"
 
 ruleset_json() {
-  local rules='[{"type":"deletion"},{"type":"non_fast_forward"}]'
-  [ "${STRICT:-0}" = "1" ] && rules='[{"type":"deletion"},{"type":"non_fast_forward"},{"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false}}]'
   cat <<EOF
 {"name":"$RULESET_NAME","target":"branch","enforcement":"active",
  "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
- "rules":$rules}
+ "rules":[{"type":"deletion"},{"type":"non_fast_forward"},
+  {"type":"pull_request","parameters":{"required_approving_review_count":1,"dismiss_stale_reviews_on_push":false,"dismissal_restriction":{"users":[],"teams":[],"apps":[]},"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false,"require_extra_approval_for_unattributed_changes":true,"allowed_merge_methods":["merge","squash","rebase"],"required_reviewers":[]}},
+  {"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"test"}],"strict_required_status_checks_policy":false,"do_not_enforce_on_create":false}}],
+ "bypass_actors":[{"actor_id":${APP_ACTOR_ID:-6206930},"actor_type":"Integration","bypass_mode":"pull_request"},
+  {"actor_id":${OWNER_ACTOR_ID:-20806019},"actor_type":"User","bypass_mode":"pull_request"}]}
 EOF
 }
 
@@ -46,17 +48,42 @@ check_one() {
   fi
   id=$(ruleset_id "$repo")
   if [ -n "$id" ]; then
-    local enforcement
+    local enforcement rules
     enforcement=$(gh api "repos/$ORG/$repo/rulesets/$id" --jq '.enforcement' 2>/dev/null)
     [ "$enforcement" = "active" ] && echo "PASS  $repo" || echo "WARN  $repo ruleset exists but enforcement=$enforcement"
+    rules=$(gh api "repos/$ORG/$repo/rulesets/$id" --jq '.rules[].type' 2>/dev/null)
+    printf '%s\n' "$rules" | grep -qx 'pull_request' && writeback_audit "$repo" "$rules"
   else
     echo "FAIL  $repo no $RULESET_NAME ruleset"
     return 1
   fi
 }
 
+writeback_audit() { # repo rules -> warn on write-back workflows broken/ungated under a strict ruleset
+  local repo="$1" rules="$2" files f c merges=0
+  files=$(gh api "repos/$ORG/$repo/contents/.github/workflows" \
+    --jq '.[] | select(.name | test("\\.ya?ml$")) | .name' 2>/dev/null)
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    c=$(gh api "repos/$ORG/$repo/contents/.github/workflows/$f" --jq '.content' 2>/dev/null | base64 -d 2>/dev/null)
+    printf '%s' "$c" | grep -q 'git push' || continue
+    if printf '%s' "$c" | grep -q 'gh pr merge'; then
+      merges=1
+      printf '%s' "$c" | grep -q 'gh pr merge .*--auto' \
+        || echo "WARN  $repo $f: merges PR instantly; use gh pr merge --auto so required checks gate it"
+    elif ! printf '%s' "$c" | grep -qE 'gh pr create|create-pull-request'; then
+      echo "WARN  $repo $f: direct git push to default; strict ruleset rejects it (GH013)"
+    fi
+  done <<< "$files"
+  [ "$merges" = 1 ] && ! printf '%s\n' "$rules" | grep -qx 'required_status_checks' \
+    && echo "WARN  $repo: PR merges not gated on checks; add required_status_checks to the ruleset"
+  return 0
+}
+
 apply_one() {
   local repo="$1" id
+  gh api -X PATCH "repos/$ORG/$repo" -f delete_branch_on_merge=true >/dev/null \
+    || echo "WARN  $repo repo settings patch failed"
   if is_private "$repo"; then
     echo "SKIP  $repo private (rulesets inactive on free plan)"
     return 0
