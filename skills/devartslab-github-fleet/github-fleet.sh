@@ -52,11 +52,17 @@ check_one() {
   if [ -n "$id" ]; then
     local enforcement rules
     enforcement=$(gh api "repos/$ORG/$repo/rulesets/$id" --jq '.enforcement' 2>/dev/null)
-    [ "$enforcement" = "active" ] && echo "PASS  $repo" || echo "WARN  $repo ruleset exists but enforcement=$enforcement"
     rules=$(gh api "repos/$ORG/$repo/rulesets/$id" --jq '.rules[].type' 2>/dev/null)
-    if printf '%s\n' "$rules" | grep -qx 'pull_request'; then
-      writeback_audit "$repo" "$rules"
+    if [ -z "$rules" ]; then
+      echo "FAIL  $repo could not verify ruleset rules"
+      return 1
     fi
+    if ! printf '%s\n' "$rules" | grep -qx 'pull_request'; then
+      echo "FAIL  $repo ruleset lacks pull_request"
+      return 1
+    fi
+    [ "$enforcement" = "active" ] && echo "PASS  $repo" || echo "WARN  $repo ruleset exists but enforcement=$enforcement"
+    writeback_audit "$repo" "$rules"
     return 0
   else
     echo "FAIL  $repo no $RULESET_NAME ruleset"

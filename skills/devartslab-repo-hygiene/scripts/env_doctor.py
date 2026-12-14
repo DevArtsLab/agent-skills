@@ -11,6 +11,7 @@ Resolution order per var: process env -> .env* files at repo root ->
 macOS Keychain (service = <org>-<repo>, then repo dir name, then <org>;
 org = VAULT_ORG env or 'devartslab'; account = var). A
 keychain://<service>/<account> value resolves that item, not a literal.
+Within a dotenv file the last assignment wins; .env.local overrides other .env* files.
 
 Output: ok <var> (source) / missing <var> / ci-provided <var>. Exit 1 on
 missing. Read-only; never prints values.
@@ -86,11 +87,21 @@ def scan_vars(repo):
     return found
 
 
+def env_file_rank(path):
+    if path.name == ".env":
+        return 0
+    if path.name == ".env.local":
+        return 3
+    return 2 if path.name.endswith(".local") else 1
+
+
 def env_files(repo):
     vals = {}
-    for f in repo.glob(".env*"):
+    files = sorted(repo.glob(".env*"), key=lambda f: (env_file_rank(f), f.name))
+    for f in files:
         if f.suffix in (".example", ".sample", ".template") or f.is_dir():
             continue
+        file_vals = {}
         for line in f.read_text(errors="ignore").splitlines():
             km = ENVFILE_KEY.match(line)
             if not km or line.lstrip().startswith("#"):
@@ -101,7 +112,8 @@ def env_files(repo):
                 value = raw[1:end] if end != -1 else raw[1:]
             else:
                 value = raw.split("#", 1)[0].strip()
-            vals.setdefault(km.group(1), (f.name, value))
+            file_vals[km.group(1)] = value
+        vals.update({k: (f.name, v) for k, v in file_vals.items()})
     return vals
 
 
