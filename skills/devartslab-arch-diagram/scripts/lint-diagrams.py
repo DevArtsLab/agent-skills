@@ -65,6 +65,71 @@ def wire_elements(root):
     yield from walk(root)
 
 
+PATH_TOKEN = re.compile(r"[MmLlHhVvZzAaQqCcTtSs]|[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?")
+PATH_COMMANDS = set("MmLlHhVvZzAaQqCcTtSs")
+
+
+def check_segment(x1, y1, x2, y2, d):
+    if abs(x1 - x2) > TOL and abs(y1 - y2) > TOL:
+        err(f"diagonal path segment: ({x1},{y1})->({x2},{y2}) in {d[:60]}")
+
+
+def check_path(d):
+    tokens = PATH_TOKEN.findall(d)
+    i = 0
+    x = y = start_x = start_y = 0.0
+    current = flagged = False
+    while i < len(tokens):
+        cmd = tokens[i]
+        i += 1
+        if cmd in "Zz":
+            if current:
+                check_segment(x, y, start_x, start_y, d)
+            x, y = start_x, start_y
+            continue
+        if cmd not in "MmLlHhVv":
+            if not flagged:
+                err(f"non-orthogonal path segment: {d[:60]}")
+                flagged = True
+            while i < len(tokens) and tokens[i] not in PATH_COMMANDS:
+                i += 1
+            continue
+        if cmd in "Mm":
+            if i + 1 >= len(tokens) or tokens[i + 1] in PATH_COMMANDS:
+                continue
+            nx, ny = float(tokens[i]), float(tokens[i + 1])
+            i += 2
+            if cmd == "m" and current:
+                nx, ny = nx + x, ny + y
+            x, y = start_x, start_y = nx, ny
+            current = True
+            line_cmd = "l" if cmd == "m" else "L"
+        else:
+            line_cmd = cmd
+        while i < len(tokens) and tokens[i] not in PATH_COMMANDS:
+            if line_cmd in "Hh":
+                nx = float(tokens[i]) + (x if line_cmd == "h" else 0)
+                i += 1
+                x = nx
+                current = True
+                continue
+            if line_cmd in "Vv":
+                ny = float(tokens[i]) + (y if line_cmd == "v" else 0)
+                i += 1
+                y = ny
+                current = True
+                continue
+            if i + 1 >= len(tokens) or tokens[i + 1] in PATH_COMMANDS:
+                break
+            nx, ny = float(tokens[i]), float(tokens[i + 1])
+            i += 2
+            if line_cmd == "l":
+                nx, ny = nx + x, ny + y
+            check_segment(x, y, nx, ny, d)
+            x, y = nx, ny
+            current = True
+
+
 def check_wires(root):
     for el in wire_elements(root):
         if el.tag == f"{SVG}line":
@@ -73,17 +138,8 @@ def check_wires(root):
             if abs(x1 - x2) > TOL and abs(y1 - y2) > TOL:
                 err(f"diagonal wire: ({x1},{y1})->({x2},{y2})")
             continue
-        p = el
-        d = p.get("d") or ""
-        if re.search(r"[LlAaQqCcTtSs]", d):
-            err(f"non-orthogonal path segment: {d[:60]}")
-        for m in re.finditer(r"([MLHVmlhv])\s*([\d.,\s-]+)", d):
-            cmd, nums = m.group(1), [float(n) for n in re.split(r"[,\s]+", m.group(2).strip()) if n]
-            if cmd in ("M", "L", "m", "l") and len(nums) >= 4:
-                for i in range(0, len(nums) - 3, 2):
-                    dx, dy = abs(nums[i] - nums[i + 2]), abs(nums[i + 1] - nums[i + 3])
-                    if dx > TOL and dy > TOL:
-                        err(f"diagonal path move in {d[:60]}")
+        d = el.get("d") or ""
+        check_path(d)
 
 
 def content_span(rects):

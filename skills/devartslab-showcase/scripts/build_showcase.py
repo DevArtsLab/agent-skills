@@ -26,6 +26,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 p = argparse.ArgumentParser()
@@ -48,13 +49,15 @@ p.add_argument("--footer")
 args = p.parse_args()
 
 repo = Path(args.repo).resolve()
+ET.register_namespace("", "http://www.w3.org/2000/svg")
+ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
 md = (repo / args.readme).read_text()
 out = repo / (args.out or ("docs/readme.html" if args.mode == "doc" else "docs/showcase.html"))
 esc = htmllib.escape
 
 
 def section(name):
-    m = re.search(rf"^## {re.escape(name)}\n(.*?)(?=^## |\Z)", md, re.M | re.S)
+    m = re.search(rf"^## {re.escape(name)}\n(.*?)(?=^## |\Z)", md, re.MULTILINE | re.DOTALL)
     return m.group(1) if m else ""
 
 
@@ -62,7 +65,19 @@ def pairs(sec):
     return re.findall(r"\*\*(.+?)\*\*\s*\n\s*\n<img src=\"([^\"]+)\"([^>]*)>", sec)
 
 
-def data_uri(path):
+def remote(src):
+    return bool(re.match(r"https?://", src, re.IGNORECASE))
+
+
+def local_path(src):
+    path = (repo / src).resolve()
+    if not path.is_relative_to(repo):
+        raise ValueError(f"image path escapes repo: {src}")
+    return path
+
+
+def data_uri(src):
+    path = local_path(src)
     mime = "image/jpeg" if path.suffix in (".jpg", ".jpeg") else "image/png"
     return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
 
@@ -85,15 +100,15 @@ def image_size(path):
 
 
 def is_portrait(src):
-    size = image_size(repo / src)
+    size = None if remote(src) else image_size(local_path(src))
     return bool(size and size[1] > size[0])
 
 
 intro = md.split("## ")[0]
-title = re.search(r"^# (.+)", intro, re.M).group(1)
+title = re.search(r"^# (.+)", intro, re.MULTILINE).group(1)
 paras = [s.strip() for s in intro.split("\n\n") if s.strip()]
 tagline = paras[1].rstrip(":").rstrip(".") if len(paras) > 1 else ""
-features = re.findall(r"^- (.+)", intro, re.M)
+features = re.findall(r"^- (.+)", intro, re.MULTILINE)
 feature_titles = (args.feature_titles or "").split(",") if args.feature_titles else []
 
 
@@ -103,38 +118,66 @@ def feat_title(i, text):
     return " ".join(text.split()[:3]).rstrip(",.")
 
 
-shots = pairs(section(args.shots_section))
-diags = [(c, s) for c, s, a in pairs(section(args.diagrams_section)) if s.endswith(".svg")]
+sub = args.sub if args.sub is not None else tagline
+chips = "".join(f'<span class="chip">{esc(c.strip())}</span>' for c in (args.chips or "").split(",") if c.strip())
+
+
+SVG_UNSAFE_TAGS = {
+    "script", "foreignobject", "iframe", "object", "embed", "audio", "video",
+    "canvas", "handler", "listener", "cursor", "font-face-uri",
+}
+SVG_ANIMATION_TAGS = {"animate", "animatecolor", "animatemotion", "animatetransform", "set"}
+
+
+def svg_name(name):
+    return name.rsplit("}", 1)[-1].lower()
+
+
+def safe_ref(value):
+    value = value.strip()
+    return value.startswith("#") or value.lower().startswith("data:image/")
+
+
+def unsafe_css(text):
+    if re.search(r"javascript:|expression\s*\(|@import|behavior\s*:|-moz-binding", text, re.IGNORECASE):
+        return True
+    return any(not safe_ref(m.group(1).strip("\"'")) for m in re.finditer(r'url\(\s*([^\s)]+)', text, re.IGNORECASE))
+
+
+def clean_svg(el):
+    for attr, value in list(el.attrib.items()):
+        name = svg_name(attr)
+        if (
+            name.startswith("on")
+            or (name in {"href", "src"} and not safe_ref(value))
+            or (name == "style" and unsafe_css(value))
+        ):
+            del el.attrib[attr]
+    if svg_name(el.tag) in SVG_ANIMATION_TAGS:
+        target = el.get("attributeName", "").rsplit(":", 1)[-1].lower()
+        if (
+            target.startswith("on")
+            or target in {"href", "src"}
+            or unsafe_css(" ".join(el.get(k, "") for k in ("from", "to", "by", "values")))
+        ):
+            return False
+    for child in list(el):
+        if svg_name(child.tag) in SVG_UNSAFE_TAGS or not clean_svg(child):
+            el.remove(child)
+    return svg_name(el.tag) != "style" or not unsafe_css(el.text or "")
 
 
 def diagram_svg(src):
-    svg = (repo / src).read_text()
+    svg = local_path(src).read_text()
     svg = re.sub(r"<\?xml[^>]*\?>", "", svg)
-    return re.sub(r'\s(width|height)="\d+"', "", svg, count=2).strip()
-
-
-shot_cards = []
-for i, (cap, src, attrs) in enumerate(shots):
-    if i == 0:
-        cls, span = "shot shot-hero", ' style="grid-column: 1 / -1"'
-    else:
-        cls, span = ("shot shot-tall" if is_portrait(src) else "shot"), ""
-    shot_cards.append(
-        f'<figure class="{cls}"{span}><img src="{data_uri(repo / src)}" alt="{esc(cap)}">'
-        f"<figcaption>{esc(cap)}</figcaption></figure>"
-    )
-
-diag_cards = [
-    f'<figure class="diagram"><figcaption>{esc(cap)}</figcaption>{diagram_svg(src)}</figure>'
-    for cap, src in diags
-]
-feat_cards = "".join(
-    f'<div class="feature"><h3>{esc(feat_title(i, f))}</h3><p>{esc(f)}</p></div>'
-    for i, f in enumerate(features)
-)
-chips = "".join(f'<span class="chip">{esc(c.strip())}</span>' for c in (args.chips or "").split(",") if c.strip())
-headline = (args.headline or title).replace("\n", "<br>")
-sub = args.sub if args.sub is not None else tagline
+    if re.search(r"<!\s*(DOCTYPE|ENTITY)", svg, re.IGNORECASE):
+        raise ValueError(f"unsupported SVG directives: {src}")
+    root = ET.fromstring(svg)
+    if svg_name(root.tag) != "svg" or not clean_svg(root):
+        raise ValueError(f"unsafe SVG: {src}")
+    root.attrib.pop("width", None)
+    root.attrib.pop("height", None)
+    return ET.tostring(root, encoding="unicode").strip()
 
 
 def slugify(t):
@@ -156,18 +199,18 @@ def build_doc():
     def inline_img(m):
         tag = m.group(0)
         src_m = re.search(r'src="([^"]+)"', tag)
-        if not src_m or re.match(r"https?://", src_m.group(1)):
+        if not src_m or remote(src_m.group(1)):
             return tag
-        f = repo / src_m.group(1)
+        src = src_m.group(1)
+        f = local_path(src)
         if not f.exists():
             return tag
         if f.suffix == ".svg":
-            svg = re.sub(r"<\?xml[^>]*\?>", "", f.read_text())
-            return re.sub(r'\s(width|height)="\d+"', "", svg, count=2).strip()
-        return tag.replace(src_m.group(1), data_uri(f))
+            return diagram_svg(src)
+        return tag.replace(src, data_uri(src))
 
     frag = re.sub(r"<img[^>]*>", inline_img, frag)
-    frag = re.sub(r"<h1[^>]*>.*?</h1>", "", frag, count=1, flags=re.S)
+    frag = re.sub(r"<h1[^>]*>.*?</h1>", "", frag, count=1, flags=re.DOTALL)
     frag = re.sub(
         r"<p><strong>([^<]+)</strong></p>\s*(<img[^>]*>|<svg[\s\S]*?</svg>)",
         r"<figure><figcaption>\1</figcaption>\2</figure>",
@@ -185,7 +228,7 @@ def build_doc():
         toc.append((int(lvl), ident, re.sub(r"<[^>]+>", "", inner)))
         return f'<h{lvl}{attrs}>{inner}<a class="anchor" href="#{ident}">#</a></h{lvl}>'
 
-    frag = re.sub(r"<h([23])([^>]*)>(.*?)</h\1>", heading, frag, flags=re.S)
+    frag = re.sub(r"<h([23])([^>]*)>(.*?)</h\1>", heading, frag, flags=re.DOTALL)
     nav = "".join(f'<a class="toc-item l{lvl}" href="#{i}">{esc(t)}</a>' for lvl, i, t in toc)
     eyebrow = f'<p class="eyebrow">{esc(args.eyebrow)}</p>' if args.eyebrow else ""
     doc_html = f"""<!DOCTYPE html>
@@ -312,6 +355,29 @@ BASE_CSS = """
 if args.mode == "doc":
     build_doc()
     sys.exit(0)
+
+shots = pairs(section(args.shots_section))
+diags = [(c, s) for c, s, a in pairs(section(args.diagrams_section)) if s.endswith(".svg")]
+shot_cards = []
+for i, (cap, src, attrs) in enumerate(shots):
+    if i == 0:
+        cls, span = "shot shot-hero", ' style="grid-column: 1 / -1"'
+    else:
+        cls, span = ("shot shot-tall" if is_portrait(src) else "shot"), ""
+    image = src if remote(src) else data_uri(src)
+    shot_cards.append(
+        f'<figure class="{cls}"{span}><img src="{esc(image, quote=True)}" alt="{esc(cap)}">'
+        f"<figcaption>{esc(cap)}</figcaption></figure>"
+    )
+diag_cards = [
+    f'<figure class="diagram"><figcaption>{esc(cap)}</figcaption>{diagram_svg(src)}</figure>'
+    for cap, src in diags
+]
+feat_cards = "".join(
+    f'<div class="feature"><h3>{esc(feat_title(i, f))}</h3><p>{esc(f)}</p></div>'
+    for i, f in enumerate(features)
+)
+headline = esc(args.headline or title).replace("\n", "<br>")
 
 html = f"""<!DOCTYPE html>
 <html lang="en">

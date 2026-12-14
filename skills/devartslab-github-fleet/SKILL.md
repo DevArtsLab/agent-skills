@@ -15,8 +15,8 @@ repository ruleset named `default-branch-protection`.
 - `pull_request`: 1 approving review required; extra approval for
   unattributed changes
 - `required_status_checks`: the `test` check (blueprint `ci.yml`) must pass
-- Bypass actors: the lab automation app and the org owner, pull_request
-  mode (`APP_ACTOR_ID`, `OWNER_ACTOR_ID` env overrides)
+- Bypass actors: `APP_ACTOR_ID` and `OWNER_ACTOR_ID` env values only,
+  pull_request mode; unset values emit no actor IDs
 - Targets `~DEFAULT_BRANCH`, so it follows whatever branch is default
   (main, master, v1, ...)
 - `--strict` is accepted for compatibility; the standard already includes
@@ -66,8 +66,8 @@ may be deliberate snapshots or separate product lines):
 Direct `git push` from Actions to a strict default branch is rejected
 (GH013); data-commit workflows ship changes via branch + PR instead and
 need `pull-requests: write` in permissions. `apply` rewrites the whole
-ruleset, so bypass actors added by hand are wiped on reconcile; only the
-standard app and owner actors survive.
+ruleset, so bypass actors added by hand are wiped on reconcile; actors
+survive only when `APP_ACTOR_ID` or `OWNER_ACTOR_ID` is set.
 
 Standard write-back pattern (reference: tool-github-export `export.yml`):
 

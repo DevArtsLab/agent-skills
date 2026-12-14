@@ -13,14 +13,16 @@ ORG="${ORG:-DevArtsLab}"
 RULESET_NAME="default-branch-protection"
 
 ruleset_json() {
+  local actors=""
+  [ -n "${APP_ACTOR_ID:-}" ] && actors='{"actor_id":'"$APP_ACTOR_ID"',"actor_type":"Integration","bypass_mode":"pull_request"}'
+  [ -n "${OWNER_ACTOR_ID:-}" ] && actors="${actors:+$actors,}{\"actor_id\":$OWNER_ACTOR_ID,\"actor_type\":\"User\",\"bypass_mode\":\"pull_request\"}"
   cat <<EOF
 {"name":"$RULESET_NAME","target":"branch","enforcement":"active",
  "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
  "rules":[{"type":"deletion"},{"type":"non_fast_forward"},
   {"type":"pull_request","parameters":{"required_approving_review_count":1,"dismiss_stale_reviews_on_push":false,"dismissal_restriction":{"users":[],"teams":[],"apps":[]},"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false,"require_extra_approval_for_unattributed_changes":true,"allowed_merge_methods":["merge","squash","rebase"],"required_reviewers":[]}},
   {"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"test"}],"strict_required_status_checks_policy":false,"do_not_enforce_on_create":false}}],
- "bypass_actors":[{"actor_id":${APP_ACTOR_ID:-6206930},"actor_type":"Integration","bypass_mode":"pull_request"},
-  {"actor_id":${OWNER_ACTOR_ID:-20806019},"actor_type":"User","bypass_mode":"pull_request"}]}
+ "bypass_actors":[$actors]}
 EOF
 }
 
@@ -52,7 +54,9 @@ check_one() {
     enforcement=$(gh api "repos/$ORG/$repo/rulesets/$id" --jq '.enforcement' 2>/dev/null)
     [ "$enforcement" = "active" ] && echo "PASS  $repo" || echo "WARN  $repo ruleset exists but enforcement=$enforcement"
     rules=$(gh api "repos/$ORG/$repo/rulesets/$id" --jq '.rules[].type' 2>/dev/null)
-    printf '%s\n' "$rules" | grep -qx 'pull_request' && writeback_audit "$repo" "$rules"
+    if printf '%s\n' "$rules" | grep -qx 'pull_request'; then
+      writeback_audit "$repo" "$rules"
+    fi
   else
     echo "FAIL  $repo no $RULESET_NAME ruleset"
     return 1
@@ -82,7 +86,7 @@ writeback_audit() { # repo rules -> warn on write-back workflows broken/ungated 
 
 apply_one() {
   local repo="$1" id
-  gh api -X PATCH "repos/$ORG/$repo" -f delete_branch_on_merge=true >/dev/null \
+  gh api -X PATCH "repos/$ORG/$repo" -F delete_branch_on_merge=true >/dev/null \
     || echo "WARN  $repo repo settings patch failed"
   if is_private "$repo"; then
     echo "SKIP  $repo private (rulesets inactive on free plan)"
