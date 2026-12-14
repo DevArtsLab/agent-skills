@@ -3,7 +3,7 @@ name: devartslab-project-new
 description: Scaffold a new project from the project-blueprint copier template and wire it into the workspace config store. Use whenever the user wants to create, start, bootstrap, or set up a new project or repo in the workspace, even if they just say "new project", "start a project", or name a slug without mentioning the blueprint.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-11-01 | last_updated: 2026-11-06 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-11-01 | last_updated: 2026-12-14 -->
 
 Scaffold a new project: renders `project-blueprint` via copier (identity manifest as answers file), creates the workspace store dirs, renders a gitignored `.env.local` skeleton, registers declared secret ids, runs `git init`.
 

@@ -5,7 +5,7 @@ description: Lab standard for Python projects — uv-managed pyproject, lockfile
 
 # Python project blueprint
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-09 | last_updated: 2026-12-09 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-09 | last_updated: 2026-12-09 -->
 
 The lab's one Python shape. `project-blueprint` renders it (`has_python: true`); this skill is the checklist for new repos, migrations, and reviews.
 
