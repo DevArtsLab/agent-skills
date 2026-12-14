@@ -9,7 +9,8 @@ Sources scanned (tracked + working tree):
 
 Resolution order per var: process env -> .env* files at repo root ->
 macOS Keychain (service = <org>-<repo>, then repo dir name, then <org>;
-org = VAULT_ORG env or 'devartslab'; account = var).
+org = VAULT_ORG env or 'devartslab'; account = var). A
+keychain://<service>/<account> value resolves that item, not a literal.
 
 Output: ok <var> (source) / missing <var> / ci-provided <var>. Exit 1 on
 missing. Read-only; never prints values.
@@ -42,6 +43,7 @@ VAR_RE = re.compile(
 )
 OPT_RE = re.compile(r"""os\.(?:environ\.get|environ\.setdefault|getenv)\(""")
 ENVFILE_KEY = re.compile(r"^\s*([A-Z][A-Z0-9_]+)\s*=")
+KEYCHAIN_URI = re.compile(r"^keychain://([^/]+)/([^/]+)$")
 SRC_EXTS = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".sh", ".rb", ".go"}
 
 
@@ -91,20 +93,36 @@ def env_files(repo):
             continue
         for line in f.read_text(errors="ignore").splitlines():
             km = ENVFILE_KEY.match(line)
-            if km and not line.lstrip().startswith("#"):
-                vals.setdefault(km.group(1), f.name)
+            if not km or line.lstrip().startswith("#"):
+                continue
+            raw = line.split("=", 1)[1].strip()
+            if raw[:1] in ("'", '"'):
+                end = raw.find(raw[0], 1)
+                value = raw[1:end] if end != -1 else raw[1:]
+            else:
+                value = raw.split("#", 1)[0].strip()
+            vals.setdefault(km.group(1), (f.name, value))
     return vals
 
 
 def keychain(var, services):
     for svc in services:
-        r = subprocess.run(
-            ["security", "find-generic-password", "-s", svc, "-a", var],
-            capture_output=True,
-        )
+        try:
+            r = subprocess.run(
+                ["security", "find-generic-password", "-s", svc, "-a", var],
+                capture_output=True,
+                check=False,
+            )
+        except FileNotFoundError:
+            return None
         if r.returncode == 0:
             return f"keychain:{svc}"
     return None
+
+
+def keychain_uri(value):
+    m = KEYCHAIN_URI.fullmatch(value.strip())
+    return keychain(m.group(2), [m.group(1)]) if m else None
 
 
 def main():
@@ -122,11 +140,15 @@ def main():
             if verbose:
                 print(f"ci    {var}  ({src})")
             continue
-        where = (
-            "env"
-            if var in os.environ
-            else (f"file:{envs[var]}" if var in envs else keychain(var, services))
-        )
+        where = None
+        if var in os.environ:
+            value = os.environ[var].strip()
+            where = keychain_uri(value) if value.startswith("keychain://") else "env"
+        elif var in envs:
+            fname, value = envs[var]
+            where = keychain_uri(value) if value.startswith("keychain://") else f"file:{fname}"
+        else:
+            where = keychain(var, services)
         if where:
             if verbose:
                 print(f"ok    {var}  <- {where}  ({src})")

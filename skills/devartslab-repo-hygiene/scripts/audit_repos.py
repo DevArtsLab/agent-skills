@@ -33,13 +33,17 @@ MAX_FILE = 1 << 20
 
 
 def tracked(repo):
-    r = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True)
+    r = subprocess.run(
+        ["git", "-C", repo, "ls-files"], capture_output=True, text=True, check=False
+    )
     return r.stdout.split()
 
 
 def ignored(repo, path):
     return subprocess.run(
-        ["git", "-C", repo, "check-ignore", "-q", path], capture_output=True
+        ["git", "-C", repo, "check-ignore", "-q", path],
+        capture_output=True,
+        check=False,
     ).returncode == 0
 
 
@@ -70,13 +74,12 @@ def load_allows(repo):
 
 def audit(repo, verbose):
     fails, warns = [], []
-    allow = load_allows(repo)
+    files = tracked(repo)
+    fset = set(files)
+    allow = load_allows(repo) if ".repo-hygiene" in fset else set()
 
     def allowed(rule, target):
         return f"{rule}:{target}" in allow or f"{rule}:*" in allow
-
-    files = tracked(repo)
-    fset = set(files)
 
     for d in RUNTIME_DIRS:
         hits = [f for f in files if f.startswith(d)]

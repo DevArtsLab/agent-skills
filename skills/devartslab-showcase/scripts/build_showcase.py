@@ -66,7 +66,12 @@ def pairs(sec):
 
 
 def remote(src):
-    return bool(re.match(r"https?://", src, re.IGNORECASE))
+    return bool(re.match(r"(?:https?:)?//", src, re.IGNORECASE))
+
+
+def remote_placeholder(alt=""):
+    label = f"Remote image omitted: {alt}" if alt else "Remote image omitted"
+    return f'<span class="remote-image">{esc(label)}</span>'
 
 
 def local_path(src):
@@ -199,9 +204,13 @@ def build_doc():
     def inline_img(m):
         tag = m.group(0)
         src_m = re.search(r'src="([^"]+)"', tag)
-        if not src_m or remote(src_m.group(1)):
+        if not src_m:
             return tag
         src = src_m.group(1)
+        if remote(src):
+            alt_m = re.search(r'alt="([^"]*)"', tag)
+            alt = htmllib.unescape(alt_m.group(1)) if alt_m else ""
+            return remote_placeholder(alt)
         f = local_path(src)
         if not f.exists():
             return tag
@@ -350,6 +359,11 @@ BASE_CSS = """
     padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px;
     background: var(--chip-bg); color: var(--muted);
   }
+  .remote-image {
+    display: flex; align-items: center; justify-content: center; min-height: 96px;
+    padding: 24px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--chip-bg); color: var(--muted); font-size: 14px; text-align: center;
+  }
 """
 
 if args.mode == "doc":
@@ -364,9 +378,12 @@ for i, (cap, src, attrs) in enumerate(shots):
         cls, span = "shot shot-hero", ' style="grid-column: 1 / -1"'
     else:
         cls, span = ("shot shot-tall" if is_portrait(src) else "shot"), ""
-    image = src if remote(src) else data_uri(src)
+    if remote(src):
+        image = remote_placeholder(cap)
+    else:
+        image = f'<img src="{esc(data_uri(src), quote=True)}" alt="{esc(cap)}">'
     shot_cards.append(
-        f'<figure class="{cls}"{span}><img src="{esc(image, quote=True)}" alt="{esc(cap)}">'
+        f'<figure class="{cls}"{span}>{image}'
         f"<figcaption>{esc(cap)}</figcaption></figure>"
     )
 diag_cards = [
@@ -420,13 +437,14 @@ html = f"""<!DOCTYPE html>
   }}
   .shot:hover {{ transform: translateY(-3px); border-color: var(--muted); }}
   .shot img {{ display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; cursor: zoom-in; }}
+  .shot .remote-image {{ width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; }}
   .shot-tall img {{ object-fit: contain; background: var(--chip-bg); }}
   .shot figcaption {{
     padding: 10px 16px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border);
   }}
-  .shot-hero img {{ height: clamp(300px, 38vw, 460px); }}
+  .shot-hero img, .shot-hero .remote-image {{ height: clamp(300px, 38vw, 460px); }}
   .shots .shot:not(.shot-hero) {{ aspect-ratio: 16/10; }}
-  .shots .shot:not(.shot-hero) img {{ height: calc(100% - 39px); }}
+  .shots .shot:not(.shot-hero) img, .shots .shot:not(.shot-hero) .remote-image {{ height: calc(100% - 39px); }}
 
   .diagrams {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }}
   .diagram {{

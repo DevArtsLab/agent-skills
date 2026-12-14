@@ -57,6 +57,7 @@ check_one() {
     if printf '%s\n' "$rules" | grep -qx 'pull_request'; then
       writeback_audit "$repo" "$rules"
     fi
+    return 0
   else
     echo "FAIL  $repo no $RULESET_NAME ruleset"
     return 1

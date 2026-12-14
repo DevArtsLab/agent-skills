@@ -190,6 +190,9 @@ def plan_and_apply(args):
     manifest = {k: v for k, v in
                 {**marker.get("governance", {}), **manifest}.items()
                 if v is not None}
+    org = manifest.get("github_org")
+    if args.remote and not org:
+        die("--remote needs github_org in the identity manifest")
     src = blueprint_source(args.blueprint, manifest)
 
     store = store_root / "projects" / slug
@@ -208,7 +211,7 @@ def plan_and_apply(args):
     ]
     if args.remote:
         steps += [
-            f"gh repo create      -> {manifest.get('github_org', '?')}/{slug} ({args.visibility})",
+            f"gh repo create      -> {org}/{slug} ({args.visibility})",
             "fleet apply         -> ruleset + repo settings (github-fleet.sh)",
             "push empty main     -> initial commit only",
             "push feat/scaffold  -> scaffold diff; auto-pr opens PR #1 for review",
@@ -228,7 +231,7 @@ def plan_and_apply(args):
         r = subprocess.run(
             ["copier", "copy", "--data-file", str(data_file), "--defaults",
              str(src), str(dest)],
-            capture_output=True, text=True)
+            capture_output=True, text=True, check=False)
         if r.returncode != 0:
             die(f"copier failed: {r.stderr.strip() or r.stdout.strip()}")
 
@@ -250,9 +253,6 @@ def plan_and_apply(args):
         subprocess.run(["git", "init", "-q"], cwd=dest, check=True)
 
     if args.remote:
-        org = manifest.get("github_org")
-        if not org:
-            die("--remote needs github_org in the identity manifest")
         subprocess.run(["git", "branch", "-M", "main"], cwd=dest, check=True)
         subprocess.run(
             ["gh", "repo", "create", f"{org}/{slug}", f"--{args.visibility}",
@@ -262,9 +262,12 @@ def plan_and_apply(args):
                    Path(__file__).resolve().parents[2]
                    / "devartslab-github-fleet" / "github-fleet.sh"))
         if fleet.is_file():
-            subprocess.run(["bash", str(fleet), "apply", slug], check=True)
+            subprocess.run(
+                ["bash", str(fleet), "apply", slug],
+                env={**os.environ, "ORG": org},
+                check=True)
         else:
-            print(f"warn: github-fleet.sh not found; run 'github-fleet.sh apply {slug}' manually")
+            print(f"warn: github-fleet.sh not found; run 'ORG={org} github-fleet.sh apply {slug}' manually")
         subprocess.run(["git", "commit", "--allow-empty", "-qm", "chore: initial commit"],
                        cwd=dest, check=True)
         subprocess.run(["git", "push", "-qu", "origin", "main"], cwd=dest, check=True)
