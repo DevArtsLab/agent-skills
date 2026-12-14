@@ -25,7 +25,7 @@ description: DevArts Lab PR automation chain - push opens a PR via the lab GitHu
 ## The chain (in order)
 
 - `auto-pr.yml` (push to feature branch): opens a PR via the app; skips export-data, renovate, dependabot, factory branches.
-- `ci.yml`: the required check runs on the PR.
+- `ci.yml`: a repo-appropriate check emits the required `test` status on the PR; repos without a project test command use a minimal successful `test` job.
 - `auto-merge-on-approve.yml` (pull_request_review submitted): job runs only when `TRUSTED_APPROVERS` is set; a step validates the JSON array and exact-matches the reviewer, then queues a squash merge with `gh pr merge --squash --auto --delete-branch` so required checks can finish after approval.
 - Automation data branches (e.g. `export-data-*`): same create + merge, no approval, because the app is a ruleset bypass actor.
 - `conflict-watch.yml` (push to main + 6h cron): labels and comments on open PRs that conflict with main; removes the `merge-conflict` label once mergeable again.
@@ -45,9 +45,10 @@ description: DevArts Lab PR automation chain - push opens a PR via the lab GitHu
 
 ## Rollout to a new repo (in order)
 
-- Copy `.github/workflows/auto-pr.yml` + `ci.yml` + `auto-merge-on-approve.yml` from tool-github-export verbatim; `ci.yml` must emit the ruleset's required `test` check.
+- Copy `.github/workflows/auto-pr.yml` + `auto-merge-on-approve.yml` from tool-github-export, then replace every `actions/create-github-app-token@v2` with the pinned SHA above.
+- Add a repo-appropriate `.github/workflows/ci.yml` that emits the ruleset's required `test` check; do not copy Python `uv sync` CI into repos without `pyproject.toml`.
 - Secrets/variables come from the org level; repo-level copies only while the repo is private.
-- Update the repo ruleset: `required_approving_review_count: 1`, bypass actors app + owner (pull_request scope).
+- Run `github-fleet.sh apply`: it sets the required approval + `test` ruleset, bypass actors, `delete_branch_on_merge`, and `allow_auto_merge`.
 - Skip the approval rule only for repos that must stay fully automatic.
 
 ## Gotchas

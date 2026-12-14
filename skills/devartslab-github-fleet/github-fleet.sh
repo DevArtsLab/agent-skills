@@ -93,7 +93,8 @@ writeback_audit() { # repo rules -> warn on write-back workflows broken/ungated 
 
 apply_one() {
   local repo="$1" id
-  gh api -X PATCH "repos/$ORG/$repo" -F delete_branch_on_merge=true >/dev/null \
+  gh api -X PATCH "repos/$ORG/$repo" \
+    -F delete_branch_on_merge=true -F allow_auto_merge=true >/dev/null \
     || echo "WARN  $repo repo settings patch failed"
   if is_private "$repo"; then
     echo "SKIP  $repo private (rulesets inactive on free plan)"

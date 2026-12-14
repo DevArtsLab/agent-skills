@@ -24,7 +24,7 @@ repository ruleset named `default-branch-protection`.
 - `--strict` is accepted for compatibility; the standard already includes
   PR and check rules
 
-`apply` also sets `delete_branch_on_merge` on the repo.
+`apply` also sets `delete_branch_on_merge` and `allow_auto_merge` on the repo.
 
 ## Operations
 
@@ -79,7 +79,8 @@ Standard write-back pattern (reference: tool-github-export `export.yml`):
 
 `--auto` is required, not optional: plain `gh pr merge` lands instantly
 and skips review and checks. Auto-merge waits for the ruleset's required
-`test` check, which the blueprint `ci.yml` provides. PR creation also
+`test` check, which the blueprint `ci.yml` provides; `apply` enables the
+repo's Allow auto-merge setting. PR creation also
 needs a token allowed to merge: the lab automation GitHub App via
 `actions/create-github-app-token` when `GITHUB_TOKEN` is insufficient.
 
