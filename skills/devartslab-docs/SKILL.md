@@ -3,7 +3,7 @@ name: devartslab-docs
 description: Authoring standard for repository documentation (README, AGENTS.md, docs/, changelogs) across DevArts Lab repos. Use when writing, restructuring, or auditing project docs, adding a README, deciding what belongs in a tracked doc vs an ignored runtime dir, or preparing docs for a public remote.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-08 | last_updated: 2026-12-08 -->
+<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-08 | last_updated: 2026-12-13 -->
 
 # Repository documentation standard
 
@@ -15,6 +15,12 @@ Applies to every durable written surface: tracked markdown a repo ships (README,
 - Multi-fact statements become unordered lists; sub-bullets for items that enumerate parts of a parent (station lists, flag sets).
 - Command blocks carry no `#` comments; explanation goes in prose around the block.
 - Documents state current truth only. Removed or replaced behavior is omitted unless needed for migration, incident analysis, or audit.
+
+## Scope
+
+- A document's title and description bound its content; every section must serve them.
+- Session narrative, chat-derived context, and writing-process meta never enter durable docs.
+- Meta-material about the artifact itself (how to install or distribute the thing the doc describes) lives on the distribution surface (repo README, registry page), not inside the doc.
 
 ## Single source
 
@@ -50,6 +56,7 @@ Applies to every durable written surface: tracked markdown a repo ships (README,
 
 Run over any doc diff before commit:
 
+- [ ] every section serves the document's title and description; no session narrative, install, or distribution meta inside
 - [ ] every sentence on its own line; lists where facts enumerate
 - [ ] no fact restated that a manifest or another file already declares
 - [ ] no dates, versions, counts, endpoints that will rot

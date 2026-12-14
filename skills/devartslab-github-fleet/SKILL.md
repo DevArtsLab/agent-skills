@@ -12,9 +12,17 @@ repository ruleset named `default-branch-protection`.
 
 - `deletion`: default branch cannot be deleted
 - `non_fast_forward`: force pushes to the default branch are rejected
-- `--strict` adds `pull_request` (0 approvals): changes must come via PR
+- `pull_request`: 1 approving review required; extra approval for
+  unattributed changes
+- `required_status_checks`: the `test` check (blueprint `ci.yml`) must pass
+- Bypass actors: the lab automation app and the org owner, pull_request
+  mode (`APP_ACTOR_ID`, `OWNER_ACTOR_ID` env overrides)
 - Targets `~DEFAULT_BRANCH`, so it follows whatever branch is default
   (main, master, v1, ...)
+- `--strict` is accepted for compatibility; the standard already includes
+  PR and check rules
+
+`apply` also sets `delete_branch_on_merge` on the repo.
 
 ## Operations
 
@@ -52,6 +60,31 @@ may be deliberate snapshots or separate product lines):
   exits non-zero
 - sudo is the auth check only, git never runs as root
 - agents: run only when the user names the branch
+
+## Automation on strict repos
+
+Direct `git push` from Actions to a strict default branch is rejected
+(GH013); data-commit workflows ship changes via branch + PR instead and
+need `pull-requests: write` in permissions. `apply` rewrites the whole
+ruleset, so bypass actors added by hand are wiped on reconcile; only the
+standard app and owner actors survive.
+
+Standard write-back pattern (reference: tool-github-export `export.yml`):
+
+1. `permissions`: `contents: write` + `pull-requests: write`
+2. Commit to `some-prefix-${{ github.run_id }}`, push that branch
+3. `gh pr create`, then `gh pr merge --auto --squash --delete-branch`
+
+`--auto` is required, not optional: plain `gh pr merge` lands instantly
+and skips review and checks. Auto-merge waits for the ruleset's required
+`test` check, which the blueprint `ci.yml` provides. PR creation also
+needs a token allowed to merge: the lab automation GitHub App via
+`actions/create-github-app-token` when `GITHUB_TOKEN` is insufficient.
+
+`check` audits this: on strict repos it warns when a workflow pushes to
+default without a PR (will fail GH013), merges without `--auto`
+(merge bypasses checks), or merges PRs while the ruleset lacks
+`required_status_checks` (nothing to wait for).
 
 ## When to run
 
