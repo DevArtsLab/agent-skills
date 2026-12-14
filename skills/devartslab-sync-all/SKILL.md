@@ -3,7 +3,7 @@ name: devartslab-sync-all
 description: Master sync - run all document update chains in order
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-07-19 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-19 | last_updated: 2026-07-19 -->
 
 Run this to execute all document synchronization workflows in the correct dependency order. This is the master orchestrator that runs all chains: internal documentation sync (template rendering, activity log update, cross-reference checking, index generation) followed by external system sync (FigJam).
 
@@ -15,18 +15,18 @@ Executes all sync workflows in dependency order:
 
 **Internal sync (markdown validation):**
 
-1. **Template Rendering** (`/sync-templates`) — Renders org-specific docs from templates
-2. **Activity Log Update** (`/update-activity-log`) — Records new project activities
-3. **Cross-Reference Check** (`/check-references`) — Validates document references
-4. **Index Generation** (`/update-index`) — Regenerates INDEX.md
-5. **Demo Guide Update** (`/update-demo-guide`) — Updates demo guide with accurate URLs and deployment status
+1. **Template Rendering** (`/sync-templates`) - Renders org-specific docs from templates
+2. **Activity Log Update** (`/update-activity-log`) - Records new project activities
+3. **Cross-Reference Check** (`/check-references`) - Validates document references
+4. **Index Generation** (`/update-index`) - Regenerates INDEX.md
+5. **Demo Guide Update** (`/update-demo-guide`) - Updates demo guide with accurate URLs and deployment status
 
-**External sync (push to external systems):** 6. **FigJam Sync** (`/figma-figjam-sync`) — Syncs diagrams to FigJam boards
+**External sync (push to external systems):** 6. **FigJam Sync** (`/figma-figjam-sync`) - Syncs diagrams to FigJam boards
 
 **Alternative: Run separately**
 
-- `/sync-internal` — Only internal documentation sync (chains 1-5)
-- `/sync-external` — Only external system sync (chain 6)
+- `/sync-internal` - Only internal documentation sync (chains 1-5)
+- `/sync-external` - Only external system sync (chain 6)
 
 ## When to run this
 
@@ -58,13 +58,13 @@ The assistant will:
 
 **Internal sync (chains 1-5):**
 
-1. **Template Rendering first** — Renders `dist/` files that other workflows might reference
-2. **Activity Log Update second** — Records new project activities before other validations
-3. **Cross-Reference Check third** — Validates that references are correct before indexing
-4. **Index Generation fourth** — Captures the final repo structure after all changes
-5. **Demo Guide Update fifth** — Updates demo guide with accurate deployment status after all other changes
+1. **Template Rendering first** - Renders `dist/` files that other workflows might reference
+2. **Activity Log Update second** - Records new project activities before other validations
+3. **Cross-Reference Check third** - Validates that references are correct before indexing
+4. **Index Generation fourth** - Captures the final repo structure after all changes
+5. **Demo Guide Update fifth** - Updates demo guide with accurate deployment status after all other changes
 
-**External sync (chain 6):** 6. **FigJam Sync after internal** — Pushes validated markdown to external systems only after internal consistency is verified
+**External sync (chain 6):** 6. **FigJam Sync after internal** - Pushes validated markdown to external systems only after internal consistency is verified
 
 **Note:** Memory distillation (`/update-memory`) is removed from automatic sync to keep MEMORY.md focused on distilled facts rather than operational activities. Run `/update-memory` manually only when strategic facts or architectural decisions change.
 
@@ -89,18 +89,18 @@ If you only need specific chains, run them individually:
 
 **Internal sync chains:**
 
-- `/sync-templates` — Only render templates
-- `/update-activity-log` — Only update activity log
-- `/check-references` — Only check references
-- `/update-index` — Only update index
-- `/update-demo-guide` — Only update demo guide
-- `/update-memory` — Only update memory (manual, not in automatic sync)
-- `/sync-internal` — Run all internal chains (1-5)
+- `/sync-templates` - Only render templates
+- `/update-activity-log` - Only update activity log
+- `/check-references` - Only check references
+- `/update-index` - Only update index
+- `/update-demo-guide` - Only update demo guide
+- `/update-memory` - Only update memory (manual, not in automatic sync)
+- `/sync-internal` - Run all internal chains (1-5)
 
 **External sync chains:**
 
-- `/figma-figjam-sync` — Only sync FigJam
-- `/sync-external` — Run all external chains (6)
+- `/figma-figjam-sync` - Only sync FigJam
+- `/sync-external` - Run all external chains (6)
 
 ## Error Handling
 

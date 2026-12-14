@@ -5,9 +5,9 @@ description: "Generate self-contained HTML pages from any project's README: a on
 
 # Showcase page generator
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-11 | last updated: 2026-12-11 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-11 | last_updated: 2026-12-14 -->
 
-Deterministic build, zero hand-edited HTML. `scripts/build_showcase.py` parses a README and emits one self-contained HTML file; raster images inline as base64, SVGs inline live (SMIL animations + `prefers-color-scheme` theming preserved). No JS deps, no external refs.
+Deterministic build, zero hand-edited HTML. `scripts/build_showcase.py` parses a README and emits one self-contained HTML file; local raster images inline as base64, SVGs inline live (SMIL animations + `prefers-color-scheme` theming preserved, unsafe elements stripped). No JS deps; remote `http(s)` image URLs pass through as references.
 
 ## Run
 
@@ -25,7 +25,7 @@ python3 <skill>/scripts/build_showcase.py <repo_root> [flags]
 ## Modes
 
 - `showcase` (default): the visual one-pager described below.
-- `doc`: the whole README as a reading page — slim header (eyebrow/title/sub/chips), sticky h2/h3 sidebar TOC, hover anchor links, `**Caption**` blocks become `<figure>` elements, same asset inlining. Requires `pandoc` on PATH; exits with an install hint when absent. Default `--out` becomes `docs/readme.html`.
+- `doc`: the whole README as a reading page - slim header (eyebrow/title/sub/chips), sticky h2/h3 sidebar TOC, hover anchor links, `**Caption**` blocks become `<figure>` elements, same asset inlining. Requires `pandoc` on PATH; exits with an install hint when absent. Default `--out` becomes `docs/readme.html`.
 - Doc mode ignores feature/shot/diagram flags (that content is already in the body); it still uses `--eyebrow`, `--sub`, `--chips`, `--footer`, `--headline` for the header and `<title>`.
 
 ## Flags
@@ -55,13 +55,13 @@ Thin wrapper at `scripts/build_showcase.py` resolves the skill script and passes
 - Neutral tokens only: muted eyebrows/labels/hover borders, no accent-colored text; `::selection` neutral.
 - First screenshot = full-width banner with capped height; remaining shots uniform 16/10 row; portrait images (PNG/JPEG dims, not filename) contain-fit.
 - Inlined SVGs: strip `width`/`height` attrs, keep `viewBox`, CSS scales them; never emit `height="auto"`.
-- Lightbox clones the node into the overlay — SMIL keeps running; click or Esc closes.
+- Lightbox clones the node into the overlay - SMIL keeps running; click or Esc closes.
 - Escape all README-derived text before inserting into markup.
 
 ## Pitfalls
 
-- [ ] Hand-editing the output HTML — rerun the generator; fix in script or README.
+- [ ] Hand-editing the output HTML - rerun the generator; fix in script or README.
 - [ ] Image paths in README are repo-relative; generator resolves against `--repo`, not cwd.
 - [ ] Deterministic regeneration: running `make diagrams` (or the project's diagram generator) first keeps inlined SVGs current.
-- [ ] Doc mode: pandoc emits bare `<img>` lines, not `<p><img></p>` — the figure regex matches caption + element, not caption + paragraph.
-- [ ] Doc mode: strip the README's `<h1>` from the fragment — the page header renders the title.
+- [ ] Doc mode: pandoc emits bare `<img>` lines, not `<p><img></p>` - the figure regex matches caption + element, not caption + paragraph.
+- [ ] Doc mode: strip the README's `<h1>` from the fragment - the page header renders the title.

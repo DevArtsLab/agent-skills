@@ -3,7 +3,7 @@ name: devartslab-update-demo-guide
 description: Update demo guide with accurate access links and deployment status
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-07-31 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-31 | last_updated: 2026-07-31 -->
 
 Run this after Salesforce deployments, n8n builds, or before demo preparation to ensure
 `shared/demo-guide.md` reflects the actual system state with accurate URLs and component status.
@@ -172,4 +172,4 @@ Updates demo guide sections like:
 - Test screenshot URLs in browser before adding to checklist
 - Keep backup of demo guide before major updates
 - Update activity log after successful demo guide update
-- Commit updated demo guide and org-profile.json after changes (note: org profiles are gitignored — never commit real org data)
+- Commit updated demo guide and org-profile.json after changes (note: org profiles are gitignored - never commit real org data)

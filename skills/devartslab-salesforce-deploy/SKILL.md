@@ -3,7 +3,7 @@ name: devartslab-salesforce-deploy
 description: Deploy Salesforce metadata to a target org with certificate restoration
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-07-30 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-30 | last_updated: 2026-07-30 -->
 
 Run this to deploy Salesforce metadata to a target org with proper certificate handling. All org-specific Salesforce config (JWT keys, org alias, scratch def) lives in the org tree at `shared/config/orgs/<slug>/salesforce/`.
 
@@ -61,12 +61,12 @@ force-app/main/default/
 │   └── Contact-Contact Layout.layout-meta.xml     # Layout with all 15 custom fields
 ├── duplicateRules/
 │   └── Contact.Contact_Email_Duplicate_Rule.duplicateRule-meta.xml
-└── connectedApps/                                 # gitignored — see certificate workflow below
+└── connectedApps/                                 # gitignored - see certificate workflow below
 ```
 
 ### Why source-backed deployment matters
 
-Deploying via `sf project deploy start` from `field-meta.xml` files **updates fields in place** — no delete/re-create cycle. This avoids the `_del`/`_del1`/`_del2` DeveloperName suffix problem that occurs when fields are created via the UI wizard or Tooling API insert and then deleted/recreated. The DeveloperName stays stable across deploys.
+Deploying via `sf project deploy start` from `field-meta.xml` files **updates fields in place** - no delete/re-create cycle. This avoids the `_del`/`_del1`/`_del2` DeveloperName suffix problem that occurs when fields are created via the UI wizard or Tooling API insert and then deleted/recreated. The DeveloperName stays stable across deploys.
 
 ### package.xml
 
@@ -152,8 +152,8 @@ Run `/update-demo-guide` to update the demo guide with accurate Salesforce compo
 
 ## Security considerations
 
-- **Never reuse certificates or JWT keys across orgs** — each org has its own key pair in `shared/config/orgs/<slug>/salesforce/`
-- **Never commit real certificates** to git — the org tree is gitignored
+- **Never reuse certificates or JWT keys across orgs** - each org has its own key pair in `shared/config/orgs/<slug>/salesforce/`
+- **Never commit real certificates** to git - the org tree is gitignored
 - **Always rotate certificates** if they're ever exposed
 - **Store the private key** (`n8n-jwt.key`) securely in the org tree, never commit it
 - **The Connected App source file** is gitignored to prevent accidental commits
@@ -162,9 +162,9 @@ Run `/update-demo-guide` to update the demo guide with accurate Salesforce compo
 
 The `org-context.sh` script exports:
 
-- `SF_ORG_ALIAS` — Salesforce org alias from `sf-org.json`
-- `SF_CONFIG_DIR` — path to the org's Salesforce config directory
-- `ORG_SLUG` — the resolved org slug
+- `SF_ORG_ALIAS` - Salesforce org alias from `sf-org.json`
+- `SF_CONFIG_DIR` - path to the org's Salesforce config directory
+- `ORG_SLUG` - the resolved org slug
 
 ## Dependencies
 

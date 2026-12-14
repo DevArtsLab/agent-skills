@@ -3,7 +3,7 @@ name: devartslab-sync-external
 description: External sync - push validated docs to external systems (Figma, etc.)
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-07-20 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-20 | last_updated: 2026-07-20 -->
 
 Run this to push validated documentation to external systems. This workflow should only be run after `/sync-internal` has completed successfully to ensure all markdown files are consistent and up-to-date before pushing to external systems.
 
@@ -13,7 +13,7 @@ Run this to push validated documentation to external systems. This workflow shou
 
 Executes external system synchronization workflows:
 
-1. **FigJam Sync** (`/figma-figjam-sync`) — Syncs diagrams to FigJam boards
+1. **FigJam Sync** (`/figma-figjam-sync`) - Syncs diagrams to FigJam boards
 
 ## When to run this
 
@@ -43,8 +43,8 @@ The assistant will:
 
 The workflow scans for `.figjam.md` manifest files and syncs each:
 
-- `shared/ngo-crm-process-flow-map.figjam.md` — CRM Process Flow Map
-- `shared/ngo-automation-map.figjam.md` — Automation Map
+- `shared/ngo-crm-process-flow-map.figjam.md` - CRM Process Flow Map
+- `shared/ngo-automation-map.figjam.md` - Automation Map
 
 Each manifest contains:
 

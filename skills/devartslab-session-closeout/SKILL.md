@@ -1,10 +1,10 @@
 ---
 name: devartslab-session-closeout
-description: "End-of-session checklist: run lab-check drift scan, then walk the judgment items (published-URL verification, session-context containment, pushed-vs-committed honesty, Linear evidence, index registration) before declaring work done. Use at the end of any session that touched repos, remotes, deployed services, or durable docs; before merging index or config branches; before publishing docs."
+description: "End-of-session checklist: run lab-check drift scan, then walk the judgment items (published-URL verification, session-context and scope containment, pushed-vs-committed honesty, Linear evidence, index registration) before declaring work done. Use at the end of any session that touched repos, remotes, deployed services, or durable docs; before merging index or config branches; before publishing docs."
 license: MIT
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-11-16 | last_updated: 2026-11-16 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-11-16 | last_updated: 2026-12-14 -->
 
 # Session Closeout
 
@@ -28,6 +28,7 @@ Items the script cannot decide. Walk each; every violation found gets fixed or r
 
 - **Published URLs verified live**: every URL written into a durable doc this session was fetched (curl, gh api) before or immediately after writing. Unverifiable URL -> replace with path reference or drop it. Never ship a link checked only from session output.
 - **Session-context containment**: durable docs contain no session framing, conversational phrasing, or process narration (who decided what, when, why the discussion happened). Scan new/edited docs for chat-shaped content: audience invitations, "as discussed", meta-sections about the writing process itself. Repo docs describe the instance; generic patterns live in foundation; nothing else.
+- **Scope containment**: every section of a new or edited doc serves its title and description. Off-scope material (install steps, distribution notes, session context) gets moved to its own surface or dropped, not left inside the doc.
 - **State honesty**: records distinguish committed from pushed from remotely visible. Nothing documented as shipped while it is local-only. Unpushed commits and unmerged branches named as such in any status claim.
 - **Linear evidence**: issues touched this session carry current status; completed work has `## Outcome`, `## Impact` (numbers only), `## Evidence` (commit SHAs, URLs that resolve). Comments posted for user-visible changes.
 - **Index registration**: new or renamed repos/dirs have a LAB_INDEX row, updated counts, and a Domains entry when a hostname exists. New foundation docs registered in `INDEX.md`.

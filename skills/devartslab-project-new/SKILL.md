@@ -11,12 +11,12 @@ Contracts implemented: D12 (identity manifest, brand-neutral template) and D14 (
 
 ## Architecture
 
-- `project-blueprint/copier.yml` — the field contract.
-- `project-blueprint/template/` — scaffold rendered into children; root files are the repo's own docs. `_exclude` cannot separate same-named meta/scaffold files (matches output paths), hence the subdirectory.
-- `config/identity/identity.schema.json` — the identity contract (D12): grouped sections (legal, brand, contact, github, workspace), `x-copier-var` annotations are the only name map. New fields go through the schema, never ad hoc.
-- `config/identity/<brand>.json` — manifest per brand; the wrapper flattens it via the schema into copier answers.
-- This script — wrapper: root/marker resolution, store dirs, env render, registry, git init.
-- `.copier-answers.yml` in each generated repo — replay record; enables `copier update` once the template is committed.
+- `project-blueprint/copier.yml` - the field contract.
+- `project-blueprint/template/` - scaffold rendered into children; root files are the repo's own docs. `_exclude` cannot separate same-named meta/scaffold files (matches output paths), hence the subdirectory.
+- `config/identity/identity.schema.json` - the identity contract (D12): grouped sections (legal, brand, contact, github, workspace), `x-copier-var` annotations are the only name map. New fields go through the schema, never ad hoc.
+- `config/identity/<brand>.json` - manifest per brand; the wrapper flattens it via the schema into copier answers.
+- This script - wrapper: root/marker resolution, store dirs, env render, registry, git init.
+- `.copier-answers.yml` in each generated repo - replay record; enables `copier update` once the template is committed.
 
 ## Workflow
 
@@ -47,7 +47,7 @@ Requires the template to be at a committed ref; copier cannot diff a dirty worki
 
 ## Retire
 
-Inverse of scaffold, same gate. `--slug <slug> --retire` prints the footprint; `--retire --apply` removes `<store>/projects/<slug>/`, `<env>/projects/<slug>/`, and `owner=projects/<slug>` registry entries. Repo dir, `LAB_INDEX.md` rows, and the Linear issue are listed, never deleted — those stay human.
+Inverse of scaffold, same gate. `--slug <slug> --retire` prints the footprint; `--retire --apply` removes `<store>/projects/<slug>/`, `<env>/projects/<slug>/`, and `owner=projects/<slug>` registry entries. Repo dir, `LAB_INDEX.md` rows, and the Linear issue are listed, never deleted - those stay human.
 
 ## What stays human
 

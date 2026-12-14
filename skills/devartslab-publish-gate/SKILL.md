@@ -8,7 +8,7 @@ allowed-tools:
   - exec
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-12-10 | last_updated: 2026-12-10 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-10 | last_updated: 2026-12-14 -->
 
 # Publish gate
 
