@@ -48,7 +48,7 @@ description: DevArts Lab PR automation chain - push opens a PR via the lab GitHu
 - Copy `.github/workflows/auto-pr.yml` + `auto-merge-on-approve.yml` from tool-github-export, then replace every `actions/create-github-app-token@v2` with the pinned SHA above.
 - Add a repo-appropriate `.github/workflows/ci.yml` that emits the ruleset's required `test` check; do not copy Python `uv sync` CI into repos without `pyproject.toml`.
 - Secrets/variables come from the org level; repo-level copies only while the repo is private.
-- Run `github-fleet.sh apply`: it sets the required approval + `test` ruleset, bypass actors, `delete_branch_on_merge`, and `allow_auto_merge`.
+- From the installed `devartslab-github-fleet` skill directory, run `ORG=<github_org> APP_ACTOR_ID=6206930 OWNER_ACTOR_ID=20806019 ./github-fleet.sh apply <repo>`; the repo argument scopes reconciliation and the env vars install the app + owner bypass actors. Verify the ruleset after apply.
 - Skip the approval rule only for repos that must stay fully automatic.
 
 ## Gotchas
