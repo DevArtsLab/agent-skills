@@ -11,7 +11,7 @@ options each time. Works for CLI tools, libraries, web apps, agents, and scripts
 
 ## Step 1: Profile the artifact
 
-Answer these first — they decide which formats even apply:
+Answer these first - they decide which formats even apply:
 
 - **Type**: CLI tool / library / web app / agent script / one-file script?
 - **Language + runtime**: Python, Node, Go, shell? Single file or multi-module?
@@ -23,13 +23,13 @@ Answer these first — they decide which formats even apply:
 - **Auth model**: user-supplied credentials (gh auth, env vars) vs. needing its
   own OAuth/app identity? The latter is what actually justifies a GitHub App.
 - **Mutation surface**: read-only vs. writes/deletes? Writes raise the bar for
-  agent-facing formats (MCP, skills) — keep a human-confirmation path.
+  agent-facing formats (MCP, skills) - keep a human-confirmation path.
 - **Audience**: our org only, or general public? Internal tools may only need a
   skill + private package.
 
 ## Step 2: Distribution format checklist
 
-For EACH option, mark it: **Build** / **Maybe later** / **Poor fit** — with a
+For EACH option, mark it: **Build** / **Maybe later** / **Poor fit** - with a
 one-line reason and rough effort. Do not recommend every option; kill the poor
 fits explicitly.
 
@@ -41,10 +41,10 @@ fits explicitly.
 | **Agent skill** (`.agents/skills/*/SKILL.md`)                      | Org uses AI agents; want agent sessions to invoke it                         | Tool is trivial or purely interactive                                           | S      |
 | **MCP server**                                                     | Read-mostly ops agents should call programmatically; returns structured data | Core UX is an interactive prompt flow; or heavy mutation needs human-in-loop UI | M-L    |
 | **GitHub App / OAuth app**                                         | Needs its own identity, webhooks, or acts on users' behalf unattended        | It's a local CLI using the user's existing auth                                 | L      |
-| **IDE extension**                                                  | Value is editor-context-aware (linting, inline actions)                      | It wraps a terminal command — thin wrapper, low value                           | L      |
+| **IDE extension**                                                  | Value is editor-context-aware (linting, inline actions)                      | It wraps a terminal command - thin wrapper, low value                           | L      |
 | **CI Action / reusable workflow**                                  | Runs per-repo or per-PR inside pipelines; token scope fits the job           | Scope is account/org-level (GITHUB_TOKEN sees only its repo)                    | M      |
 | **Browser extension / plugin**                                     | Extends a host app users already live in                                     | Standalone usage is the norm                                                    | L      |
-| **Docker image**                                                   | Reproducible env with many system deps, or server component                  | Single-script tools — image adds overhead                                       | M      |
+| **Docker image**                                                   | Reproducible env with many system deps, or server component                  | Single-script tools - image adds overhead                                       | M      |
 | **Library/SDK** (importable)                                       | Other code should call its logic, not just its CLI                           | Logic is thin CLI glue; not worth an API surface                                | M      |
 | **Dockerized agent / cloud agent**                                 | Should run unattended on a schedule                                          | Needs interactive confirmation for mutations                                    | M-L    |
 
@@ -54,10 +54,10 @@ Effort legend: S < 1 hour, M = hours, L = days.
 
 Run only if the repo is or should be public. Check and report gaps:
 
-- [ ] LICENSE file present (pick one — MIT/Apache-2.0 for tools)
+- [ ] LICENSE file present (pick one - MIT/Apache-2.0 for tools)
 - [ ] README: what it does, requirements, install, quickstart, safety model
 - [ ] Repo About section: description + topics set (`gh repo edit`)
-- [ ] No PII/credentials/local paths hardcoded — grep for secrets, emails, `/Users/`
+- [ ] No PII/credentials/local paths hardcoded - grep for secrets, emails, `/Users/`
 - [ ] Tagged release with changelog (`gh release create`)
 - [ ] Security issues triaged (Dependabot/code-scanning/issue reports addressed)
 - [ ] Contribution path: CONTRIBUTING.md, issue templates (optional for small tools)
@@ -74,13 +74,13 @@ Produce a short report, then let the user pick what to build:
 Profile: <type, runtime, external reqs, interaction model, auth, audience>
 
 Build now:
-- <format> — <why> (~effort)
+- <format> - <why> (~effort)
 
 Maybe later:
-- <format> — <what would make it worthwhile>
+- <format> - <what would make it worthwhile>
 
 Poor fit:
-- <format> — <why not>
+- <format> - <why not>
 
 Open-source gaps: <list or "none">
 
@@ -90,7 +90,7 @@ Recommended order: 1) ... 2) ...
 ## Rules
 
 - Always recommend the CHEAPEST high-value option first; kill poor fits with reasons.
-- A PEP 723 single-file Python script already supports `uv run <raw-url>` — verify and
+- A PEP 723 single-file Python script already supports `uv run <raw-url>` - verify and
   document before building real packaging.
 - Never recommend formats that silently drop the tool's safety properties
   (e.g. don't expose a mutating operation through MCP without a confirmation path).

@@ -44,11 +44,11 @@ Reserved slugs (cannot be used): `_template`, `default`, `example`, `all`, `orgs
 
 2. **Fill in the org profile:**
 
-Edit `shared/config/orgs/<slug>/org-profile.json` — replace every `{{TOKEN}}` with the org's real data. Use `shared/config/org-profile.example.json` as the token schema reference.
+Edit `shared/config/orgs/<slug>/org-profile.json` - replace every `{{TOKEN}}` with the org's real data. Use `shared/config/org-profile.example.json` as the token schema reference.
 
 3. **Fill in the Salesforce config:**
 
-- `shared/config/orgs/<slug>/salesforce/sf-org.json` — org alias, instance URL, users, consumer key
+- `shared/config/orgs/<slug>/salesforce/sf-org.json` - org alias, instance URL, users, consumer key
 - Generate the org's JWT key pair (NEVER reuse another org's):
   ```bash
   cd salesforce
@@ -57,8 +57,8 @@ Edit `shared/config/orgs/<slug>/org-profile.json` — replace every `{{TOKEN}}` 
 
 4. **Fill in the n8n config:**
 
-- `shared/config/orgs/<slug>/n8n/default.json` — campaigns, elections, occasions, table IDs, workflow IDs, credentials
-- `shared/config/orgs/<slug>/n8n/env/.env.{env}` — n8n instance URL + API key per environment
+- `shared/config/orgs/<slug>/n8n/default.json` - campaigns, elections, occasions, table IDs, workflow IDs, credentials
+- `shared/config/orgs/<slug>/n8n/env/.env.{env}` - n8n instance URL + API key per environment
 
 5. **Validate the org:**
 
@@ -83,8 +83,8 @@ Run `/update-index` to document the new org tree (only the template and example 
 
 ## Options
 
-- `--slug <slug>` — the org slug (also accepted as positional argument)
-- `--from-template <slug>` — copy from an existing org instead of `_template` (useful for creating similar orgs)
+- `--slug <slug>` - the org slug (also accepted as positional argument)
+- `--from-template <slug>` - copy from an existing org instead of `_template` (useful for creating similar orgs)
 
 ## Output
 
@@ -102,9 +102,9 @@ created org tree: shared/config/orgs/<slug>
 next steps:
   1. fill in shared/config/orgs/<slug>/org-profile.json (replace every {{TOKEN}})
   2. ensure a consultant profile exists (python3 scripts/org.py consultant list)
-     — if none, create one: python3 scripts/org.py consultant new <slug> --name "..."
-     — fill in shared/config/consultants/<slug>/consultant-profile.json
-     — set active: python3 scripts/org.py consultant use <slug>
+     - if none, create one: python3 scripts/org.py consultant new <slug> --name "..."
+     - fill in shared/config/consultants/<slug>/consultant-profile.json
+     - set active: python3 scripts/org.py consultant use <slug>
   3. python3 scripts/org.py use <slug>
   4. python3 scripts/org.py validate --org <slug>
   5. python3 scripts/render_templates.py --org <slug>
@@ -121,7 +121,7 @@ next steps:
 - [ ] n8n API key unique to this org's instance
 - [ ] Salesforce consumer key unique to this org's Connected App
 - [ ] No secrets shared across orgs
-- [ ] `shared/config/orgs/<slug>/` is gitignored (automatic — entire `orgs/` dir except `_template/` is gitignored)
+- [ ] `shared/config/orgs/<slug>/` is gitignored (automatic - entire `orgs/` dir except `_template/` is gitignored)
 
 ## Dependencies
 

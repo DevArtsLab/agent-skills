@@ -8,7 +8,7 @@ allowed-tools:
   - exec
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-10-16 | last_updated: 2026-12-08 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-16 | last_updated: 2026-12-08 -->
 
 # DevArts Lab pre-push gate
 
