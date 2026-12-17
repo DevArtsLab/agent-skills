@@ -5,7 +5,8 @@ description: Master sync - run all document update chains in order
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-19 | last_updated: 2026-07-19 -->
 
-Run this to execute all document synchronization workflows in the correct dependency order. This is the master orchestrator that runs all chains: internal documentation sync (template rendering, activity log update, cross-reference checking, index generation) followed by external system sync (FigJam).
+- Run this to execute all document synchronization workflows in the correct dependency order.
+- This is the master orchestrator that runs all chains: internal documentation sync (template rendering, activity log update, cross-reference checking, index generation) followed by external system sync (FigJam).
 
 **Org context:** All sub-workflows operate on the active org. Set `ORG_CONTEXT=<slug>` or pass `--org <slug>` to the underlying render/build commands. Template rendering outputs to `dist/<slug>/`; n8n builds to `build/<slug>/<env>/`.
 
@@ -124,7 +125,7 @@ If you only need specific chains, run them individually:
 - Index generation: ~15 seconds
 - Demo guide update: ~30 seconds
 
-Total: ~1.5-2 minutes for full sync
+- Total: ~1.5-2 minutes for full sync
 
 ## Best Practices
 

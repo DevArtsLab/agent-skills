@@ -8,7 +8,7 @@ description: Use this skill when building, refactoring, or debugging Scrapy spid
 
 # Scrapy Spider Development Skill
 
-Use this skill when building, refactoring, or debugging Scrapy spiders for city-scrapers projects.
+- Use this skill when building, refactoring, or debugging Scrapy spiders for city-scrapers projects.
 
 ## Pre-Implementation Checklist
 
@@ -195,7 +195,8 @@ pipenv run black . && pipenv run isort . && pipenv run flake8
 
 ### Title Cleanup
 
-Use stacked regex patterns for robust normalization. Extract raw title at call site, pass to function:
+- Use stacked regex patterns for robust normalization.
+- Extract raw title at call site, pass to function:
 
 ```python
 # Call site - extract raw title
@@ -224,7 +225,8 @@ def _parse_title(self, raw_title):
 
 ### Classification Logic
 
-Pass combined `title + agency` to catch keywords in either. Order matters - check higher-priority classifications first:
+- Pass combined `title + agency` to catch keywords in either.
+- Order matters: check higher-priority classifications first:
 
 ```python
 # Call site - pass combined title + agency
@@ -264,7 +266,7 @@ def _get_status(self, meeting, text=""):
 
 ### Link Parsing
 
-Standard link titles: `Agenda`, `Agenda Packet`, `Minutes`, `Video`
+- Standard link titles: `Agenda`, `Agenda Packet`, `Minutes`, `Video`
 
 ```python
 def _parse_links(self, item):
@@ -346,4 +348,5 @@ headers = {
 
 ## city-scrapers-minn conventions
 
-- **`agency` vs `dept_name`**: The `agency` spider attribute must exactly match the corresponding record title in the Airtable backlog so the sync workflow can extract slug names correctly. When a single scraper covers multiple department-level bodies (e.g., Ramsey County sub-committees), use a separate `dept_name` attribute for the human-readable department name and keep `agency` set to the Airtable backlog record title (e.g., `"Ramsey County Board"`).
+- **`agency` vs `dept_name`**: The `agency` spider attribute must exactly match the corresponding record title in the Airtable backlog so the sync workflow can extract slug names correctly.
+  - When a single scraper covers multiple department-level bodies (e.g., Ramsey County sub-committees), use a separate `dept_name` attribute for the human-readable department name and keep `agency` set to the Airtable backlog record title (e.g., `"Ramsey County Board"`).

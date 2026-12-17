@@ -27,8 +27,7 @@ Evaluate the institution, not the pitch:
   - FOCI: DCSA review of ownership, control, influence
   - FASCSA: supply chain risk and vendor pedigree in federal procurement
   - CFIUS: foreign stakes in technology or critical infrastructure
-- Tech stack and end client: trace the platform, agency, or prime contractor
-  behind the role; check staffing-firm pedigree when third-party
+- Tech stack and end client: trace the platform, agency, or prime contractor behind the role; check staffing-firm pedigree when third-party
 
 ## SOP
 

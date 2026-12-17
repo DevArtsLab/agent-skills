@@ -7,24 +7,19 @@ description: Enforce DevArts Lab GitHub repo hygiene across the org (default-bra
 
 # GitHub Fleet Policy
 
-Every repo in the `DevArtsLab` org protects its default branch with a
-repository ruleset named `default-branch-protection`.
+- Every repo in the `DevArtsLab` org protects its default branch with a repository ruleset named `default-branch-protection`.
 
 ## Standard ruleset
 
 - `deletion`: default branch cannot be deleted
 - `non_fast_forward`: force pushes to the default branch are rejected
-- `pull_request`: 1 approving review required; extra approval for
-  unattributed changes
+- `pull_request`: 1 approving review required; extra approval for unattributed changes
 - `required_status_checks`: the `test` check (blueprint `ci.yml`) must pass
-- Bypass actors: `APP_ACTOR_ID` and `OWNER_ACTOR_ID` env values only,
-  pull_request mode; unset values emit no actor IDs
-- Targets `~DEFAULT_BRANCH`, so it follows whatever branch is default
-  (main, master, v1, ...)
-- `--strict` is accepted for compatibility; the standard already includes
-  PR and check rules
+- Bypass actors: `APP_ACTOR_ID` and `OWNER_ACTOR_ID` env values only, pull_request mode; unset values emit no actor IDs
+- Targets `~DEFAULT_BRANCH`, so it follows whatever branch is default (main, master, v1, ...)
+- `--strict` is accepted for compatibility; the standard already includes PR and check rules
 
-`apply` also sets `delete_branch_on_merge` and `allow_auto_merge` on the repo.
+- `apply` also sets `delete_branch_on_merge` and `allow_auto_merge` on the repo.
 
 ## Operations
 
@@ -40,36 +35,24 @@ repository ruleset named `default-branch-protection`.
 ./github-fleet.sh prune feat-x y        # delete named merged branches here
 ```
 
-`ORG` env var overrides the target org (default `DevArtsLab`).
+- `ORG` env var overrides the target org (default `DevArtsLab`).
 
-`sonar` mode flags `sonar-project.properties` files - SonarCloud automatic
-analysis ignores them; the config filename for autoscan is
-`.sonarcloud.properties`. Repos with no sonar file report INFO (still
-analyzed with defaults; SonarCloud auto-provisions the project).
+- `sonar` mode flags `sonar-project.properties` files - SonarCloud automatic analysis ignores them; the config filename for autoscan is `.sonarcloud.properties`.
+- Repos with no sonar file report INFO (still analyzed with defaults; SonarCloud auto-provisions the project).
 
-`prune` deletes only branches named on the command line, in the repo of
-the current directory; nothing is selected implicitly (merged branches
-may be deliberate snapshots or separate product lines):
+- `prune` deletes only branches named on the command line, in the repo of the current directory.
+- Nothing is selected implicitly (merged branches may be deliberate snapshots or separate product lines):
 
-- `./github-fleet.sh prune <branch> [<branch> ...]` : branch names
-  required, glob patterns rejected
-- a branch is deleted only when merged: tip is an ancestor of
-  `origin/<default>`, or its tip SHA matches a merged PR head (squash /
-  rebase merges); checked-out and default branches are always kept
-- every deletion is gated by a fresh sudo auth (`sudo -k` then `sudo -v`):
-  only a human at a terminal can type the password, so agents cannot
-  self-authorize; on failure the branch is kept (`DENIED`) and the script
-  exits non-zero
+- `./github-fleet.sh prune <branch> [<branch> ...]` : branch names required, glob patterns rejected
+- a branch is deleted only when merged: tip is an ancestor of `origin/<default>`, or its tip SHA matches a merged PR head (squash / rebase merges); checked-out and default branches are always kept
+- every deletion is gated by a fresh sudo auth (`sudo -k` then `sudo -v`): only a human at a terminal can type the password, so agents cannot self-authorize; on failure the branch is kept (`DENIED`) and the script exits non-zero
 - sudo is the auth check only, git never runs as root
 - agents: run only when the user names the branch
 
 ## Automation on strict repos
 
-Direct `git push` from Actions to a strict default branch is rejected
-(GH013); data-commit workflows ship changes via branch + PR instead and
-need `pull-requests: write` in permissions. `apply` rewrites the whole
-ruleset, so bypass actors added by hand are wiped on reconcile; actors
-survive only when `APP_ACTOR_ID` or `OWNER_ACTOR_ID` is set.
+- Direct `git push` from Actions to a strict default branch is rejected (GH013); data-commit workflows ship changes via branch + PR instead and need `pull-requests: write` in permissions.
+- `apply` rewrites the whole ruleset, so bypass actors added by hand are wiped on reconcile; actors survive only when `APP_ACTOR_ID` or `OWNER_ACTOR_ID` is set.
 
 Standard write-back pattern (reference: tool-github-export `export.yml`):
 
@@ -77,32 +60,21 @@ Standard write-back pattern (reference: tool-github-export `export.yml`):
 2. Commit to `some-prefix-${{ github.run_id }}`, push that branch
 3. `gh pr create`, then `gh pr merge --auto --squash --delete-branch`
 
-`--auto` is required, not optional: plain `gh pr merge` lands instantly
-and skips review and checks. Auto-merge waits for the ruleset's required
-`test` check, which the blueprint `ci.yml` provides; `apply` enables the
-repo's Allow auto-merge setting. PR creation also
-needs a token allowed to merge: the lab automation GitHub App via
-`actions/create-github-app-token` when `GITHUB_TOKEN` is insufficient.
+- `--auto` is required, not optional: plain `gh pr merge` lands instantly and skips review and checks.
+- Auto-merge waits for the ruleset's required `test` check, which the blueprint `ci.yml` provides; `apply` enables the repo's Allow auto-merge setting.
+- PR creation also needs a token allowed to merge: the lab automation GitHub App via `actions/create-github-app-token` when `GITHUB_TOKEN` is insufficient.
 
-`check` audits this: on strict repos it warns when a workflow pushes to
-default without a PR (will fail GH013), merges without `--auto`
-(merge bypasses checks), or merges PRs while the ruleset lacks
-`required_status_checks` (nothing to wait for).
+- `check` audits this: on strict repos it warns when a workflow pushes to default without a PR (will fail GH013), merges without `--auto` (merge bypasses checks), or merges PRs while the ruleset lacks `required_status_checks` (nothing to wait for).
 
 ## When to run
 
-- **Repo creation**: use `github-fleet.sh create` instead of bare
-  `gh repo create`, or run `apply` right after the first push.
-- **Fleet audits**: `check` reports PASS/WARN/FAIL per repo; exit 1 on any
-  FAIL (same convention as pnpm-fleet / shadcn-fleet).
-- **Reconcile drift**: `apply` updates an existing ruleset in place (PUT
-  by id), so re-running restores the standard after manual edits.
+- **Repo creation**: use `github-fleet.sh create` instead of bare `gh repo create`, or run `apply` right after the first push.
+- **Fleet audits**: `check` reports PASS/WARN/FAIL per repo; exit 1 on any FAIL (same convention as pnpm-fleet / shadcn-fleet).
+- **Reconcile drift**: `apply` updates an existing ruleset in place (PUT by id), so re-running restores the standard after manual edits.
 
 ## Free-org constraints
 
 - Org-level rulesets need a paid plan - per-repo rulesets are the mechanism.
-- Rulesets only enforce on **public** repos on GitHub Free. A ruleset on a
-  private repo is stored but inactive; `check` still passes (it audits the
-  ruleset's existence + enforcement flag, not live enforcement).
-- Some repos have nonstandard default branches (`master`, `v1`,
-  `feat/attio-sync`, `2026-11-11`); `~DEFAULT_BRANCH` covers all of them.
+- Rulesets only enforce on **public** repos on GitHub Free.
+  - A ruleset on a private repo is stored but inactive; `check` still passes (it audits the ruleset's existence + enforcement flag, not live enforcement).
+- Some repos have nonstandard default branches (`master`, `v1`, `feat/attio-sync`, `2026-11-11`); `~DEFAULT_BRANCH` covers all of them.

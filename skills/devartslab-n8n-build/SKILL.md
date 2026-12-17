@@ -5,7 +5,7 @@ description: Build n8n workflows for a target org and environment
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-26 | last_updated: 2026-07-26 -->
 
-Run this to render the n8n development source into a deployable `build/<slug>/<env>/` directory.
+- Run this to render the n8n development source into a deployable `build/<slug>/<env>/` directory.
 
 ## What this does
 
@@ -40,9 +40,10 @@ cd "$(git rev-parse --show-toplevel)/n8n/development"
 node scripts/build.js --org iaboston --env development
 ```
 
-Replace `iaboston` with the target org slug and `development` with `staging` or `production` as needed.
+- Replace `iaboston` with the target org slug and `development` with `staging` or `production` as needed.
 
-If `--org` is omitted, the resolver tries `ORG_CONTEXT` env, then `active-org.json`, then auto-selects if only one org exists. The active consultant's profile (from `--consultant`, `CONSULTANT_CONTEXT`, or `active-consultant.json`) merges automatically into the org profile during rendering.
+- If `--org` is omitted, the resolver tries `ORG_CONTEXT` env, then `active-org.json`, then auto-selects if only one org exists.
+- The active consultant's profile (from `--consultant`, `CONSULTANT_CONTEXT`, or `active-consultant.json`) merges automatically into the org profile during rendering.
 
 2. **Build for all orgs:**
 
@@ -52,11 +53,12 @@ node scripts/build.js --all-orgs --env development
 
 3. **Update `INDEX.md`:**
 
-Run `/update-index` to reflect any tracked source changes. Generated `build/<slug>/<env>/` files are gitignored and will not appear in the index.
+- Run `/update-index` to reflect any tracked source changes.
+- Generated `build/<slug>/<env>/` files are gitignored and will not appear in the index.
 
 4. **Update demo guide with workflow URLs:**
 
-Run `/update-demo-guide` to update the demo guide with accurate n8n workflow URLs and deployment status after the build.
+- Run `/update-demo-guide` to update the demo guide with accurate n8n workflow URLs and deployment status after the build.
 
 ## Options
 
@@ -74,7 +76,8 @@ Run `/update-demo-guide` to update the demo guide with accurate n8n workflow URL
 ## Verification
 
 - Inspect `build/<slug>/<env>/json/` for any `{{unresolved}}` placeholders or obvious errors.
-- Check the final `Done. N workflow(s) built...` message.
+- Check the final `Done.
+  - N workflow(s) built...` message.
 - Run `python3 scripts/org.py validate --org <slug>` to check config completeness.
 
 ## Relationship to other workflows

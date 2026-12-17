@@ -7,7 +7,8 @@ description: "Read-only audits of lab repo state: audit_repos.py sweeps every gi
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-11 | last_updated: 2026-12-14 -->
 
-`scripts/audit_repos.py <scan_root> [--verbose]` walks every child dir containing `.git` (plus the root itself), audits tracked files only, prints `FAIL`/`WARN`/`ok` per repo, exits 1 on any fail. Read-only; it reports, never fixes.
+- `scripts/audit_repos.py <scan_root> [--verbose]` walks every child dir containing `.git` (plus the root itself), audits tracked files only, prints `FAIL`/`WARN`/`ok` per repo, exits 1 on any fail.
+- Read-only; it reports, never fixes.
 
 ## Checks
 
@@ -20,20 +21,23 @@ description: "Read-only audits of lab repo state: audit_repos.py sweeps every gi
 - **warn** - `skills-lock.json` entry with no installed `.agents/skills/` copy (stale lock).
 - **warn** - absolute `/Users/…` or `/home/…` paths in tracked files (public-repo rule).
 
-Exceptions: a tracked `.repo-hygiene` file at the repo root lists `allow:<rule>:<target>` lines (rules: `runtime-dir`, `secret`, `local-path`, `agents`; `<target>` or `*`) - the repo documents its own sanctioned deviations, like the pnpm-fleet exceptions list.
+- Exceptions: a tracked `.repo-hygiene` file at the repo root lists `allow:<rule>:<target>` lines (rules: `runtime-dir`, `secret`, `local-path`, `agents`; `<target>` or `*`) - the repo documents its own sanctioned deviations, like the pnpm-fleet exceptions list.
 
 ## env_doctor.py
 
-`scripts/env_doctor.py <repo> [--verbose]` answers "can I run this repo now": scans code for env-var references (`os.environ[.get|.setdefault]`, `os.getenv`, `process.env`) plus `.env.example` keys, then resolves each var against process env, root `.env*` files, and Keychain (service = `<org>-<repo>`, then repo dir name, then `<org>`).
+- `scripts/env_doctor.py <repo> [--verbose]` answers "can I run this repo now": scans code for env-var references (`os.environ[.get|.setdefault]`, `os.getenv`, `process.env`) plus `.env.example` keys, then resolves each var against process env, root `.env*` files, and Keychain (service = `<org>-<repo>`, then repo dir name, then `<org>`).
 
-- Tiers: `ok` (resolved, shows source), `MISS` (required, unset), `opt` (has code default or a safe-read exists), `ci` (platform-injected: `GITHUB_`, `ACTIONS_`, `VERCEL*`, `NETLIFY_`, `PORT`, `CI`). Exit 1 on any MISS.
-- Skips hidden dirs (except `.github`), dependency/build dirs, universal vars (`PATH`, `HOME`, …), and files >1MB. Never prints values.
+- Tiers: `ok` (resolved, shows source), `MISS` (required, unset), `opt` (has code default or a safe-read exists), `ci` (platform-injected: `GITHUB_`, `ACTIONS_`, `VERCEL*`, `NETLIFY_`, `PORT`, `CI`).
+  - Exit 1 on any MISS.
+- Skips hidden dirs (except `.github`), dependency/build dirs, universal vars (`PATH`, `HOME`, …), and files >1MB.
+  - Never prints values.
 
 ## Reading results
 
 - `--verbose` also lists repos with no findings (default prints only WARN/FAIL).
 - Secret findings list file names, not token values - never print matched secrets.
-- Warns are informational; fails are policy violations. A fail does not mean a real leaked secret - it means a secret-shaped string needs a human look.
+- Warns are informational; fails are policy violations.
+  - A fail does not mean a real leaked secret - it means a secret-shaped string needs a human look.
 - Untracked/ignored files are invisible to the audit by design (it checks committed state, matching the "committed reality" rule).
 
 ## Pitfalls

@@ -5,7 +5,8 @@ description: Update MEMORY.md with distilled facts from source documents
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-19 | last_updated: 2026-07-19 -->
 
-Run this when source documents change significantly to suggest updates to MEMORY.md. This workflow analyzes changed source documents and proposes additions or updates to the distilled facts in MEMORY.md.
+- Run this when source documents change significantly to suggest updates to MEMORY.md.
+- This workflow analyzes changed source documents and proposes additions or updates to the distilled facts in MEMORY.md.
 
 ## What this does
 

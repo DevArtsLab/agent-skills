@@ -5,8 +5,7 @@ description: Update demo guide with accurate access links and deployment status
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-31 | last_updated: 2026-07-31 -->
 
-Run this after Salesforce deployments, n8n builds, or before demo preparation to ensure
-`shared/demo-guide.md` reflects the actual system state with accurate URLs and component status.
+- Run this after Salesforce deployments, n8n builds, or before demo preparation to ensure `shared/demo-guide.md` reflects the actual system state with accurate URLs and component status.
 
 **Org context:** This skill operates on the active org. Pass `--org <slug>` to the underlying build/deploy commands, or set `ORG_CONTEXT=<slug>`. The org profile is read from `shared/config/orgs/<slug>/org-profile.json`.
 
@@ -81,7 +80,7 @@ Run this after Salesforce deployments, n8n builds, or before demo preparation to
    - `{{SALESFORCE_STATUS}}`: Current deployment status
    - `{{N8N_STATUS}}`: Current instance status
 
-   The org profile is at `shared/config/orgs/<slug>/org-profile.json` (gitignored).
+   - The org profile is at `shared/config/orgs/<slug>/org-profile.json` (gitignored).
 
 6. **Update demo-guide.md with deployment data**
    - Replace Salesforce URLs with actual component URLs
@@ -123,19 +122,19 @@ Use these status tokens in demo guide:
 
 ### Add to `sync-internal` workflow
 
-Run `update-demo-guide` after other sync operations to keep demo guide current.
+- Run `update-demo-guide` after other sync operations to keep demo guide current.
 
 ### Add to `salesforce-deploy` skill
 
-Run `update-demo-guide` after Salesforce deployments to update Salesforce URLs.
+- Run `update-demo-guide` after Salesforce deployments to update Salesforce URLs.
 
 ### Add to `n8n-build` skill
 
-Run `update-demo-guide` after n8n builds to update workflow URLs.
+- Run `update-demo-guide` after n8n builds to update workflow URLs.
 
 ### Standalone invocation
 
-Run manually before demo preparation to ensure all links are accurate.
+- Run manually before demo preparation to ensure all links are accurate.
 
 ## Example Output
 

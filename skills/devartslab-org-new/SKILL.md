@@ -5,7 +5,8 @@ description: Onboard a new partner organization (scaffold org tree, validate, fi
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-08-08 | last_updated: 2026-08-08 -->
 
-Run this to scaffold a new partner organization into the multi-org system. This creates the org tree from the template, validates it, and runs a first build to verify everything works.
+- Run this to scaffold a new partner organization into the multi-org system.
+- This creates the org tree from the template, validates it, and runs a first build to verify everything works.
 
 ## What this does
 
@@ -37,14 +38,15 @@ cd "$(git rev-parse --show-toplevel)"
 python3 scripts/org.py new <slug>
 ```
 
-Replace `<slug>` with the org's filesystem-safe identifier (e.g. `parsi-network`, `isaa-boston`).
+- Replace `<slug>` with the org's filesystem-safe identifier (e.g. `parsi-network`, `isaa-boston`).
 
 **Slug rules:** `^[a-z][a-z0-9-]{1,38}[a-z0-9]$`. No underscores, no uppercase, no dots.
-Reserved slugs (cannot be used): `_template`, `default`, `example`, `all`, `orgs`, `private`, `shared`.
+- Reserved slugs (cannot be used): `_template`, `default`, `example`, `all`, `orgs`, `private`, `shared`.
 
 2. **Fill in the org profile:**
 
-Edit `shared/config/orgs/<slug>/org-profile.json` - replace every `{{TOKEN}}` with the org's real data. Use `shared/config/org-profile.example.json` as the token schema reference.
+- Edit `shared/config/orgs/<slug>/org-profile.json` - replace every `{{TOKEN}}` with the org's real data.
+- Use `shared/config/org-profile.example.json` as the token schema reference.
 
 3. **Fill in the Salesforce config:**
 
@@ -66,7 +68,8 @@ Edit `shared/config/orgs/<slug>/org-profile.json` - replace every `{{TOKEN}}` wi
 python3 scripts/org.py validate --org <slug>
 ```
 
-Fix any errors. Warnings are acceptable for a newly scaffolded org (missing optional fields).
+- Fix any errors.
+- Warnings are acceptable for a newly scaffolded org (missing optional fields).
 
 6. **Run a first render + build:**
 
@@ -75,11 +78,12 @@ python3 scripts/render_templates.py --org <slug>
 node n8n/development/scripts/build.js --org <slug> --env development
 ```
 
-Check `dist/<slug>/` for rendered docs and `n8n/development/build/<slug>/development/json/` for built workflows. Verify no unresolved placeholders.
+- Check `dist/<slug>/` for rendered docs and `n8n/development/build/<slug>/development/json/` for built workflows.
+- Verify no unresolved placeholders.
 
 7. **Update INDEX:**
 
-Run `/update-index` to document the new org tree (only the template and example files are tracked; the org tree itself is gitignored).
+- Run `/update-index` to document the new org tree (only the template and example files are tracked; the org tree itself is gitignored).
 
 ## Options
 

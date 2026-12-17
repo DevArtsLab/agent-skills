@@ -5,7 +5,8 @@ description: Catalog of README badges (shields.io, CI, coverage, registry, socia
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-27 | last_updated: 2026-10-27 -->
 
-Help the user pick and insert README badges that are true for their repo. The full badge catalog lives in `references/badges.md` - read it when you need snippet options beyond the common set below.
+- Help the user pick and insert README badges that are true for their repo.
+- The full badge catalog lives in `references/badges.md` - read it when you need snippet options beyond the common set below.
 
 ## Workflow
 
@@ -43,10 +44,12 @@ Help the user pick and insert README badges that are true for their repo. The fu
 [![Last commit](https://img.shields.io/github/last-commit/OWNER/REPO)](https://github.com/OWNER/REPO/commits)
 ```
 
-For the full catalog (npm/PyPI/Docker versions, coverage, code quality, security, social, fun badges, shields.io style parameters), read `references/badges.md`.
+- For the full catalog (npm/PyPI/Docker versions, coverage, code quality, security, social, fun badges, shields.io style parameters), read `references/badges.md`.
 
 ## Notes
 
-- Dynamic shields.io badges (`github/license`, `github/last-commit`, ...) only work on public repos. For private repos use static badges: `https://img.shields.io/badge/license-MIT-blue`.
-- Static badge syntax: `https://img.shields.io/badge/LEFT-RIGHT-COLOR` where LEFT/RIGHT are the two text segments. Escape spaces as `%20` or use `_`.
+- Dynamic shields.io badges (`github/license`, `github/last-commit`, ...) only work on public repos.
+  - For private repos use static badges: `https://img.shields.io/badge/license-MIT-blue`.
+- Static badge syntax: `https://img.shields.io/badge/LEFT-RIGHT-COLOR` where LEFT/RIGHT are the two text segments.
+  - Escape spaces as `%20` or use `_`.
 - Prefer linking badges somewhere useful (LICENSE file, Actions page, registry page) rather than leaving them unlinked.

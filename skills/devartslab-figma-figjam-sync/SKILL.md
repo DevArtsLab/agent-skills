@@ -7,7 +7,8 @@ description: Sync a source diagram in the IDE to an editable FigJam board via th
 
 # Source of truth
 
-The `.md` file in the repo is the single source of truth. The `.figjam.md` file next to it is only a sync manifest (board URL + `fileKey`).
+- The `.md` file in the repo is the single source of truth.
+- The `.figjam.md` file next to it is only a sync manifest (board URL + `fileKey`).
 
 # Diagrams with sync manifests
 
@@ -20,14 +21,16 @@ The workflow scans for `.figjam.md` manifest files and syncs each:
 
 1. Open the source `.md` and the matching `.figjam.md` manifest.
 2. Extract the diagram source from the fenced code block in the `.md` file.
-   **Note:** This process always uses the _current local state_ of the source `.md` file, regardless of its git commit status, to ensure the FigJam board reflects the latest changes in the IDE.
+  - **Note:** This process always uses the _current local state_ of the source `.md` file, regardless of its git commit status, to ensure the FigJam board reflects the latest changes in the IDE.
 3. Decide whether this board should show **template placeholders** or **org-specific real values**:
-   - **Template / public board (default):** use the unrendered `shared/*.md` source. The board will display `{{TOKEN}}` placeholders and generic labels - this is the safe choice when the board is shared or the data is not yet approved for production.
+   - **Template / public board (default):** use the unrendered `shared/*.md` source.
+     - The board will display `{{TOKEN}}` placeholders and generic labels - this is the safe choice when the board is shared or the data is not yet approved for production.
    - **Production / org-specific board:** render first with the target org:
      ```
      python3 scripts/render_templates.py --org <slug>
      ```
-     Then extract the diagram source from the rendered `dist/<slug>/*.md` output. This injects real org values from `shared/config/orgs/<slug>/org-profile.json`.
+     - Then extract the diagram source from the rendered `dist/<slug>/*.md` output.
+     - This injects real org values from `shared/config/orgs/<slug>/org-profile.json`.
 4. To keep the same board URL, clear the existing board:
    - Run `mcp1_use_figma` on the `figjam_file_key` and remove all top-level nodes:
      ```js
@@ -64,8 +67,10 @@ The workflow scans for `.figjam.md` manifest files and syncs each:
 
 # First-time setup
 
-If no `figjam_file_key` exists yet, run `mcp1_generate_diagram` without `fileKey` to create a new board. Record the returned `fileKey` and `figjam_url` in the matching manifest (or in `shared/config/orgs/<slug>/org-profile.json` if the manifest is a template).
+- If no `figjam_file_key` exists yet, run `mcp1_generate_diagram` without `fileKey` to create a new board.
+- Record the returned `fileKey` and `figjam_url` in the matching manifest (or in `shared/config/orgs/<slug>/org-profile.json` if the manifest is a template).
 
 # Record - legacy export options
 
-The same diagram source can be pasted into Lucidchart (Insert → Diagram-as-code) or Miro to generate a PNG. Those are legacy alternatives; the active IDE → FigJam flow uses the Figma MCP.
+- The same diagram source can be pasted into Lucidchart (Insert → Diagram-as-code) or Miro to generate a PNG.
+- Those are legacy alternatives; the active IDE → FigJam flow uses the Figma MCP.

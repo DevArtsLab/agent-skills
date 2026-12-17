@@ -5,7 +5,8 @@ description: Deploy Salesforce metadata to a target org with certificate restora
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-30 | last_updated: 2026-07-30 -->
 
-Run this to deploy Salesforce metadata to a target org with proper certificate handling. All org-specific Salesforce config (JWT keys, org alias, scratch def) lives in the org tree at `shared/config/orgs/<slug>/salesforce/`.
+- Run this to deploy Salesforce metadata to a target org with proper certificate handling.
+- All org-specific Salesforce config (JWT keys, org alias, scratch def) lives in the org tree at `shared/config/orgs/<slug>/salesforce/`.
 
 ## What this does
 
@@ -66,15 +67,19 @@ force-app/main/default/
 
 ### Why source-backed deployment matters
 
-Deploying via `sf project deploy start` from `field-meta.xml` files **updates fields in place** - no delete/re-create cycle. This avoids the `_del`/`_del1`/`_del2` DeveloperName suffix problem that occurs when fields are created via the UI wizard or Tooling API insert and then deleted/recreated. The DeveloperName stays stable across deploys.
+- Deploying via `sf project deploy start` from `field-meta.xml` files **updates fields in place** - no delete/re-create cycle.
+- This avoids the `_del`/`_del1`/`_del2` DeveloperName suffix problem that occurs when fields are created via the UI wizard or Tooling API insert and then deleted/recreated.
+- The DeveloperName stays stable across deploys.
 
 ### package.xml
 
-The `salesforce/package.xml` lists all deployable metadata types (CustomField, Layout, DuplicateRule, ApexTrigger, ApexClass). It's used for retrieve/deploy operations that reference the package manifest.
+- The `salesforce/package.xml` lists all deployable metadata types (CustomField, Layout, DuplicateRule, ApexTrigger, ApexClass).
+- It's used for retrieve/deploy operations that reference the package manifest.
 
 ### destructiveChanges.xml
 
-`salesforce/destructiveChanges.xml` lists fields to delete when a clean removal is needed. Use with:
+- `salesforce/destructiveChanges.xml` lists fields to delete when a clean removal is needed.
+- Use with:
 
 ```bash
 sf project deploy start --metadata-manifest destructiveChanges.xml --target-org "$SF_ORG_ALIAS"
@@ -91,7 +96,7 @@ eval "$(python3 ../scripts/org.py env --org iaboston)"
 ./scripts/restore-connected-app-cert.sh --org iaboston
 ```
 
-Replace `iaboston` with the target org slug.
+- Replace `iaboston` with the target org slug.
 
 2. **Generate or obtain the org's certificate (NEVER reuse across orgs):**
 
@@ -148,7 +153,7 @@ grep -o "<consumerKey>[^<]*" force-app/main/default/connectedApps/NGO_n8n_Integr
 
 7. **Update demo guide with Salesforce URLs:**
 
-Run `/update-demo-guide` to update the demo guide with accurate Salesforce component URLs and deployment status after the deployment.
+- Run `/update-demo-guide` to update the demo guide with accurate Salesforce component URLs and deployment status after the deployment.
 
 ## Security considerations
 

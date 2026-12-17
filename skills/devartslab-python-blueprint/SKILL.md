@@ -7,19 +7,23 @@ description: Lab standard for Python projects - uv-managed pyproject, lockfile, 
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-09 | last_updated: 2026-12-09 -->
 
-The lab's one Python shape. `project-blueprint` renders it (`has_python: true`); this skill is the checklist for new repos, migrations, and reviews.
+- The lab's one Python shape.
+- `project-blueprint` renders it (`has_python: true`); this skill is the checklist for new repos, migrations, and reviews.
 
 ## Toolchain
 
-- `uv` for everything: venv, install, run. No pip, poetry, conda, or `requirements.txt`.
+- `uv` for everything: venv, install, run.
+  - No pip, poetry, conda, or `requirements.txt`.
 - `uv` installed via `mise` (fleet-pinned, same mechanism as pnpm).
 - `.python-version` at repo root; `requires-python = ">=3.12"` in pyproject.
 
 ## Dependency files
 
-- `pyproject.toml` is the single dep source. No requirements.txt, setup.py, setup.cfg, Pipfile.
+- `pyproject.toml` is the single dep source.
+  - No requirements.txt, setup.py, setup.cfg, Pipfile.
 - Runtime deps → `[project].dependencies`; dev deps → `[dependency-groups] dev` (ruff, pytest).
-- `uv.lock` committed. `uv sync` installs; `uv lock --upgrade` bumps.
+- `uv.lock` committed.
+  - `uv sync` installs; `uv lock --upgrade` bumps.
 - Build backend: hatchling.
 - `src/<pkg>/` layout for libraries and CLIs; flat layout allowed for app repos (opt-out).
 
@@ -27,15 +31,18 @@ The lab's one Python shape. `project-blueprint` renders it (`has_python: true`);
 
 - Ruff configured in `[tool.ruff]` (lint + format + isort), not invoked ad hoc.
 - pytest config in `[tool.pytest.ini_options]`; `tests/` shipped by the template.
-- `Makefile` standard targets: `install` (`uv sync`), `check` (ruff + typecheck), `test` (pytest), `validate` (check + test). `make check` is the agent entrypoint.
-- Makefiles call `.venv/bin/<tool>` - versions live only in `uv.lock`, never pinned in commands. Optional hardening: `[tool.ruff] required-version` to catch ad-hoc `uvx ruff` runs.
+- `Makefile` standard targets: `install` (`uv sync`), `check` (ruff + typecheck), `test` (pytest), `validate` (check + test).
+  - `make check` is the agent entrypoint.
+- Makefiles call `.venv/bin/<tool>` - versions live only in `uv.lock`, never pinned in commands.
+  - Optional hardening: `[tool.ruff] required-version` to catch ad-hoc `uvx ruff` runs.
 - Bumps come from Renovate (shared `renovate-config` preset: pep621/uv/pyenv managers + lockfile maintenance) or `uv lock --upgrade`, not hand edits.
 
 ## Hygiene
 
 - `.gitignore`: `.venv/`, `__pycache__/`, `*.pyc`, `.ruff_cache/`, `.pytest_cache/`, `.mypy_cache/`, `dist/`, `*.egg-info/`, `.env*`.
 - Agent runtime dirs gitignored: `notes/`, `data/`, `transcripts/` (write-boundary rule).
-- Secrets: `secrets.env.tpl` + gitignored `.env.local` resolving `keychain://` refs via envrun. Never literal secrets.
+- Secrets: `secrets.env.tpl` + gitignored `.env.local` resolving `keychain://` refs via envrun.
+  - Never literal secrets.
 
 ## Migrating a repo
 

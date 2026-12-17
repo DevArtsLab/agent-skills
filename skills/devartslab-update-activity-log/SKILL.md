@@ -5,7 +5,8 @@ description: Update NGO activity log with new project activities
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-20 | last_updated: 2026-07-20 -->
 
-Run this whenever significant project activities occur that should be recorded in the activity log. This workflow ensures the activity log stays current as a chronological record of project progress.
+- Run this whenever significant project activities occur that should be recorded in the activity log.
+- This workflow ensures the activity log stays current as a chronological record of project progress.
 
 ## What this does
 
@@ -63,7 +64,8 @@ The activity log is organized by project phases, with each phase divided into:
 
 Each entry should follow this format:
 
-- **[Action completed]**: Brief description of what was done. Include relevant dates, references, and outcomes.
+- **[Action completed]**: Brief description of what was done.
+  - Include relevant dates, references, and outcomes.
 - Use `{{TOKEN}}` placeholders for any org-specific information (org name, contacts, URLs, etc.)
 - Include workflow references when applicable: `Workflow reference: {{N8N_WORKFLOW_URL}}`
 - Keep entries concise but informative
@@ -78,7 +80,7 @@ The log is organized by project phases:
 - Phase 4 - Testing & Validation
 - Phase 5 - Deployment & Handoff
 
-Add new phase sections as the project progresses.
+- Add new phase sections as the project progresses.
 
 ## What gets recorded
 
