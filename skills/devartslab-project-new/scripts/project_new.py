@@ -101,13 +101,15 @@ def blueprint_source(arg, manifest):
     die("no --blueprint, no github_org in manifest, no sibling blueprint dir")
 
 
-def render_env_local(example_path, out_path):
+def render_env_local(example_path, out_path, slug):
+    org = os.environ.get("VAULT_ORG", "devartslab")
     lines = ["# Rendered by project-new scaffold. Gitignored; regenerate on demand.\n",
-             "# Values: fill from the workspace store, never commit.\n"]
+             "# Refs only: envrun resolves keychain:// against macOS Keychain.\n"]
     if example_path.is_file():
         for line in example_path.read_text().splitlines(keepends=True):
             m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)=.*$", line)
-            lines.append(f"{m.group(1)}=\n" if m else line)
+            lines.append(f"{m.group(1)}=keychain://{org}-{slug}/{m.group(1)}\n"
+                         if m else line)
     out_path.write_text("".join(lines))
 
 
@@ -188,6 +190,9 @@ def plan_and_apply(args):
     manifest = {k: v for k, v in
                 {**marker.get("governance", {}), **manifest}.items()
                 if v is not None}
+    org = manifest.get("github_org")
+    if args.remote and not org:
+        die("--remote needs github_org in the identity manifest")
     src = blueprint_source(args.blueprint, manifest)
 
     store = store_root / "projects" / slug
@@ -200,10 +205,17 @@ def plan_and_apply(args):
         f"project.json         -> slug + {len(secrets)} secret ids (rendered by copier)",
         f"create store dirs    -> {store}/{{secrets,config,data}}",
         f"create env dir       -> {env_dir}/",
-        f"render .env.local    -> {env_dir}/.env.local (key names only)",
+        f"render .env.local    -> {env_dir}/.env.local (keychain:// refs only)",
         f"update registry      -> {registry} ({len(secrets)} entries)",
         "git init             -> new repo (no commits)",
     ]
+    if args.remote:
+        steps += [
+            f"gh repo create      -> {org}/{slug} ({args.visibility})",
+            "fleet apply         -> ruleset + repo settings (github-fleet.sh)",
+            "push empty main     -> initial commit only",
+            "push feat/scaffold  -> scaffold diff; auto-pr opens PR #1 for review",
+        ]
     print("PLAN" if not args.apply else "APPLYING")
     for s in steps:
         print(f"  {s}")
@@ -219,14 +231,14 @@ def plan_and_apply(args):
         r = subprocess.run(
             ["copier", "copy", "--data-file", str(data_file), "--defaults",
              str(src), str(dest)],
-            capture_output=True, text=True)
+            capture_output=True, text=True, check=False)
         if r.returncode != 0:
             die(f"copier failed: {r.stderr.strip() or r.stdout.strip()}")
 
     for d in ("secrets", "config", "data"):
         (store / d).mkdir(parents=True, exist_ok=True)
     env_dir.mkdir(parents=True, exist_ok=True)
-    render_env_local(dest / ".dev.vars.example", env_dir / ".env.local")
+    render_env_local(dest / ".dev.vars.example", env_dir / ".env.local", slug)
 
     reg = json.loads(registry.read_text()) if registry.is_file() else {"schema": 1, "secrets": {}}
     for s in secrets:
@@ -240,9 +252,35 @@ def plan_and_apply(args):
     if not (dest / ".git").exists():
         subprocess.run(["git", "init", "-q"], cwd=dest, check=True)
 
+    if args.remote:
+        subprocess.run(["git", "branch", "-M", "main"], cwd=dest, check=True)
+        visibility_flag = "--private" if args.visibility == "private" else "--public"
+        subprocess.run(
+            ["gh", "repo", "create", f"{org}/{slug}", visibility_flag,
+             "--source", str(dest)],
+            check=True)
+        fleet = Path(os.environ.get("GITHUB_FLEET",
+                   Path(__file__).resolve().parents[2]
+                   / "devartslab-github-fleet" / "github-fleet.sh"))
+        if fleet.is_file():
+            subprocess.run(
+                ["bash", str(fleet), "apply", slug],  # NOSONAR: slug validated by SLUG_RE at entry
+                env={**os.environ, "ORG": org},
+                check=True)
+        else:
+            print(f"warn: github-fleet.sh not found; run 'ORG={org} github-fleet.sh apply {slug}' manually")
+        subprocess.run(["git", "commit", "--allow-empty", "-qm", "chore: initial commit"],
+                       cwd=dest, check=True)
+        subprocess.run(["git", "push", "-qu", "origin", "main"], cwd=dest, check=True)
+        subprocess.run(["git", "checkout", "-qb", "feat/scaffold"], cwd=dest, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=dest, check=True)
+        subprocess.run(["git", "commit", "-qm", "feat: project scaffold"],
+                       cwd=dest, check=True)
+        subprocess.run(["git", "push", "-qu", "origin", "feat/scaffold"], cwd=dest, check=True)
+
     print(f"\ndone: {dest}")
     print("next:")
-    print(f"  1. fill secret values in {store}/secrets/ and {env_dir}/.env.local")
+    print(f"  1. store secret values in Keychain under {os.environ.get('VAULT_ORG', 'devartslab')}-{slug} ({env_dir}/.env.local holds refs only)")
     print("  2. blueprint evolves -> rerun: copier update <dest>")
     print("  3. regenerate indexes: run the update-index skill, then the lab index")
     print("  4. create a tracking issue for the project; commit yourself (agents do not commit)")
@@ -257,6 +295,9 @@ def main():
     ap.add_argument("--dest", help="default: <workspace-root>/<slug>")
     ap.add_argument("--root", help="workspace root; default: resolve via .workspace.json")
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--remote", action="store_true",
+                    help="create <github_org>/<slug>, push empty main, then push scaffold on feat/scaffold so PR #1 is reviewable")
+    ap.add_argument("--visibility", default="public", choices=["public", "private"])
     ap.add_argument("--retire", action="store_true", help="inverse of scaffold: remove slug-keyed artifacts")
     args = ap.parse_args()
     plan_and_apply(args)

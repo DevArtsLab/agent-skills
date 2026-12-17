@@ -3,7 +3,7 @@ name: devartslab-n8n-build
 description: Build n8n workflows for a target org and environment
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-07-26 | last_updated: 2026-07-26 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-26 | last_updated: 2026-07-26 -->
 
 Run this to render the n8n development source into a deployable `build/<slug>/<env>/` directory.
 
@@ -20,7 +20,7 @@ Run this to render the n8n development source into a deployable `build/<slug>/<e
    - `n8n/development/config/<env>.json` (tracked env defaults)
    - `<org tree>/n8n/<env>.json` (org + env values)
    - `n8n/development/config/<env>.local.json` (machine-local env overrides, gitignored)
-   - `<org tree>/n8n/n8n-secrets.json` (org secrets — highest precedence)
+   - `<org tree>/n8n/n8n-secrets.json` (org secrets - highest precedence)
 5. Recursively resolves `{{...}}` placeholders and applies `text_substitutions` (single-pass, longest-key-first) in Code nodes and other string fields.
 6. Replaces webhook paths and `errorWorkflow` references with the configured values.
 7. Writes the output to `build/<slug>/<env>/json/` and copies the org's table manifest to `build/<slug>/<env>/tables/`.
@@ -60,16 +60,16 @@ Run `/update-demo-guide` to update the demo guide with accurate n8n workflow URL
 
 ## Options
 
-- `--org <slug>` — target organization (overrides auto-resolution)
-- `--all-orgs` — build for every org in `shared/config/orgs/`
-- `--env {env}` — target environment; controls which `config/<env>.json` overlay is loaded
-- `--strict` — fail the build if any placeholders remain unresolved
-- `--dry-run` — resolve config and report, but write nothing
+- `--org <slug>` - target organization (overrides auto-resolution)
+- `--all-orgs` - build for every org in `shared/config/orgs/`
+- `--env {env}` - target environment; controls which `config/<env>.json` overlay is loaded
+- `--strict` - fail the build if any placeholders remain unresolved
+- `--dry-run` - resolve config and report, but write nothing
 
 ## Output
 
-- `build/<slug>/<env>/json/*.json` — rendered, org- and environment-specific workflow JSON
-- `build/<slug>/<env>/tables/manifest.json` — data table schemas + seed rows for the target instance
+- `build/<slug>/<env>/json/*.json` - rendered, org- and environment-specific workflow JSON
+- `build/<slug>/<env>/tables/manifest.json` - data table schemas + seed rows for the target instance
 
 ## Verification
 

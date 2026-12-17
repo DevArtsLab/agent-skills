@@ -3,7 +3,7 @@ name: devartslab-update-activity-log
 description: Update NGO activity log with new project activities
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-07-20 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-20 | last_updated: 2026-07-20 -->
 
 Run this whenever significant project activities occur that should be recorded in the activity log. This workflow ensures the activity log stays current as a chronological record of project progress.
 
@@ -72,11 +72,11 @@ Each entry should follow this format:
 
 The log is organized by project phases:
 
-- Phase 1 — Discovery & Assessment
-- Phase 2 — Planning & Design
-- Phase 3 — Implementation
-- Phase 4 — Testing & Validation
-- Phase 5 — Deployment & Handoff
+- Phase 1 - Discovery & Assessment
+- Phase 2 - Planning & Design
+- Phase 3 - Implementation
+- Phase 4 - Testing & Validation
+- Phase 5 - Deployment & Handoff
 
 Add new phase sections as the project progresses.
 
@@ -118,11 +118,11 @@ Add new phase sections as the project progresses.
 
 This workflow is part of the `/sync-all` chain and runs after template rendering:
 
-1. `/sync-templates` — renders templates with org values
-2. `/update-activity-log` — records new activities (this workflow)
-3. `/check-references` — validates document references
-4. `/update-index` — regenerates INDEX.md
-5. `/update-demo-guide` — updates demo guide with accurate deployment status
+1. `/sync-templates` - renders templates with org values
+2. `/update-activity-log` - records new activities (this workflow)
+3. `/check-references` - validates document references
+4. `/update-index` - regenerates INDEX.md
+5. `/update-demo-guide` - updates demo guide with accurate deployment status
 
 **Note:** Memory distillation (`/update-memory`) is not part of automatic sync to keep MEMORY.md focused on distilled facts rather than operational activities.
 

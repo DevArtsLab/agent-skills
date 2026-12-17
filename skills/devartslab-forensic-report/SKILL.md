@@ -4,7 +4,7 @@ description: "Produce a forensic verification report: check claims against prima
 license: MIT
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-10-31 | last_updated: 2026-10-31 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-31 | last_updated: 2026-10-31 -->
 
 # Forensic Report
 

@@ -3,7 +3,7 @@ name: devartslab-sync-templates
 description: Sync template rendering - render org-specific docs from templates
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab | created: 2026-07-19 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-19 | last_updated: 2026-07-19 -->
 
 Run this whenever an org's `org-profile.json` changes or when template files in `shared/*.md` are updated. This workflow renders the templated markdown files into org-specific documents in `dist/<slug>/`.
 
@@ -40,10 +40,10 @@ python3 scripts/render_templates.py --all-orgs
 
 ## Options
 
-- `--org <slug>` — target organization (overrides auto-resolution)
-- `--all-orgs` — render for every org in `shared/config/orgs/`
-- `--out /path` — custom output directory (default: `dist/<slug>/`)
-- `--check` — validate tokens without writing files (useful for pre-commit checks)
+- `--org <slug>` - target organization (overrides auto-resolution)
+- `--all-orgs` - render for every org in `shared/config/orgs/`
+- `--out /path` - custom output directory (default: `dist/<slug>/`)
+- `--check` - validate tokens without writing files (useful for pre-commit checks)
 
 ## What gets rendered
 
@@ -55,7 +55,7 @@ All `shared/*.md` files except:
 
 - Rendered files appear in `dist/<slug>/` with `{{TOKEN}}` replaced by real values
 - Unresolved tokens are reported to stderr
-- The `dist/<slug>/` directory is gitignored — never commit rendered files with real PII
+- The `dist/<slug>/` directory is gitignored - never commit rendered files with real PII
 
 ## Dependencies
 
