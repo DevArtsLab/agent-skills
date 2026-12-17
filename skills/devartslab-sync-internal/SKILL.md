@@ -5,7 +5,8 @@ description: Internal sync - update repo documentation without external pushes
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-20 | last_updated: 2026-07-20 -->
 
-Run this to execute internal documentation synchronization workflows. This updates all markdown files, validates references, and regenerates indexes without pushing to external systems (Figma, etc.).
+- Run this to execute internal documentation synchronization workflows.
+- This updates all markdown files, validates references, and regenerates indexes without pushing to external systems (Figma, etc.).
 
 **Org context:** All sub-workflows operate on the active org. Set `ORG_CONTEXT=<slug>` or pass `--org <slug>` to the underlying render/build commands. Template rendering outputs to `dist/<slug>/`.
 
@@ -89,7 +90,7 @@ Final summary:
 - Index generation: ~15 seconds
 - Demo guide update: ~30 seconds
 
-Total: ~60 seconds for full internal sync
+- Total: ~60 seconds for full internal sync
 
 ## Best Practices
 

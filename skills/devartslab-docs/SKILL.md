@@ -7,14 +7,16 @@ description: Authoring standard for repository documentation (README, AGENTS.md,
 
 # Repository documentation standard
 
-Applies to every durable written surface: tracked markdown a repo ships (README, AGENTS.md, docs/, CHANGELOG.md) and Linear content (issue descriptions, comments, documents). Lab-wide operating rules live in the workspace AGENTS.md; this skill is the authoring contract.
+- Applies to every durable written surface: tracked markdown a repo ships (README, AGENTS.md, docs/, CHANGELOG.md) and Linear content (issue descriptions, comments, documents).
+- Lab-wide operating rules live in the workspace AGENTS.md; this skill is the authoring contract.
 
 ## Structure
 
 - One sentence per line in prose.
 - Multi-fact statements become unordered lists; sub-bullets for items that enumerate parts of a parent (station lists, flag sets).
 - Command blocks carry no `#` comments; explanation goes in prose around the block.
-- Documents state current truth only. Removed or replaced behavior is omitted unless needed for migration, incident analysis, or audit.
+- Documents state current truth only.
+  - Removed or replaced behavior is omitted unless needed for migration, incident analysis, or audit.
 
 ## Scope
 
@@ -25,7 +27,8 @@ Applies to every durable written surface: tracked markdown a repo ships (README,
 ## Single source
 
 - Each fact lives in exactly one file; other files reference it by path.
-- Version numbers, pins, and requirements are never restated in docs when a manifest already declares them (package.json `engines`, lockfiles, config). Docs explain why a requirement exists and point at the declaration.
+- Version numbers, pins, and requirements are never restated in docs when a manifest already declares them (package.json `engines`, lockfiles, config).
+  - Docs explain why a requirement exists and point at the declaration.
 - Internal tool files (CLAUDE.md etc.) are pointers (`@AGENTS.md`), not copies.
 
 ## Staleness budget
@@ -43,14 +46,18 @@ Applies to every durable written surface: tracked markdown a repo ships (README,
 ## Public-repo safety
 
 - Write every doc as if the remote is public, even on private repos.
-- Never name private repo paths, absolute local paths, internal hostnames, webhook IDs, vault paths, or PII-adjacent locations. Cite private material by description ("private lab records", "the org baseline").
-- Substitute generic placeholders for identifying names: orgs, labs, companies, partners, entities, people. Public docs say "the lab", "a partner org", "`<org>`"; real names live in private config only.
-- Security analyses, threat models, and endpoint inventories live in the research/ vault or a private repo, not in the public project. A public repo carries at most a controls summary with no live addresses.
+- Never name private repo paths, absolute local paths, internal hostnames, webhook IDs, vault paths, or PII-adjacent locations.
+  - Cite private material by description ("private lab records", "the org baseline").
+- Substitute generic placeholders for identifying names: orgs, labs, companies, partners, entities, people.
+  - Public docs say "the lab", "a partner org", "`<org>`"; real names live in private config only.
+- Security analyses, threat models, and endpoint inventories live in the research/ vault or a private repo, not in the public project.
+  - A public repo carries at most a controls summary with no live addresses.
 
 ## References
 
 - Reference by repository-relative path or upstream URL; never absolute filesystem paths.
-- Prefer stable identifiers: branch names, file paths, published URLs. Avoid links and paths that change on renames, rehosts, or per-client installs; where one is unavoidable, it goes in config, not prose.
+- Prefer stable identifiers: branch names, file paths, published URLs.
+  - Avoid links and paths that change on renames, rehosts, or per-client installs; where one is unavoidable, it goes in config, not prose.
 
 ## Review checklist
 

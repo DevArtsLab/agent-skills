@@ -7,8 +7,9 @@ description: Enforce DevArts Lab pnpm fleet policy across repos via tool-pnpm-fl
 
 # pnpm fleet policy
 
-Tool: `~/projects/devartslab/tool-pnpm-fleet` (repo: DevArtsLab/tool-pnpm-fleet).
-CLI: `bin/pnpm-fleet`. Config: `fleet.conf` (pinned version), `exceptions.list`, `policy/npmrc`.
+- Tool: `~/projects/devartslab/tool-pnpm-fleet` (repo: DevArtsLab/tool-pnpm-fleet).
+- CLI: `bin/pnpm-fleet`.
+- Config: `fleet.conf` (pinned version), `exceptions.list`, `policy/npmrc`.
 
 ## Enforced
 
@@ -37,9 +38,9 @@ cd <repo> && pnpm import && rm package-lock.json && rm -rf node_modules && pnpm 
 
 ## Rules
 
-- Cross-repo version uniformity is a drift report, not enforcement; never
-  force-bump a deployed repo because another repo upgraded.
+- Cross-repo version uniformity is a drift report, not enforcement; never force-bump a deployed repo because another repo upgraded.
 - Majors merge only after green build; no blind automerge.
-- Edge cases go in `exceptions.list` (dir name or relative path + reason),
-  never ad-hoc. Re-review quarterly.
-- Security releases: `pin` immediately. Routine pnpm bumps: on minor releases.
+- Edge cases go in `exceptions.list` (dir name or relative path + reason), never ad-hoc.
+  - Re-review quarterly.
+- Security releases: `pin` immediately.
+  - Routine pnpm bumps: on minor releases.

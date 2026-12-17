@@ -7,7 +7,9 @@ description: "Generate self-contained HTML pages from any project's README: a on
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-11 | last_updated: 2026-12-14 -->
 
-Deterministic build, zero hand-edited HTML. `scripts/build_showcase.py` parses a README and emits one self-contained HTML file; local raster images inline as base64, SVGs inline live (SMIL animations + `prefers-color-scheme` theming preserved, unsafe elements stripped). No JS deps; remote `http(s)` image URLs pass through as references.
+- Deterministic build, zero hand-edited HTML.
+- `scripts/build_showcase.py` parses a README and emits one self-contained HTML file; local raster images inline as base64, SVGs inline live (SMIL animations + `prefers-color-scheme` theming preserved, unsafe elements stripped).
+- No JS deps; remote `http(s)` image URLs pass through as references.
 
 ## Run
 
@@ -25,7 +27,9 @@ python3 <skill>/scripts/build_showcase.py <repo_root> [flags]
 ## Modes
 
 - `showcase` (default): the visual one-pager described below.
-- `doc`: the whole README as a reading page - slim header (eyebrow/title/sub/chips), sticky h2/h3 sidebar TOC, hover anchor links, `**Caption**` blocks become `<figure>` elements, same asset inlining. Requires `pandoc` on PATH; exits with an install hint when absent. Default `--out` becomes `docs/readme.html`.
+- `doc`: the whole README as a reading page - slim header (eyebrow/title/sub/chips), sticky h2/h3 sidebar TOC, hover anchor links, `**Caption**` blocks become `<figure>` elements, same asset inlining.
+  - Requires `pandoc` on PATH; exits with an install hint when absent.
+  - Default `--out` becomes `docs/readme.html`.
 - Doc mode ignores feature/shot/diagram flags (that content is already in the body); it still uses `--eyebrow`, `--sub`, `--chips`, `--footer`, `--headline` for the header and `<title>`.
 
 ## Flags
@@ -48,7 +52,9 @@ python3 <skill>/scripts/build_showcase.py <repo_root> [flags]
 
 ## Wire into a project
 
-Thin wrapper at `scripts/build_showcase.py` resolves the skill script and passes project flags plus any extra CLI args (`sys.argv[1:]`), so `make doc-page` can be `wrapper --mode doc --out <path>`; expose `make showcase`. Resolution order: `$SHOWCASE_SKILL` env (direct path to the skill dir), `$AGENT_CONFIG_HOME/skills`, each ancestor dir's `.agents/skills`, `~/.agents/skills`. The project repo owns all project-specific values (eyebrow, chips, footer, titles); the skill script owns none.
+- Thin wrapper at `scripts/build_showcase.py` resolves the skill script and passes project flags plus any extra CLI args (`sys.argv[1:]`), so `make doc-page` can be `wrapper --mode doc --out <path>`; expose `make showcase`.
+- Resolution order: `$SHOWCASE_SKILL` env (direct path to the skill dir), `$AGENT_CONFIG_HOME/skills`, each ancestor dir's `.agents/skills`, `~/.agents/skills`.
+- The project repo owns all project-specific values (eyebrow, chips, footer, titles); the skill script owns none.
 
 ## Visual rules carried (do not regress)
 

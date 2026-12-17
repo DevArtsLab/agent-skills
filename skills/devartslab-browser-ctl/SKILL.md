@@ -7,7 +7,8 @@ description: "Drive a locally running Chrome over the DevTools protocol for brow
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-12 | last_updated: 2026-12-12 -->
 
-The tool lives in the `tool-browser-ctl` repository. Never reimplement browser-control scripts; use or extend that repo.
+- The tool lives in the `tool-browser-ctl` repository.
+- Never reimplement browser-control scripts; use or extend that repo.
 
 ## Install
 
@@ -22,6 +23,9 @@ cd tool-browser-ctl && pnpm install && pnpm link --global
 browser-ctl <command> [args]
 ```
 
-Commands: `tabs focus nav url title text eval click fill shot`. Chrome must run with `--remote-debugging-port=9222`. Flags: `--cdp <url>` overrides the endpoint, `--json` prints raw output. Without the global link, run `node <repo>/bin/browser-ctl.js` instead.
+- Commands: `tabs focus nav url title text eval click fill shot`.
+- Chrome must run with `--remote-debugging-port=9222`.
+- Flags: `--cdp <url>` overrides the endpoint, `--json` prints raw output.
+- Without the global link, run `node <repo>/bin/browser-ctl.js` instead.
 
-The repo also ships an importable Node API (`src/index.js`, `BrowserCtl`) and a dependency-free Python client (`py/browser_ctl.py`) for embedding in tools.
+- The repo also ships an importable Node API (`src/index.js`, `BrowserCtl`) and a dependency-free Python client (`py/browser_ctl.py`) for embedding in tools.

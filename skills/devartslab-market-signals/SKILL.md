@@ -7,9 +7,9 @@ description: Align DevArts Lab positioning, roadmaps, resumes, pitches, and issu
 
 # Market Signals
 
-Source of truth: `foundation/reference/market-signals.md` (contract,
-dated pointers) + `research/foundation/market-signals.md` (verified corpus). Living driver: Linear **DEV-125**. Mirror: Linear doc
-"Contribution Ledger: Conventions + Stats" -> Market signal lens section.
+- Source of truth: `foundation/reference/market-signals.md` (contract, dated pointers) + `research/foundation/market-signals.md` (verified corpus).
+- Living driver: Linear **DEV-125**.
+- Mirror: Linear doc "Contribution Ledger: Conventions + Stats" -> Market signal lens section.
 
 ## Use this when
 
@@ -20,18 +20,13 @@ dated pointers) + `research/foundation/market-signals.md` (verified corpus). Liv
 
 ## Core rules
 
-1. Read `foundation/reference/market-signals.md` (contract) and
-   `research/foundation/market-signals.md` (corpus) first; treat facts older than 2
-   quarters as stale and flag for a DEV-125 rescan rather than quoting them.
-2. Frame numbers in DORA/SPACE/Core 4 vocabulary first (deploy frequency,
-   lead time, CFR, MTTR, time saved, cost basis), proprietary terms second.
+1. Read `foundation/reference/market-signals.md` (contract) and `research/foundation/market-signals.md` (corpus) first; treat facts older than 2 quarters as stale and flag for a DEV-125 rescan rather than quoting them.
+2. Frame numbers in DORA/SPACE/Core 4 vocabulary first (deploy frequency, lead time, CFR, MTTR, time saved, cost basis), proprietary terms second.
 3. Position the platform as SDLC-wide orchestration, never codegen-only.
-4. Tag work with watchlist vocabulary on the way in (agentic AI, MCP, RAG,
-   evals, guardrails, platform engineering, edge/serverless, FinOps).
+4. Tag work with watchlist vocabulary on the way in (agentic AI, MCP, RAG, evals, guardrails, platform engineering, edge/serverless, FinOps).
 5. Every impact claim needs a click-verifiable evidence link.
 
 ## Refresh
 
-To run a scan pass: open DEV-125, follow its refinement protocol (3-6 web
-queries -> update findings in place -> mark decayed claims -> log decision
+- To run a scan pass: open DEV-125, follow its refinement protocol (3-6 web queries -> update findings in place -> mark decayed claims -> log decision
 -> sync deltas to the corpus file and the Linear doc section).

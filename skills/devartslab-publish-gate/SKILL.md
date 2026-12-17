@@ -19,16 +19,13 @@ allowed-tools:
 ## Policy
 
 1. git-crypt paths contain only ciphertext blobs.
-2. Files named `*.private.*` are tracked-but-encrypted: committing one
-   without a matching `.gitattributes` git-crypt filter is a violation.
-   (`*.local.*` stays the untracked, gitignored suffix.)
-3. Third-party content enters the repo only under a license or permission
-   covering redistribution. Compliant forms: link to the source, original
-   summary in our own words, brief attributed quotes. Format conversion
-   (pdf -> md) and git-crypt encryption do not create permission.
+2. Files named `*.private.*` are tracked-but-encrypted: committing one without a matching `.gitattributes` git-crypt filter is a violation.
+  - (`*.local.*` stays the untracked, gitignored suffix.)
+3. Third-party content enters the repo only under a license or permission covering redistribution.
+  - Format conversion (pdf -> md) and git-crypt encryption do not create permission.
+  - Compliant forms: link to the source, original summary in our own words, brief attributed quotes.
 4. No secrets, lab identifiers, or PII per `devartslab-review` rules.
-5. Licensed material keeps its terms: attribution, notices, share-alike
-   where required.
+5. Licensed material keeps its terms: attribution, notices, share-alike where required.
 
 ## Routing
 
@@ -44,9 +41,7 @@ allowed-tools:
 
 ## Verdict
 
-- Block the commit on any policy violation. For already-committed
-  content, removal or remediation is the fix; a later commit does not
-  excuse a blocker.
+- Block the commit on any policy violation.
+  - For already-committed content, removal or remediation is the fix; a later commit does not excuse a blocker.
 - Report table: file | violated policy | tool that caught it | fix.
-- History/tag/branch exposure outlives a new commit; a history scrub or
-  ref deletion requires explicit user approval.
+- History/tag/branch exposure outlives a new commit; a history scrub or ref deletion requires explicit user approval.

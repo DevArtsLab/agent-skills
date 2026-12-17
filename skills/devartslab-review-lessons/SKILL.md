@@ -7,7 +7,8 @@ description: Lab-wide lessons harvested from PR reviews (Devin, SonarCloud, huma
 
 # Review Lessons
 
-Review findings become lab rules here, not in AGENTS.md. One file per domain; one rule per line; every rule cites its source PR.
+- Review findings become lab rules here, not in AGENTS.md.
+- One file per domain; one rule per line; every rule cites its source PR.
 
 ## Domain files
 

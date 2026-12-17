@@ -9,7 +9,8 @@ license: MIT
 
 # Devin Cloud to Local Handoff
 
-Recover cloud context deterministically. Continue locally from verified machine state, not transcript claims.
+- Recover cloud context deterministically.
+- Continue locally from verified machine state, not transcript claims.
 
 ## Decision
 
@@ -36,7 +37,8 @@ Then inside the resumed cloud session:
 - `/handoff` performs the same cloud-to-local action inside a cloud session, including before a pull request exists.
 - With a pull request, Devin fetches and checks out its branch before starting the local session.
 - For repository work, run the resume command from the intended local checkout or parent workspace before `/pickup`.
-- After pickup the work runs as a local agent session. `devin desktop` opens Devin Desktop from a terminal to view it.
+- After pickup the work runs as a local agent session.
+  - `devin desktop` opens Devin Desktop from a terminal to view it.
 
 ### B. Export and recover
 
@@ -47,7 +49,7 @@ Use the deterministic export path when any apply:
 - User asks for a transcript or context export.
 - Important state lives outside a repository or pull request, such as machine configuration; `/pickup` does not reconstruct it.
 
-Recovery stays read-only: send no messages to the cloud session unless the user explicitly asks.
+- Recovery stays read-only: send no messages to the cloud session unless the user explicitly asks.
 
 Upstream references:
 
@@ -78,13 +80,16 @@ Behavior:
 - Fetches every message through cursor pagination from `GET .../messages?first=200`.
 - Writes JSON and Markdown exports under `~/.local/share/devin/cloud-session-exports/` (`DEVIN_CLOUD_EXPORT_DIR` or `--out-dir` overrides).
 - `--print-json` also writes the JSON export to stdout.
-- Export files use mode `0600`; they can contain sensitive user content. Keep them out of version control.
+- Export files use mode `0600`; they can contain sensitive user content.
+  - Keep them out of version control.
 
-Also requires `curl` and network access to `api.devin.ai`. Python version and dependencies are declared in the script's PEP 723 header.
+- Also requires `curl` and network access to `api.devin.ai`.
+- Python version and dependencies are declared in the script's PEP 723 header.
 
 ## Export continuation protocol
 
-Use this protocol only for path B, or when the user explicitly asks for an export or audit trail. For path A, `/pickup` is the mechanism.
+- Use this protocol only for path B, or when the user explicitly asks for an export or audit trail.
+- For path A, `/pickup` is the mechanism.
 
 1. Export session context.
 2. Read JSON first for exact structured state; use Markdown for fast human scanning.
@@ -112,7 +117,8 @@ Use this protocol only for path B, or when the user explicitly asks for an expor
 - `403`: token cannot view the session; ask the user for an org-scoped token or session access.
 - `404`: wrong org, malformed ID, or deleted session; try the exact URL and confirm org context.
 - Empty transcript: report empty; do not invent missing context.
-- Missing attachments and tool internals: state the limitation. The v3 messages API does not expose full tool-call history or local file diffs.
+- Missing attachments and tool internals: state the limitation.
+  - The v3 messages API does not expose full tool-call history or local file diffs.
 
 ## Evidence line
 

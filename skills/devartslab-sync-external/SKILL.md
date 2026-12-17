@@ -5,7 +5,8 @@ description: External sync - push validated docs to external systems (Figma, etc
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-20 | last_updated: 2026-07-20 -->
 
-Run this to push validated documentation to external systems. This workflow should only be run after `/sync-internal` has completed successfully to ensure all markdown files are consistent and up-to-date before pushing to external systems.
+- Run this to push validated documentation to external systems.
+- This workflow should only be run after `/sync-internal` has completed successfully to ensure all markdown files are consistent and up-to-date before pushing to external systems.
 
 **Org context:** FigJam sync uses the active org's rendered `dist/<slug>/` output. Set `ORG_CONTEXT=<slug>` or pass `--org <slug>` to the render step.
 
@@ -93,7 +94,7 @@ Final summary:
 
 - FigJam sync: ~30 seconds per diagram (if updates needed)
 
-Total: ~1 minute for 2 diagrams
+- Total: ~1 minute for 2 diagrams
 
 ## Best Practices
 

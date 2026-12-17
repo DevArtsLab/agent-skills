@@ -5,7 +5,8 @@ description: Sync template rendering - render org-specific docs from templates
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-07-19 | last_updated: 2026-07-19 -->
 
-Run this whenever an org's `org-profile.json` changes or when template files in `shared/*.md` are updated. This workflow renders the templated markdown files into org-specific documents in `dist/<slug>/`.
+- Run this whenever an org's `org-profile.json` changes or when template files in `shared/*.md` are updated.
+- This workflow renders the templated markdown files into org-specific documents in `dist/<slug>/`.
 
 ## What this does
 
@@ -30,7 +31,9 @@ cd "$(git rev-parse --show-toplevel)"
 python3 scripts/render_templates.py --org iaboston
 ```
 
-Replace `iaboston` with the target org slug. If `--org` is omitted, the resolver tries `ORG_CONTEXT` env, then `active-org.json`, then auto-selects if only one org exists. The active consultant's profile merges automatically into the org profile during rendering.
+- Replace `iaboston` with the target org slug.
+- If `--org` is omitted, the resolver tries `ORG_CONTEXT` env, then `active-org.json`, then auto-selects if only one org exists.
+- The active consultant's profile merges automatically into the org profile during rendering.
 
 To render for all orgs:
 

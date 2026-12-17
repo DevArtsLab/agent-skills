@@ -8,7 +8,9 @@ license: MIT
 
 # Forensic Report
 
-Verify claims against primary sources. Emit telegraphic verdict with evidence refs. Chat assertions, session memory, and prior docs are leads, not proof.
+- Verify claims against primary sources.
+- Emit telegraphic verdict with evidence refs.
+- Chat assertions, session memory, and prior docs are leads, not proof.
 
 ## Protocol
 
@@ -48,16 +50,21 @@ VERDICT: <pass | partial | fail> | <n>/<m> claims verified
 <only if user asked for remediation: minimal fixes, each tied to a failed claim>
 ```
 
-Compress claims to the shortest form that keeps the assertion testable. Skip table rows that carry no information (e.g. restating the claim in the evidence column).
+- Compress claims to the shortest form that keeps the assertion testable.
+- Skip table rows that carry no information (e.g. restating the claim in the evidence column).
 
 ## Rules
 
-- Verify before writing. Never mark Linear done, post completion comments, or record facts in persistent docs from session work alone; a local commit counts, staged-only does not.
+- Verify before writing.
+  - Never mark Linear done, post completion comments, or record facts in persistent docs from session work alone; a local commit counts, staged-only does not.
 - Contradicted beats unverifiable: if the check fails, report the real state found, not just "could not confirm".
-- Numbers only in Impact-style lines: counts, SHAs, URLs. No adjectives.
+- Numbers only in Impact-style lines: counts, SHAs, URLs.
+  - No adjectives.
 - Scope reads, no writes: this skill produces a report; it does not fix findings unless the user asked.
-- Distinguish verified state from decisions and plans. Label anything not applied: `planned`, `proposed`.
-- ASCII punctuation only. No em dashes.
+- Distinguish verified state from decisions and plans.
+  - Label anything not applied: `planned`, `proposed`.
+- ASCII punctuation only.
+  - No em dashes.
 
 ## Triggers
 
