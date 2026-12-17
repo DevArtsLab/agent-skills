@@ -28,5 +28,7 @@ description: Align DevArts Lab positioning, roadmaps, resumes, pitches, and issu
 
 ## Refresh
 
+- Cadence: monthly while applications or partnerships are active, quarterly otherwise; DEV-125 drives each refresh.
+- Scheduled monthly via Devin Cloud automation "Market signal scan (DEV-125)"; local launchd `com.devartslab.market-scan` is the fallback (devin CLI lacks entitlement).
 - To run a scan pass: open DEV-125, follow its refinement protocol (3-6 web queries -> update findings in place -> mark decayed claims -> log decision
 -> sync deltas to the corpus file and the Linear doc section).
