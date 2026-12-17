@@ -1,25 +1,25 @@
 ---
 name: devartslab-pr-automation
-description: DevArts Lab PR automation chain - push opens a PR via the lab GitHub App, CI runs, a trusted approval auto-merges. Use when wiring PR automation into a repo, rolling the pattern to new repos, debugging merge/approval gates, or questions about the automation app, trusted approvers, ruleset bypass actors, or git-sync/git-sweep.
+description: Lab PR automation chain - push opens a PR via the lab GitHub App, CI runs, a trusted approval auto-merges. Use when wiring PR automation into a repo, rolling the pattern to new repos, debugging merge/approval gates, or questions about the automation app, trusted approvers, ruleset bypass actors, or git-sync/git-sweep.
 ---
 
 <!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-13 | last_updated: 2026-12-14 -->
 
-# DevArts Lab PR Automation
+# Lab PR Automation
 
-- Org policy: `GITHUB_TOKEN` cannot create or approve PRs in any DevArtsLab repo.
-- All automation uses the `devartslab-pr-automation` GitHub App.
-- Reference implementation: `DevArtsLab/tool-github-export`.
+- Org policy: `GITHUB_TOKEN` cannot create or approve PRs in any lab org repo.
+- All automation uses the lab's PR-automation GitHub App (named `<brand.slug>-pr-automation`).
+- Reference implementation: `tool-github-export` in the lab's GitHub org.
 
 ## The app
 
-- `devartslab-pr-automation` (id 6206930): org-owned, installed on all repos.
+- `<brand.slug>-pr-automation` (app id in `refs.pr_automation_app_actor_id` of the identity manifest): org-owned, installed on all repos.
 - Permissions: contents write, pull_requests write.
 - Workflows mint a per-run token via `actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349` (v2) with `app-id` + `private-key`; never use `github.token` for `gh pr` calls.
 
 ## Secrets and variables
 
-- Org-level, all-repo visibility: secret `LAB_AUTOMATION_PRIVATE_KEY` (app private key), variables `LAB_AUTOMATION_APP_ID` (`6206930`) and `TRUSTED_APPROVERS` (JSON array of logins allowed to trigger auto-merge).
+- Org-level, all-repo visibility: secret `LAB_AUTOMATION_PRIVATE_KEY` (app private key), variables `LAB_AUTOMATION_APP_ID` (the app id from `refs.pr_automation_app_actor_id`) and `TRUSTED_APPROVERS` (JSON array of logins allowed to trigger auto-merge).
 - GitHub Free does not expose org secrets/variables to private repos; private repos need repo-level copies until they go public.
 
 ## The chain (in order)
@@ -34,22 +34,22 @@ description: DevArts Lab PR automation chain - push opens a PR via the lab GitHu
 
 - `default-branch-protection` per repo (fleet skill owns it): `pull_request` with `required_approving_review_count: 1` + required status check.
 - Bypass actors use `bypass_mode: pull_request` only.
-- Integration 6206930 (the app): lets data PRs merge without approval, still respects status checks.
-- User 20806019 (owner): keeps self-authored PRs mergeable (GitHub ignores self-approvals).
+- Integration = the app actor id (`refs.pr_automation_app_actor_id`): lets data PRs merge without approval, still respects status checks.
+- User = the owner actor id (`refs.pr_automation_owner_actor_id`): keeps self-authored PRs mergeable (GitHub ignores self-approvals).
 
 ## Local cleanup
 
 - `git sync`: checkout default branch, pull `--ff-only`, list open PRs with mergeable state (flags CONFLICTING), then sweep.
   - Refuses on dirty tree.
 - `git sweep`: lists stale branches (remote gone or merged), y/N confirm per branch.
-- Source of truth: `devartslab/scripts/git-sync/`, `devartslab/scripts/git-sweep/`; installed copies in `~/.local/bin/`.
+- Source of truth: the workspace `scripts/git-sync/` and `scripts/git-sweep/` dirs; installed copies in `~/.local/bin/`.
 
 ## Rollout to a new repo (in order)
 
 - Copy `.github/workflows/auto-pr.yml` + `auto-merge-on-approve.yml` from tool-github-export, then replace every `actions/create-github-app-token@v2` with the pinned SHA above.
 - Add a repo-appropriate `.github/workflows/ci.yml` that emits the ruleset's required `test` check; do not copy Python `uv sync` CI into repos without `pyproject.toml`.
 - Secrets/variables come from the org level; repo-level copies only while the repo is private.
-- From the installed `devartslab-github-fleet` skill directory, run `ORG=<github_org> APP_ACTOR_ID=6206930 OWNER_ACTOR_ID=20806019 ./github-fleet.sh apply <repo>`; the repo argument scopes reconciliation and the env vars install the app + owner bypass actors.
+- From the installed github-fleet skill directory, run `ORG=<github_org> APP_ACTOR_ID=<app actor id> OWNER_ACTOR_ID=<owner actor id> ./github-fleet.sh apply <repo>` with both actor ids resolved from the identity manifest `refs`; the repo argument scopes reconciliation and the env vars install the app + owner bypass actors.
   - Verify the ruleset after apply.
 - Skip the approval rule only for repos that must stay fully automatic.
 

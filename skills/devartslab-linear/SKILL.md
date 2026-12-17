@@ -1,6 +1,6 @@
 ---
 name: devartslab-linear
-description: "Work with Linear via the linear-mcp-server MCP tools. Use when the user wants to view, create, update, triage, comment on, or organize Linear issues, projects, cycles, documents, releases, milestones, or pull-request diffs, or mentions Linear tickets, teams, or the DevArts Lab workspace."
+description: "Work with Linear via the linear-mcp-server MCP tools. Use when the user wants to view, create, update, triage, comment on, or organize Linear issues, projects, cycles, documents, releases, milestones, or pull-request diffs, or mentions Linear tickets, teams, or the lab workspace."
 compatibility: "Requires the linear-mcp-server MCP server (https://mcp.linear.app/mcp) configured and OAuth-authenticated. Verify with get_workspace."
 license: MIT
 ---
@@ -42,7 +42,7 @@ license: MIT
 
 ## Workspace Defaults
 
-- Workspace: DevArts Lab (https://linear.app/devartslab), one team: "DevArts Lab".
+- Workspace and team come from the lab identity manifest: `linear.workspace_slug` gives the URL slug (`linear.app/<workspace_slug>`) and `linear.team` the team name; resolve with `python3 scripts/identity/resolve.py value <key> --workspace <ws> --lab-name <slug>`.
 - Resolve team/user/label/status names to IDs with `list_teams`, `list_users`, `list_issue_labels`, `list_issue_statuses` before mutating; pass IDs, not names, to save tools.
 
 ## Core Patterns

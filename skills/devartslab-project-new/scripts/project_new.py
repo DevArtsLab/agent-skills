@@ -30,7 +30,12 @@ def die(msg):
 
 
 def resolve_root(start):
-    for var in ("WORKSPACE_HOME", "DEVARTSLAB_HOME"):
+    candidates = ["WORKSPACE_HOME"]
+    lab_name = os.environ.get("LAB_NAME")
+    if lab_name:
+        candidates.append(f"{lab_name.upper()}_HOME")
+    candidates += sorted(k for k in os.environ if k.endswith("_HOME") and k not in candidates)
+    for var in candidates:
         env = os.environ.get(var)
         if env:
             p = Path(env).expanduser()
@@ -101,8 +106,7 @@ def blueprint_source(arg, manifest):
     die("no --blueprint, no github_org in manifest, no sibling blueprint dir")
 
 
-def render_env_local(example_path, out_path, slug):
-    org = os.environ.get("VAULT_ORG", "devartslab")
+def render_env_local(example_path, out_path, slug, org):
     lines = ["# Rendered by project-new scaffold. Gitignored; regenerate on demand.\n",
              "# Refs only: envrun resolves keychain:// against macOS Keychain.\n"]
     if example_path.is_file():
@@ -193,6 +197,7 @@ def plan_and_apply(args):
     org = manifest.get("github_org")
     if args.remote and not org:
         die("--remote needs github_org in the identity manifest")
+    vault_org = os.environ.get("VAULT_ORG") or manifest.get("org_slug") or die("no org_slug in the identity manifest")
     src = blueprint_source(args.blueprint, manifest)
 
     store = store_root / "projects" / slug
@@ -238,7 +243,7 @@ def plan_and_apply(args):
     for d in ("secrets", "config", "data"):
         (store / d).mkdir(parents=True, exist_ok=True)
     env_dir.mkdir(parents=True, exist_ok=True)
-    render_env_local(dest / ".dev.vars.example", env_dir / ".env.local", slug)
+    render_env_local(dest / ".dev.vars.example", env_dir / ".env.local", slug, vault_org)
 
     reg = json.loads(registry.read_text()) if registry.is_file() else {"schema": 1, "secrets": {}}
     for s in secrets:
@@ -259,9 +264,9 @@ def plan_and_apply(args):
             ["gh", "repo", "create", f"{org}/{slug}", visibility_flag,
              "--source", str(dest)],
             check=True)
+        fleet_dir = next(iter(sorted(Path(__file__).resolve().parents[2].glob("*-github-fleet"))), None)
         fleet = Path(os.environ.get("GITHUB_FLEET",
-                   Path(__file__).resolve().parents[2]
-                   / "devartslab-github-fleet" / "github-fleet.sh"))
+                   fleet_dir / "github-fleet.sh" if fleet_dir else ""))
         if fleet.is_file():
             subprocess.run(
                 ["bash", str(fleet), "apply", slug],  # NOSONAR: slug validated by SLUG_RE at entry
@@ -280,7 +285,7 @@ def plan_and_apply(args):
 
     print(f"\ndone: {dest}")
     print("next:")
-    print(f"  1. store secret values in Keychain under {os.environ.get('VAULT_ORG', 'devartslab')}-{slug} ({env_dir}/.env.local holds refs only)")
+    print(f"  1. store secret values in Keychain under {vault_org}-{slug} ({env_dir}/.env.local holds refs only)")
     print("  2. blueprint evolves -> rerun: copier update <dest>")
     print("  3. regenerate indexes: run the update-index skill, then the lab index")
     print("  4. create a tracking issue for the project; commit yourself (agents do not commit)")

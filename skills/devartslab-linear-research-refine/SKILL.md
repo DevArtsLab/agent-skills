@@ -1,6 +1,6 @@
 ---
 name: devartslab-linear-research-refine
-description: "Run one bounded refinement pass on a living Linear research ticket. Use for tickets structured with findings, open questions, a decision log, and a refinement protocol (e.g., DEV-47). Verify decaying claims against current sources, update findings in place, and log resolved decisions with evidence."
+description: "Run one bounded refinement pass on a living Linear research ticket. Use for tickets structured with findings, open questions, a decision log, and a refinement protocol. Verify decaying claims against current sources, update findings in place, and log resolved decisions with evidence."
 compatibility: "Requires linear-mcp-server (get_issue, save_issue, save_comment) plus web_search and webfetch for source verification."
 license: MIT
 ---
@@ -10,7 +10,7 @@ license: MIT
 # Linear Research Refinement
 
 - Runs a single daily-quality research pass against a living Linear research ticket.
-- Default target: **DEV-47** (productize job tracker as multi-tenant SaaS on Cloudflare, DevArts Lab workspace).
+- Default target: the living research ticket named in the lab identity manifest (`refs.research_refine_driver`); resolve with `python3 scripts/identity/resolve.py value refs.research_refine_driver --workspace <ws> --lab-name <slug>`.
 - Pass a different issue identifier to reuse for another ticket.
 
 ## Pass protocol
@@ -44,5 +44,5 @@ license: MIT
 
 ## Scheduling
 
-- Scheduled copies are generated per-project by the agent-research-kit (`~/projects/devartslab/agent-research-kit/install.sh`), which renders `templates/prompt.md.tmpl` with each project's issue ID.
+- Scheduled copies are generated per-project by the agent-research-kit (`<workspace>/agent-research-kit/install.sh`), which renders `templates/prompt.md.tmpl` with each project's issue ID.
 - This file is the interactive reference; the kit's prompt template is the scheduled master.
