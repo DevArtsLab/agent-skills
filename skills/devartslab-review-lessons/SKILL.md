@@ -3,7 +3,7 @@ name: devartslab-review-lessons
 description: Lab-wide lessons harvested from PR reviews (Devin, SonarCloud, humans). Load the matching domain file before writing shell, git, or workflow code; append new lessons after any review that reveals a repeatable bug class.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-14 | last_updated: 2026-12-14 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-14 | last_updated: 2026-12-17 -->
 
 # Review Lessons
 
@@ -11,12 +11,15 @@ Review findings become lab rules here, not in AGENTS.md. One file per domain; on
 
 ## Domain files
 
-| File | Load before |
-| --- | --- |
-| `lessons/shell-git.md` | writing or editing shell scripts and git tooling |
-| `lessons/github-actions.md` | writing or editing any `.github/workflows/` file |
-| `lessons/agent-context.md` | writing hooks, prompts, or anything feeding agent context |
-| `lessons/code-patterns.md` | writing data pipelines, dedupe logic, or API/GraphQL consumers |
+| File                        | Load before                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| `lessons/shell-git.md`      | writing or editing shell scripts and git tooling                                            |
+| `lessons/github-actions.md` | writing or editing any `.github/workflows/` file                                            |
+| `lessons/agent-context.md`  | writing hooks, prompts, or anything feeding agent context                                   |
+| `lessons/code-patterns.md`  | writing data pipelines, dedupe logic, or API/GraphQL consumers                              |
+| `lessons/security.md`       | writing local servers, workspace file tools, secret storage, or auth boundaries             |
+| `lessons/configuration.md`  | writing environment templates, launcher configuration, path resolution, or service defaults |
+| `lessons/frontend.md`       | writing frontend selection state, disclosures, or action controls                           |
 
 ## Harvest trigger
 
