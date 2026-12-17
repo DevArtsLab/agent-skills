@@ -254,8 +254,9 @@ def plan_and_apply(args):
 
     if args.remote:
         subprocess.run(["git", "branch", "-M", "main"], cwd=dest, check=True)
+        visibility_flag = "--private" if args.visibility == "private" else "--public"
         subprocess.run(
-            ["gh", "repo", "create", f"{org}/{slug}", f"--{args.visibility}",
+            ["gh", "repo", "create", f"{org}/{slug}", visibility_flag,
              "--source", str(dest)],
             check=True)
         fleet = Path(os.environ.get("GITHUB_FLEET",
