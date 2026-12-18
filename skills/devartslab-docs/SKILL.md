@@ -3,7 +3,7 @@ name: devartslab-docs
 description: Authoring standard for repository documentation (README, AGENTS.md, docs/, changelogs) across DevArts Lab repos. Use when writing, restructuring, or auditing project docs, adding a README, deciding what belongs in a tracked doc vs an ignored runtime dir, or preparing docs for a public remote.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-08 | last_updated: 2026-12-13 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-08 | last_updated: 2026-12-17 -->
 
 # Repository documentation standard
 
@@ -24,9 +24,17 @@ description: Authoring standard for repository documentation (README, AGENTS.md,
 - Session narrative, chat-derived context, and writing-process meta never enter durable docs.
 - Meta-material about the artifact itself (how to install or distribute the thing the doc describes) lives on the distribution surface (repo README, registry page), not inside the doc.
 
+## Verified state
+
+- Verify facts against the actual system (API, CLI, git state, config files) before writing them to any durable surface.
+- Distinguish verified state from decisions, plans, and recommendations; label unapplied or unverified items ("planned", "proposed").
+- A chat decision is not implemented reality; do not document it as current until applied and verified.
+- Descriptive surfaces edited by hand that do not ship with code (GitHub About, repo descriptions, bios, directory blurbs) get identity-level text only: what it is, where it lives; no architecture, sources, config, or counts.
+
 ## Single source
 
 - Each fact lives in exactly one file; other files reference it by path.
+- Never invent structure or phrasing; extend existing conventions instead of re-creating them.
 - Version numbers, pins, and requirements are never restated in docs when a manifest already declares them (package.json `engines`, lockfiles, config).
   - Docs explain why a requirement exists and point at the declaration.
 - Internal tool files (CLAUDE.md etc.) are pointers (`@AGENTS.md`), not copies.
@@ -52,6 +60,12 @@ description: Authoring standard for repository documentation (README, AGENTS.md,
   - Public docs say "the lab", "a partner org", "`<org>`"; real names live in private config only.
 - Security analyses, threat models, and endpoint inventories live in the research/ vault or a private repo, not in the public project.
   - A public repo carries at most a controls summary with no live addresses.
+
+## Agent files
+
+- Project root `AGENTS.md` files carry only project-specific maps, verification entrypoints, safety boundaries, and non-obvious commands.
+- Lab-wide operating rules are never copied into project agent files.
+- Skills resolve by name from `$AGENT_CONFIG_HOME/skills/`; vendored copies only where a project ADR opts in.
 
 ## References
 

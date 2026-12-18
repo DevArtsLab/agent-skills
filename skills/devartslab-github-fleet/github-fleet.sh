@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DevArts Lab GitHub fleet hygiene. Policy and mode details: SKILL.md (same dir).
+# GitHub fleet hygiene for the lab org. Policy and mode details: SKILL.md (same dir).
 #
 #   github-fleet.sh check [repo ...]          audit default-branch rulesets
 #   github-fleet.sh apply [--strict] [repo..] apply the standard ruleset
@@ -9,7 +9,11 @@
 #   github-fleet.sh protect <repo> <branch>   lock a branch vs deletion/force-push
 set -uo pipefail
 
-ORG="${ORG:-DevArtsLab}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WORKSPACE_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+if [[ -f "$WORKSPACE_DIR/scripts/lab.conf" ]]; then . "$WORKSPACE_DIR/scripts/lab.conf"; fi
+ORG="${ORG:-$([[ -n "${LAB_NAME:-}" ]] && python3 "$WORKSPACE_DIR/scripts/identity/resolve.py" value github.org --workspace "$WORKSPACE_DIR" --lab-name "$LAB_NAME" 2>/dev/null || true)}"
+[[ -n "$ORG" ]] || { echo "github-fleet: target org unresolved; set ORG or provide an identity manifest" >&2; exit 2; }
 RULESET_NAME="default-branch-protection"
 
 ruleset_json() {

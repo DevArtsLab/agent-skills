@@ -208,7 +208,8 @@ def main() -> int:
 
     exported_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     export = {
-        "schema": "devartslab.devin-cloud-session-export.v1",
+        "schema": "devin-cloud-session-export.v1",
+        "lab": os.environ.get("LAB_NAME") or None,
         "exported_at": exported_at,
         "source_input": args.session,
         "source_url": session.get("url") or f"https://app.devin.ai/sessions/{session_id}",

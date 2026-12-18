@@ -5,7 +5,7 @@ compatibility: "Path A requires the Devin CLI on PATH. Path B requires DEVIN_API
 license: MIT
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-02 | last_updated: 2026-12-13 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-02 | last_updated: 2026-12-17 -->
 
 # Devin Cloud to Local Handoff
 

@@ -1,11 +1,11 @@
 ---
 name: devartslab-linear
-description: "Work with Linear via the linear-mcp-server MCP tools. Use when the user wants to view, create, update, triage, comment on, or organize Linear issues, projects, cycles, documents, releases, milestones, or pull-request diffs, or mentions Linear tickets, teams, or the DevArts Lab workspace."
+description: "Work with Linear via the linear-mcp-server MCP tools. Use when the user wants to view, create, update, triage, comment on, or organize Linear issues, projects, cycles, documents, releases, milestones, or pull-request diffs, or mentions Linear tickets, teams, or the lab workspace."
 compatibility: "Requires the linear-mcp-server MCP server (https://mcp.linear.app/mcp) configured and OAuth-authenticated. Verify with get_workspace."
 license: MIT
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-15 | last_updated: 2026-11-19 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-15 | last_updated: 2026-12-17 -->
 
 # Linear MCP
 
@@ -23,9 +23,26 @@ license: MIT
 - Comments carry new lasting information, at most ~3 lines; prefer updating the description over stacking comments; delete superseded comments instead of appending corrections.
 - Record versions only as before/after evidence when they matter (e.g. security audits), not as routine logging.
 
+## Work Tracking Duty
+
+- Track all work in Linear: every repository (workspace, user-level, personal and org GitHub, local-only), remote platforms (Cloudflare, Vercel, other deploy targets), and agentic activity in local sessions, Devin CLI, Devin Cloud.
+- On start: find or create the issue, set it in progress; on done: update status and comment.
+- Update when work is pushed, deployed, or a remote change is detected, when asked, and whenever else needed to keep activity accurate.
+- Verify real git state (`git status`, `git log` vs remote) before any status change or progress comment; only committed or pushed work counts as done.
+- No GitHub Issues: Linear is the source of truth for activity.
+
+## Contribution Ledger
+
+- Full spec: Linear doc "Contribution Ledger: Conventions + Stats".
+- Assignee on every issue: the account owner, including agent-filed issues.
+- Labels: exactly one `Track` (Build | Infra | Research | Docs | Ops); Track is a fixed partition of activity type, not a menu of lab work.
+- Plus 1-2 `Domain` labels (Cloudflare, GitHub, AI agents, Web app, Dev tools, Career, Business, Security, Data); Domains are open-ended: create a new Domain label when work fits none of the existing ones, then record the addition in the ledger doc.
+- On completion append `## STAR` (Situation, Task, Action, Result), `## Outcome` (what shipped), `## Impact` (quantified in users, revenue, efficiency; no estimates or projections), `## Evidence` (one-sentence story, commit hashes, PR URLs, deployed URLs).
+- In-progress issues: append or refresh `## Progress impact` with partial verified numbers.
+
 ## Workspace Defaults
 
-- Workspace: DevArts Lab (https://linear.app/devartslab), one team: "DevArts Lab".
+- Workspace and team come from the lab identity manifest: `linear.workspace_slug` gives the URL slug (`linear.app/<workspace_slug>`) and `linear.team` the team name; resolve with `python3 scripts/identity/resolve.py value <key> --workspace <ws> --lab-name <slug>`.
 - Resolve team/user/label/status names to IDs with `list_teams`, `list_users`, `list_issue_labels`, `list_issue_statuses` before mutating; pass IDs, not names, to save tools.
 
 ## Core Patterns

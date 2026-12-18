@@ -1,13 +1,13 @@
 ---
 name: devartslab-github-fleet
-description: Enforce DevArts Lab GitHub repo hygiene across the org (default-branch protection rulesets). Use when creating GitHub repos, auditing branch protection, checking ruleset drift, or questions about repo governance (force-push, deletion, PR requirements).
+description: Enforce lab GitHub repo hygiene across the org (default-branch protection rulesets). Use when creating GitHub repos, auditing branch protection, checking ruleset drift, or questions about repo governance (force-push, deletion, PR requirements).
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-06 | last_updated: 2026-12-14 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-06 | last_updated: 2026-12-17 -->
 
 # GitHub Fleet Policy
 
-- Every repo in the `DevArtsLab` org protects its default branch with a repository ruleset named `default-branch-protection`.
+- Every repo in the lab's GitHub org protects its default branch with a repository ruleset named `default-branch-protection`; the org resolves from the identity manifest (`github.org`).
 
 ## Standard ruleset
 
@@ -35,7 +35,7 @@ description: Enforce DevArts Lab GitHub repo hygiene across the org (default-bra
 ./github-fleet.sh prune feat-x y        # delete named merged branches here
 ```
 
-- `ORG` env var overrides the target org (default `DevArtsLab`).
+- `ORG` env var overrides the target org (default: identity manifest `github.org` via `scripts/identity/resolve.py`).
 
 - `sonar` mode flags `sonar-project.properties` files - SonarCloud automatic analysis ignores them; the config filename for autoscan is `.sonarcloud.properties`.
 - Repos with no sonar file report INFO (still analyzed with defaults; SonarCloud auto-provisions the project).
