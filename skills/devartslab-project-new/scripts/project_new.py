@@ -30,18 +30,23 @@ def die(msg):
 
 
 def resolve_root(start):
-    candidates = ["WORKSPACE_HOME"]
+    explicit = ["WORKSPACE_HOME"]
     lab_name = os.environ.get("LAB_NAME")
     if lab_name:
-        candidates.append(f"{lab_name.upper()}_HOME")
-    candidates += sorted(k for k in os.environ if k.endswith("_HOME") and k not in candidates)
-    for var in candidates:
+        explicit.append(re.sub(r"[^A-Z0-9]", "_", lab_name.upper()) + "_HOME")
+    for var in explicit:
         env = os.environ.get(var)
         if env:
             p = Path(env).expanduser()
             if (p / ".workspace.json").is_file():
                 return p
             die(f"{var}={p} has no .workspace.json")
+    for var in sorted(k for k in os.environ if k.endswith("_HOME") and k not in explicit):
+        env = os.environ.get(var)
+        if env:
+            p = Path(env).expanduser()
+            if (p / ".workspace.json").is_file():
+                return p
     p = Path(start).resolve()
     for cand in [p, *p.parents]:
         if (cand / ".workspace.json").is_file():
