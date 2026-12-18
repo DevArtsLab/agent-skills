@@ -10,3 +10,5 @@
 - Prefer path-level denylists (.env\*, private keys, credential stores) over value redaction when file content feeds an external model; pattern matching misses formats not yet foreseen. (session-voice#13)
 - Bound every filter exemption to the exact exempted span; trailing comments, closing delimiters, and adjacent fields still pass through the filter. (session-voice#13)
 - Treat secret redaction as adversarial: each pattern fix opens a new bypass, so cap the exposed surface (denylisted paths, exempted formats) instead of chasing cases across review rounds. (session-voice#13)
+- Bump the owning skill's `last_updated` metadata for every substantive package change, including scripts and references. (agent-skills#6)
+- Use distinct placeholder names in executable commands; never reuse one placeholder for different values in the same command. (agent-skills#6)

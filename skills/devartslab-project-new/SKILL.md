@@ -22,12 +22,15 @@ description: Scaffold a new project from the project-blueprint copier template a
 
 ## Workflow
 
-1. Collect inputs: `slug` (required), `--identity` (required when multiple manifests), secret ids `<platform>/<env>/<NAME>` (optional).
+1. Collect inputs: project slug (required), `--identity` (required when multiple manifests), secret ids `<platform>/<env>/<NAME>` (optional).
 2. Dry-run first, always:
 
-```bash
-python3 $AGENT_CONFIG_HOME/skills/<slug>-project-new/scripts/project_new.py --slug <slug> --identity <brand> --secrets a,b,c
-```
+   - `<slug>` is the lab skill-library prefix, matching the identity manifest slug.
+   - `<project-slug>` is the project being scaffolded.
+
+   ```bash
+   python3 $AGENT_CONFIG_HOME/skills/<slug>-project-new/scripts/project_new.py --slug <project-slug> --identity <brand> --secrets a,b,c
+   ```
 
 3. **Checkpoint.** Show the printed plan and ask once: proceed? Do not ask per-file questions.
 4. On approval, rerun the same command with `--apply`.
