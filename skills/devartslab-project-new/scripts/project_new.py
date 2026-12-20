@@ -122,11 +122,10 @@ def render_env_local(example_path, out_path, slug, org):
     out_path.write_text("".join(lines))
 
 
-def retire(args, root, store_root, env_root, slug):
+def retire(args, root, store_root, env_dir, slug):
     """Inverse of scaffold: remove all slug-keyed artifacts.
     Repo dir and Linear issue are listed, never deleted."""
     store = store_root / "projects" / slug
-    env_dir = env_root / "projects" / slug
     registry = store_root / "registry.json"
     removed = []
     for p in (store, env_dir):
@@ -168,11 +167,13 @@ def plan_and_apply(args):
     if "projects" not in entities:
         die(f".workspace.json entities {entities} has no 'projects' type")
     store_root = root / marker.get("store", "config")
-    env_root = root / marker.get("env", "config/env")
+    env_key = marker.get("env", "env")
+    if "/" in env_key:
+        die(f"marker env '{env_key}' is a schema-1 path; migrate to schema 2 entity layout")
+    env_dir = store_root / "projects" / slug / env_key
 
     if args.retire:
         store = store_root / "projects" / slug
-        env_dir = env_root / "projects" / slug
         print("RETIRE PLAN" if not args.apply else "RETIRING")
         print(f"  remove store dirs  -> {store}/")
         print(f"  remove env dir     -> {env_dir}/")
@@ -181,7 +182,7 @@ def plan_and_apply(args):
         if not args.apply:
             print("\ndry-run. rerun with --apply to execute.")
             return
-        retire(args, root, store_root, env_root, slug)
+        retire(args, root, store_root, env_dir, slug)
         return
 
     dest = Path(args.dest).expanduser() if args.dest else root / slug
@@ -206,7 +207,6 @@ def plan_and_apply(args):
     src = blueprint_source(args.blueprint, manifest)
 
     store = store_root / "projects" / slug
-    env_dir = env_root / "projects" / slug
     registry = store_root / "registry.json"
 
     steps = [

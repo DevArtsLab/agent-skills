@@ -43,6 +43,7 @@ description: Lab standard for Python projects - uv-managed pyproject, lockfile, 
 - Agent runtime dirs gitignored: `notes/`, `data/`, `transcripts/` (write-boundary rule).
 - Secrets: `secrets.env.tpl` + gitignored `.env.local` resolving `keychain://` refs via envrun.
   - Never literal secrets.
+  - Launch via `make run CMD='...'` where the Makefile provides it.
 
 ## Migrating a repo
 

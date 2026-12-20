@@ -26,6 +26,7 @@ description: "Read-only audits of lab repo state: audit_repos.py sweeps every gi
 ## env_doctor.py
 
 - `scripts/env_doctor.py <repo> [--verbose]` answers "can I run this repo now": scans code for env-var references (`os.environ[.get|.setdefault]`, `os.getenv`, `process.env`) plus `.env.example` keys, then resolves each var against process env, root `.env*` files, and Keychain (service = `<org>-<repo>`, then repo dir name, then `<org>`).
+  - Complement, not duplicate: generated repos enforce their declared `project.json` contract via `scripts/check-env.sh` inside `make check`; env_doctor audits what the code actually references beyond that contract.
 
 - Tiers: `ok` (resolved, shows source), `MISS` (required, unset), `opt` (has code default or a safe-read exists), `ci` (platform-injected: `GITHUB_`, `ACTIONS_`, `VERCEL*`, `NETLIFY_`, `PORT`, `CI`).
   - Exit 1 on any MISS.
