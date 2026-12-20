@@ -9,6 +9,7 @@ if [ -z "${LAB_ROOT:-}" ]; then
   [ -f "$_d/.workspace.json" ] && LAB_ROOT=$_d || LAB_ROOT=$HOME/projects/devartslab
 fi
 TRUTH_REPO="$LAB_ROOT/devartslab-admin"
+ADMIN_THEME=$(python3 -c "import json;s=json.load(open('$TRUTH_REPO/components.json')).get('style','');print(s[6:] if s.startswith('radix-') else s)" 2>/dev/null)
 
 fail=0
 
@@ -26,6 +27,27 @@ def block(sel):
     return ';'.join(decls)
 h = hashlib.sha256((block(':root') + '|' + block(r'\.dark')).encode()).hexdigest()
 print(h[:16])
+PY
+}
+
+# Compare a repo css file's :root/.dark decls against a registry:style
+# item's cssVars light/dark maps. Exact match required on both blocks.
+theme_drift() {
+  python3 - "$1" "$2" <<'PY'
+import json, re, sys
+css = open(sys.argv[1]).read()
+vars = json.load(open(sys.argv[2]))['cssVars']
+def decls(sel):
+    m = re.search(sel + r'\s*\{([^}]*)\}', css)
+    if not m: return {}
+    out = {}
+    for d in m.group(1).split(';'):
+        d = d.strip()
+        if d.startswith('--') and ':' in d:
+            k, v = d.split(':', 1)
+            out[k.strip()] = v.strip()
+    return out
+sys.exit(0 if decls(':root') == vars['light'] and decls(r'\.dark') == vars['dark'] else 1)
 PY
 }
 
@@ -78,10 +100,19 @@ audit() {
     grep -q '@custom-variant dark' "$repo/$css" || violations="$violations\n  FAIL $css missing @custom-variant dark"
     grep -q ':root' "$repo/$css" || violations="$violations\n  FAIL $css missing :root token block"
     grep -q '\.dark' "$repo/$css" || violations="$violations\n  FAIL $css missing .dark token block"
-    truth_css="$(python3 -c "import json; print(json.load(open('$TRUTH_REPO/components.json'))['tailwind']['css'])" 2>/dev/null)"
-    if [ "$repo" != "$TRUTH_REPO" ] && [ -f "$TRUTH_REPO/$truth_css" ]; then
-      [ "$(token_hash "$repo/$css")" = "$(token_hash "$TRUTH_REPO/$truth_css")" ] \
-        || violations="$violations\n  FAIL token drift: $css differs from admin $truth_css (run: shadcn add @devartslab/nova-theme)"
+    # drift vs the repo's declared lab theme: style radix-<name> -> @devartslab/<name>-theme
+    theme="${style#radix-}"
+    [ "$theme" = "$style" ] && theme=""
+    theme_json="$TRUTH_REPO/public/r/${theme}-theme.json"
+    if [ "$repo" != "$TRUTH_REPO" ] && [ -n "$theme" ] && [ -f "$theme_json" ]; then
+      theme_drift "$repo/$css" "$theme_json" \
+        || violations="$violations\n  FAIL token drift: $css differs from @devartslab/${theme}-theme (run: shadcn add @devartslab/${theme}-theme)"
+    else
+      truth_css="$(python3 -c "import json; print(json.load(open('$TRUTH_REPO/components.json'))['tailwind']['css'])" 2>/dev/null)"
+      if [ "$repo" != "$TRUTH_REPO" ] && [ -f "$TRUTH_REPO/$truth_css" ]; then
+        [ "$(token_hash "$repo/$css")" = "$(token_hash "$TRUTH_REPO/$truth_css")" ] \
+          || violations="$violations\n  FAIL token drift: $css differs from admin $truth_css (run: shadcn add @devartslab/${theme:-$ADMIN_THEME}-theme)"
+      fi
     fi
   fi
 

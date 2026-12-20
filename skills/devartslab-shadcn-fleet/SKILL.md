@@ -11,7 +11,8 @@ Audit script: `shadcn-fleet.sh` in this skill dir. Source of truth repo: `devart
 
 ## Enforced
 
-- `components.json` style is `radix-*` (e.g. `radix-nova`). `base-*` styles are banned.
+- Component and class source: the official shadcn registry. `@devartslab` registry items only where shadcn ships no equivalent (theme provider, nova theme); custom-invented components or palette classes are drift.
+- `components.json` style is `radix-*`; the suffix names the lab theme (`radix-<name>` -> `@devartslab/<name>-theme`). Existing `base-*` styles will be changed to `radix-*` styles. Multiple lab themes may exist; a repo declares one, never mixes.
 - No `@base-ui/react` dependency anywhere in the repo.
 - CSS entry contains the lab token blocks (`:root` + `.dark` + `@custom-variant dark`). Drift = tokens differ from the source-of-truth blocks.
 - ThemeProvider exists (e.g. `lib/theme.tsx`), is mounted at the app root, and persists under the shared `dal-theme-mode` key.
@@ -32,7 +33,7 @@ Exit 1 on any violation; prints a per-repo report.
 ## Fix path
 
 1. Re-init the corpus: `pnpm dlx shadcn@latest init -b radix -p nova -f -y --reinstall`
-2. Install lab theme: `pnpm dlx shadcn add @devartslab/nova-theme @devartslab/theme-provider`
+2. Install lab theme: `pnpm dlx shadcn add @devartslab/<name>-theme @devartslab/theme-provider`
 3. Migrate app code: `render={<X/>}` -> `asChild` + child, Select `items=` -> explicit `SelectItem` children, Accordion `multiple` -> `type="multiple"`, Checkbox `indeterminate` -> `checked="indeterminate"`, `nativeButton` -> remove.
 4. `pnpm remove @base-ui/react`
 
