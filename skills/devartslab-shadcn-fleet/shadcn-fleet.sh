@@ -30,8 +30,7 @@ print(h[:16])
 PY
 }
 
-# Compare a repo css file's :root/.dark decls against a registry:style
-# item's cssVars light/dark maps. Exact match required on both blocks.
+# Compare repo cssVars against a registry style: light/dark exact, theme tokens a subset of @theme inline.
 theme_drift() {
   python3 - "$1" "$2" <<'PY'
 import json, re, sys
@@ -47,7 +46,9 @@ def decls(sel):
             k, v = d.split(':', 1)
             out[k.strip()] = v.strip()
     return out
-sys.exit(0 if decls(':root') == vars['light'] and decls(r'\.dark') == vars['dark'] else 1)
+theme = decls(r'@theme\s+inline')
+theme_ok = all(theme.get(k) == v for k, v in vars.get('theme', {}).items())
+sys.exit(0 if decls(':root') == vars['light'] and decls(r'\.dark') == vars['dark'] and theme_ok else 1)
 PY
 }
 
@@ -86,31 +87,37 @@ audit() {
   fi
 
   # 3. token blocks present + drift vs source of truth
-  local css=""
+  local css="" css_path="" search_root="$repo"
   if [ -n "$cj" ]; then
+    search_root="$(dirname "$cj")"
     css="$(python3 -c "import json; print(json.load(open('$cj'))['tailwind']['css'])" 2>/dev/null)"
-    [ -f "$repo/$css" ] || css=""
+    if [ -n "$css" ] && [ -f "$search_root/$css" ]; then
+      css_path="$search_root/$css"
+    else
+      css=""
+    fi
   fi
-  if [ -z "$css" ]; then
-    css="$(find "$repo" -name "*.css" -not -path "*/node_modules/*" -not -path "*/.next/*" -not -path "*/out/*" -not -path "*/dist/*" -not -path "*/build/*" -exec grep -l '@custom-variant dark\|:root' {} \; | head -1 | sed "s|^$repo/||")"
+  if [ -z "$css_path" ]; then
+    css_path="$(find "$search_root" -name "*.css" -not -path "*/node_modules/*" -not -path "*/.next/*" -not -path "*/out/*" -not -path "*/dist/*" -not -path "*/build/*" -exec grep -l '@custom-variant dark\|:root' {} \; | head -1)"
   fi
-  if [ -z "$css" ]; then
+  if [ -z "$css_path" ]; then
     violations="$violations\n  FAIL no css file with token blocks found"
   else
-    grep -q '@custom-variant dark' "$repo/$css" || violations="$violations\n  FAIL $css missing @custom-variant dark"
-    grep -q ':root' "$repo/$css" || violations="$violations\n  FAIL $css missing :root token block"
-    grep -q '\.dark' "$repo/$css" || violations="$violations\n  FAIL $css missing .dark token block"
+    css="${css_path#$repo/}"
+    grep -q '@custom-variant dark' "$css_path" || violations="$violations\n  FAIL $css missing @custom-variant dark"
+    grep -q ':root' "$css_path" || violations="$violations\n  FAIL $css missing :root token block"
+    grep -q '\.dark' "$css_path" || violations="$violations\n  FAIL $css missing .dark token block"
     # drift vs the repo's declared lab theme: style radix-<name> -> @devartslab/<name>-theme
     theme="${style#radix-}"
     [ "$theme" = "$style" ] && theme=""
     theme_json="$TRUTH_REPO/public/r/${theme}-theme.json"
     if [ "$repo" != "$TRUTH_REPO" ] && [ -n "$theme" ] && [ -f "$theme_json" ]; then
-      theme_drift "$repo/$css" "$theme_json" \
+      theme_drift "$css_path" "$theme_json" \
         || violations="$violations\n  FAIL token drift: $css differs from @devartslab/${theme}-theme (run: shadcn add @devartslab/${theme}-theme)"
     else
       truth_css="$(python3 -c "import json; print(json.load(open('$TRUTH_REPO/components.json'))['tailwind']['css'])" 2>/dev/null)"
       if [ "$repo" != "$TRUTH_REPO" ] && [ -f "$TRUTH_REPO/$truth_css" ]; then
-        [ "$(token_hash "$repo/$css")" = "$(token_hash "$TRUTH_REPO/$truth_css")" ] \
+        [ "$(token_hash "$css_path")" = "$(token_hash "$TRUTH_REPO/$truth_css")" ] \
           || violations="$violations\n  FAIL token drift: $css differs from admin $truth_css (run: shadcn add @devartslab/${theme:-$ADMIN_THEME}-theme)"
       fi
     fi

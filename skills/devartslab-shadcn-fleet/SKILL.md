@@ -3,7 +3,7 @@ name: devartslab-shadcn-fleet
 description: Enforce the DevArts Lab shadcn design system across frontend repos. Use when auditing repos for design-system compliance, migrating a repo off base-nova/Base UI to the radix preset, checking theme token drift, or questions about the lab's frontend governance (registry, tokens, ThemeProvider, components.json).
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-07 | last_updated: 2026-12-19 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-07 | last_updated: 2026-12-22 -->
 
 # shadcn fleet policy
 
