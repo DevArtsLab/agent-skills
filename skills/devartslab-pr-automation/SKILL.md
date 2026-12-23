@@ -8,14 +8,14 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 # Lab PR Automation
 
 - Org policy: `GITHUB_TOKEN` cannot create or approve PRs in any lab org repo.
-- All automation uses the lab's PR-automation GitHub App (named `<brand.slug>-pr-automation`).
+- PR creation and merging use the lab's PR-automation GitHub App (named `<brand.slug>-pr-automation`); conflict-watch label/comment sweeps use `GITHUB_TOKEN`.
 - Source of truth for the workflow files: `workflows/` in this skill — `auto-pr.yml`, `auto-merge-on-approve.yml`, `conflict-watch.yml`. Copy these, never a repo's checked-in files.
 
 ## The app
 
 - `<brand.slug>-pr-automation` (app id in `refs.pr_automation_app_actor_id` of the identity manifest): org-owned, installed on all repos.
 - Permissions: contents write, pull_requests write.
-- Workflows mint a per-run token via `actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e` (v3.5.0) with `app-id` + `private-key`; never use `github.token` for `gh pr` calls.
+- PR-mutating workflows mint a per-run token via `actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e` (v3.5.0) with `app-id` + `private-key`, downscoped via `permission-*` inputs; `github.token` never creates or merges PRs.
 
 ## Secrets and variables
 
@@ -24,11 +24,11 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 
 ## The chain (in order)
 
-- `auto-pr.yml` (push to feature branch): opens a PR via the app; skips renovate, dependabot, factory branches; checks for an existing open PR before minting the app token.
+- `auto-pr.yml` (push to feature branch): opens a PR via the app; skips renovate, dependabot, factory branches; checks for an existing open PR before minting the app token, then skips branches with no commits ahead of the default branch.
 - `ci.yml`: a repo-appropriate check emits the required `test` status on the PR; repos without a project test command use a minimal successful `test` job.
-- `auto-merge-on-approve.yml` (pull_request_review submitted): job runs only when `TRUSTED_APPROVERS` is set; a step validates the JSON array and exact-matches the reviewer, then merges with `gh pr merge --squash --delete-branch --match-head-commit <head sha>`.
+- `auto-merge-on-approve.yml` (pull_request_review submitted): job runs only for same-repo PRs when `TRUSTED_APPROVERS` is set; a step validates the JSON array and exact-matches the reviewer, then queues a squash merge with `gh pr merge --squash --auto --delete-branch --match-head-commit <head sha>` so required checks can finish after approval.
 - Automation data branches (e.g. `export-data-*`): same create + merge, no approval, because the app is a ruleset bypass actor.
-- `conflict-watch.yml` (push to default branch, PR lifecycle events, daily cron, manual): labels and comments on open PRs that conflict with the default branch; removes the `merge-conflict` label once mergeable again.
+- `conflict-watch.yml` (push to default branch, same-repo PR lifecycle events, daily cron, manual): labels and comments on open PRs that conflict with the default branch via `GITHUB_TOKEN`; removes the `merge-conflict` label once mergeable again; retries once when `mergeable` reports UNKNOWN.
 
 ## Ruleset
 
