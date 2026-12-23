@@ -13,18 +13,19 @@ description: Set up git-crypt encryption for a DevArts Lab repo so file contents
 
 ## Keys
 
-- Keys live in the lab key store.
-- Never write the store location into this skill, docs, or any file that can reach a public repo: agent-skills is public on GitHub.
-- Ask the user for the key path, or read it from the unlock instructions in the target repo's vault README (e.g. devarts-business `vault/README.md` points at the team password manager).
+- Keys live in macOS Keychain under service `<org>-git-crypt` with account `<repo>.git-crypt.key` (Base64-encoded).
+- Manage keys via the lab vault CLI: `vault/bin/gitcrypt-key <store|load|unlock|list>`.
+- Never write the raw key contents into docs or files that can reach a public repo.
 - Naming convention: `<repo>.git-crypt.key`.
 
 Two modes:
 
 - Shared key (default for single-owner lab repos):
-  `git-crypt unlock <key-path>/<existing>.git-crypt.key`
+  `vault/bin/gitcrypt-key unlock <repo>` (uses Keychain directly) or `git-crypt unlock <key-path>/<existing>.git-crypt.key`.
   - Installs the existing key and filter config; no `git-crypt init` needed.
   - Trade-off: one key compromise or rotation spans every repo sharing it.
-- Per-repo key: `git-crypt init`, then `git-crypt export-key <key-path>/<repo>.git-crypt.key`.
+- Per-repo key: `git-crypt init`, export to file, then store in Keychain:
+  `git-crypt export-key <key-file> && vault/bin/gitcrypt-key store <repo> <key-file>`.
   - Use when the repo may get collaborators or a different trust boundary.
 
 ## Scope patterns
@@ -110,6 +111,10 @@ git push
 
 ```bash
 brew install git-crypt
+# If Keychain is populated (via iCloud Keychain sync or vault restore):
+vault/bin/gitcrypt-key unlock <repo>
+
+# Or directly with an exported key file:
 git-crypt unlock <key-path>/<repo>.git-crypt.key
 ```
 
