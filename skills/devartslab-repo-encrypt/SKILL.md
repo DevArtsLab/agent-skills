@@ -3,7 +3,7 @@ name: devartslab-repo-encrypt
 description: Set up git-crypt encryption for a DevArts Lab repo so file contents are ciphertext on GitHub. Use whenever the user asks to encrypt a repo, add a vault, protect PII or private content before pushing, match another repo's security level, mentions git-crypt, a .git-crypt.key file, or unlocking an encrypted clone.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-11-02 | last_updated: 2026-11-02 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-11-02 | last_updated: 2026-12-23 -->
 
 # Repo encryption via git-crypt
 
@@ -32,13 +32,13 @@ Two modes:
 
 - Pick one, then write `.gitattributes` at repo root.
 
-Encrypted subtree (public docs stay readable; used by devarts-business):
+Encrypted subtree (public docs stay readable):
 
 ```gitattributes
 vault/** filter=git-crypt diff=git-crypt merge=git-crypt
 ```
 
-Encrypt everything except an allowlist (PII-heavy repos; used by career-dev):
+Encrypt everything except an allowlist (PII-heavy repos):
 
 ```gitattributes
 * filter=git-crypt diff=git-crypt merge=git-crypt
