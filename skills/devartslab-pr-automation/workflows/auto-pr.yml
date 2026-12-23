@@ -26,14 +26,13 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           SKIP_BRANCHES: ${{ vars.AUTO_PR_SKIP_BRANCHES }}
         run: |
+          read -ra patterns <<< "$SKIP_BRANCHES"
           matched=false
-          set -f
-          for pattern in $SKIP_BRANCHES; do
+          for pattern in "${patterns[@]}"; do
             case "$BRANCH" in
               $pattern) matched=true; break ;;
             esac
           done
-          set +f
           echo "skip=$matched" >> "$GITHUB_OUTPUT"
           if [ "$matched" = true ]; then
             echo "$BRANCH matches AUTO_PR_SKIP_BRANCHES; skipping PR creation"
