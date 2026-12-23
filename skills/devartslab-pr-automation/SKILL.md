@@ -15,13 +15,13 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 
 - `<brand.slug>-pr-automation` (app id in `refs.pr_automation_app_actor_id` of the identity manifest): org-owned, installed on all repos.
 - Permissions: contents write, pull_requests write.
-- PR-mutating workflows mint a per-run token via `actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc` (v3.4.0) with `app-id` + `private-key`, downscoped via `permission-*` inputs; `github.token` never creates or merges PRs.
+- PR-mutating workflows mint a per-run token via the pinned `actions/create-github-app-token` ref in each workflow with `app-id` + `private-key`, downscoped via `permission-*` inputs; `github.token` never creates or merges PRs.
 
 ## Secrets and variables
 
 - Org-level, all-repo visibility: secret `LAB_AUTOMATION_PRIVATE_KEY` (app private key), variables `LAB_AUTOMATION_APP_ID` (the app id from `refs.pr_automation_app_actor_id`) and `TRUSTED_APPROVERS` (JSON array of logins allowed to trigger auto-merge).
 - GitHub Free does not expose org secrets/variables to private repos; private repos need repo-level copies until they go public.
-- Repo variable `AUTO_PR_SKIP_BRANCHES`: space-separated shell globs for branches whose owning automation creates and merges PRs itself, for example `export-data-*`; matching branches skip `auto-pr` before the existing-PR lookup.
+- Repo variable `AUTO_PR_SKIP_BRANCHES`: space-separated shell globs for branches whose owning automation opens PRs itself, for example `export-data-*`; matching branches skip `auto-pr` before the existing-PR lookup.
 
 ## The chain (in order)
 
@@ -50,7 +50,7 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 - Copy `workflows/auto-pr.yml`, `auto-merge-on-approve.yml`, and `conflict-watch.yml` from this skill into the repo's `.github/workflows/`; the pinned app-token SHA is already in place.
 - Add a repo-appropriate `.github/workflows/ci.yml` that emits the ruleset's required `test` check; do not copy Python `uv sync` CI into repos without `pyproject.toml`.
 - Secrets/variables come from the org level; repo-level copies only while the repo is private.
-- Set repo variable `AUTO_PR_SKIP_BRANCHES` to space-separated shell globs for automation-managed branches whose owning workflow creates or merges PRs; leave empty when none.
+- Set repo variable `AUTO_PR_SKIP_BRANCHES` to space-separated shell globs for automation-managed branches whose owning workflow opens PRs; leave empty when none.
 - From the installed github-fleet skill directory, run `ORG=<github_org> APP_ACTOR_ID=<app actor id> OWNER_ACTOR_ID=<owner actor id> ./github-fleet.sh apply <repo>` with both actor ids resolved from the identity manifest `refs`; the repo argument scopes reconciliation and the env vars install the app + owner bypass actors.
   - Verify the ruleset after apply.
 - Skip the approval rule only for repos that must stay fully automatic.
