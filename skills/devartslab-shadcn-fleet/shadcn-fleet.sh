@@ -3,10 +3,10 @@
 # Usage: check.sh [REPO_DIR ...]   (default: all dirs under the lab root)
 set -u
 
-if [ -z "${LAB_ROOT:-}" ]; then
+if [[ -z "${LAB_ROOT:-}" ]]; then
   _d=$PWD
-  while [ -n "$_d" ] && [ "$_d" != / ] && [ ! -f "$_d/.workspace.json" ]; do _d=${_d%/*}; done
-  if [ ! -f "$_d/.workspace.json" ]; then
+  while [[ -n "$_d" && "$_d" != / && ! -f "$_d/.workspace.json" ]]; do _d=${_d%/*}; done
+  if [[ ! -f "$_d/.workspace.json" ]]; then
     echo "shadcn-fleet: no .workspace.json upward from cwd; set LAB_ROOT" >&2
     exit 2
   fi
@@ -73,13 +73,13 @@ audit() {
   cj="$(find "$repo" \( -name node_modules -o -name .git -o -name .next -o -name out -o -name dist -o -name build \) -prune -o -name components.json -type f -print | head -1)"
 
   # Skip repos with no shadcn setup at all (backend-only, etc.)
-  if [ -z "$cj" ] && ! grep -rlq "components/ui" "$repo" --include="*.tsx" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.next --exclude-dir=out --exclude-dir=dist --exclude-dir=build 2>/dev/null; then
+  if [[ -z "$cj" ]] && ! grep -rlq "components/ui" "$repo" --include="*.tsx" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.next --exclude-dir=out --exclude-dir=dist --exclude-dir=build 2>/dev/null; then
     echo "SKIP  $name (no shadcn setup)"
     return
   fi
 
   # 1. components.json style must be radix-*
-  if [ -n "$cj" ]; then
+  if [[ -n "$cj" ]]; then
     style="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("style",""))' "$cj" 2>/dev/null)"
     case "$style" in
       radix-*) ;;
@@ -100,19 +100,19 @@ audit() {
 
   # 3. token blocks present + drift vs source of truth
   local css="" css_path="" search_root="$repo"
-  if [ -n "$cj" ]; then
+  if [[ -n "$cj" ]]; then
     search_root="$(dirname "$cj")"
     css="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tailwind"]["css"])' "$cj" 2>/dev/null)"
-    if [ -n "$css" ] && [ -f "$search_root/$css" ]; then
+    if [[ -n "$css" && -f "$search_root/$css" ]]; then
       css_path="$search_root/$css"
     else
       css=""
     fi
   fi
-  if [ -z "$css_path" ]; then
+  if [[ -z "$css_path" ]]; then
     css_path="$(find "$search_root" \( -name node_modules -o -name .git -o -name .next -o -name out -o -name dist -o -name build \) -prune -o -type f -name "*.css" -exec grep -l '@custom-variant dark\|:root' {} \; | head -1)"
   fi
-  if [ -z "$css_path" ]; then
+  if [[ -z "$css_path" ]]; then
     violations="$violations\n  FAIL no css file with token blocks found"
   else
     css="${css_path#"$repo"/}"
@@ -121,11 +121,11 @@ audit() {
     grep -q '\.dark' "$css_path" || violations="$violations\n  FAIL $css missing .dark token block"
     # drift vs the repo's declared lab theme: style radix-<name> -> @devartslab/<name>-theme
     theme="${style#radix-}"
-    [ "$theme" = "$style" ] && theme=""
+    [[ "$theme" == "$style" ]] && theme=""
     theme_json="$TRUTH_REPO/public/r/${theme}-theme.json"
-    if [ "$repo" != "$TRUTH_REPO" ]; then
-      if [ -n "$theme" ]; then
-        if [ -f "$theme_json" ]; then
+    if [[ "$repo" != "$TRUTH_REPO" ]]; then
+      if [[ -n "$theme" ]]; then
+        if [[ -f "$theme_json" ]]; then
           theme_drift "$css_path" "$theme_json" \
             || violations="$violations\n  FAIL token drift: $css differs from @devartslab/${theme}-theme (run: shadcn add @devartslab/${theme}-theme)"
         else
@@ -133,8 +133,8 @@ audit() {
         fi
       else
         truth_css="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tailwind"]["css"])' "$TRUTH_REPO/components.json" 2>/dev/null)"
-        if [ -f "$TRUTH_REPO/$truth_css" ]; then
-          [ "$(token_hash "$css_path")" = "$(token_hash "$TRUTH_REPO/$truth_css")" ] \
+        if [[ -f "$TRUTH_REPO/$truth_css" ]]; then
+          [[ "$(token_hash "$css_path")" == "$(token_hash "$TRUTH_REPO/$truth_css")" ]] \
             || violations="$violations\n  FAIL token drift: $css differs from admin $truth_css (run: shadcn add @devartslab/${theme:-$ADMIN_THEME}-theme)"
         fi
       fi
@@ -149,12 +149,12 @@ audit() {
   fi
 
   # 6. hard-coded palette classes in app code (rough pass); admin defines the palette
-  if [ "$repo" != "$TRUTH_REPO" ] && grep -rlE 'bg-(violet|purple|mauve|fuchsia|indigo|sky|emerald|rose|amber)-[0-9]|text-(violet|purple|mauve|fuchsia|indigo|sky|emerald|rose|amber)-[0-9]' "$repo" \
+  if [[ "$repo" != "$TRUTH_REPO" ]] && grep -rlE 'bg-(violet|purple|mauve|fuchsia|indigo|sky|emerald|rose|amber)-[0-9]|text-(violet|purple|mauve|fuchsia|indigo|sky|emerald|rose|amber)-[0-9]' "$repo" \
       --include="*.tsx" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.next --exclude-dir=out --exclude-dir=dist --exclude-dir=build --exclude-dir=components 2>/dev/null | grep -q .; then
     violations="$violations\n  FAIL hard-coded palette tailwind classes outside components/"
   fi
 
-  if [ -n "$violations" ]; then
+  if [[ -n "$violations" ]]; then
     case "$violations" in
       *FAIL*) echo "FAIL  $name"; fail=1 ;;
       *) echo "WARN  $name" ;;
@@ -165,9 +165,9 @@ audit() {
   fi
 }
 
-if [ $# -gt 0 ]; then repos=("$@"); else
+if [[ $# -gt 0 ]]; then repos=("$@"); else
   repos=()
-  for d in "$LAB_ROOT"/*/; do [ -d "$d" ] && repos+=("${d%/}"); done
+  for d in "$LAB_ROOT"/*/; do [[ -d "$d" ]] && repos+=("${d%/}"); done
 fi
 
 for r in "${repos[@]}"; do audit "$r"; done
