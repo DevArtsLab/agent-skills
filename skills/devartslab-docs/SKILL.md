@@ -3,7 +3,7 @@ name: devartslab-docs
 description: Authoring standard for repository documentation (README, AGENTS.md, docs/, changelogs) across DevArts Lab repos. Use when writing, restructuring, or auditing project docs, adding a README, deciding what belongs in a tracked doc vs an ignored runtime dir, or preparing docs for a public remote.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-08 | last_updated: 2026-12-17 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-08 | last_updated: 2026-12-19 -->
 
 # Repository documentation standard
 
@@ -34,6 +34,11 @@ description: Authoring standard for repository documentation (README, AGENTS.md,
 ## Single source
 
 - Each fact lives in exactly one file; other files reference it by path.
+- Facts about a tool or project live in that repo's docs: docs ship with the code, so any install or checkout carries them.
+  - Skills, agent files, and other repos reference those docs, never restate them.
+- Methodology with no home repo lives fully inside its skill; such skills are self-contained.
+- Pointer skills carry only the bootstrap: what the tool is, where it comes from, the install step.
+  - Everything operational arrives with the install, so a missing repo is never a documentation gap: the tool is unusable without it anyway.
 - Never invent structure or phrasing; extend existing conventions instead of re-creating them.
 - Version numbers, pins, and requirements are never restated in docs when a manifest already declares them (package.json `engines`, lockfiles, config).
   - Docs explain why a requirement exists and point at the declaration.
@@ -80,6 +85,7 @@ Run over any doc diff before commit:
 - [ ] every section serves the document's title and description; no session narrative, install, or distribution meta inside
 - [ ] every sentence on its own line; lists where facts enumerate
 - [ ] no fact restated that a manifest or another file already declares
+- [ ] skills and agent files reference repo docs by path; no tool fact duplicated outside its home repo
 - [ ] no dates, versions, counts, endpoints that will rot
 - [ ] no private paths, hostnames, or internal identifiers
 - [ ] each referenced path exists in this checkout

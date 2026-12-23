@@ -5,7 +5,7 @@ description: "Drive a locally running Chrome over the DevTools protocol for brow
 
 # Browser Control (pointer)
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-12 | last_updated: 2026-12-12 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-12 | last_updated: 2026-12-19 -->
 
 - The tool lives in the `tool-browser-ctl` repository.
 - Never reimplement browser-control scripts; use or extend that repo.
@@ -25,6 +25,7 @@ browser-ctl <command> [args]
 
 - Commands: `tabs focus nav url title text eval click fill shot`.
 - Chrome must run with `--remote-debugging-port=9222`.
+- If port 9222 is not listening, run `<repo>/scripts/launch-debug-chrome.sh`; launch setup and profile details live in the repo README.
 - Flags: `--cdp <url>` overrides the endpoint, `--json` prints raw output.
 - Without the global link, run `node <repo>/bin/browser-ctl.js` instead.
 

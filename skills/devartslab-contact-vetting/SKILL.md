@@ -7,6 +7,8 @@ description: Log, triage, and vet inbound professional inquiries (recruiters, st
 
 # Contact Vetting
 
+Record only findings that apply; a criterion with no bearing on the contact produces no line in the doc.
+
 ## Interaction record
 
 Log each inbound contact with:
@@ -15,12 +17,11 @@ Log each inbound contact with:
 - Contact: name, title, organization, staffing firm or recruiter representation
 - Channel: LinkedIn, direct email, phone, other
 - Core subject: role title, project description, inquiry topic
-- Governance notes: corporate structure, compliance posture, end client
 - Action taken: archived, declined, scheduled call, proceeded
 
 ## Vetting criteria
 
-Evaluate the institution, not the pitch:
+Evaluate the institution, not the pitch.
 
 - Corporate structure: founder-led venture-backed vs publicly traded with board
 - Regulatory exposure, when federal or defense-adjacent:
