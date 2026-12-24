@@ -221,9 +221,14 @@ jobs:
             echo "Current trusted approval covers ${latest_approved:-none}; refusing merge"
             exit 0
           fi
-          pr_json=$(gh pr view -R "$REPO" "$PR" --json headRefOid,reviewDecision)
+          pr_json=$(gh pr view -R "$REPO" "$PR" --json state,headRefOid,reviewDecision)
+          state=$(printf '%s' "$pr_json" | jq -r .state)
           current_sha=$(printf '%s' "$pr_json" | jq -r .headRefOid)
           review_decision=$(printf '%s' "$pr_json" | jq -r .reviewDecision)
+          if [ "$state" != "OPEN" ]; then
+            echo "PR #$PR is $state; nothing to merge"
+            exit 0
+          fi
           if [ "$review_decision" != "APPROVED" ]; then
             echo "PR review decision is $review_decision; refusing merge"
             exit 0
