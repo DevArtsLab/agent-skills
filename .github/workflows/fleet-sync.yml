@@ -24,6 +24,7 @@ jobs:
           private-key: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          permission-workflows: write
 
       - name: Audit or roll out automation files
         env:
@@ -66,7 +67,11 @@ jobs:
             for f in "${files[@]}"; do
               remote_exists "$repo" "$(target_path "$f")" || missing+=("$f")
             done
-            remote_exists "$repo" ".github/CODEOWNERS" || missing+=(".github/CODEOWNERS")
+            if ! remote_exists "$repo" ".github/CODEOWNERS" \
+              && ! remote_exists "$repo" "CODEOWNERS" \
+              && ! remote_exists "$repo" "docs/CODEOWNERS"; then
+              missing+=(".github/CODEOWNERS")
+            fi
 
             if [ "${#missing[@]}" -eq 0 ]; then
               echo "PASS  $repo"
