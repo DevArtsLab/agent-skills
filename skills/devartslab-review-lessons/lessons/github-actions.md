@@ -9,3 +9,6 @@
 - Skip branch-deletion push events before reading `github.event.head_commit`; deletion events have no head commit. (project-blueprint#7)
 - Gate jobs on config validity before parsing: check a variable is set, validate its JSON type, then check membership; substring contains on a JSON string authorizes unintended actors.
   - Fail closed. (tool-github-export#11)
+- Create every label referenced in `dependabot.yml` in the repository; missing labels leave dependency PRs unlabeled and Dependabot reports a config error. (tool-review-watch#4)
+- Pass both `app-id` and `private-key` (from secrets) to `actions/create-github-app-token`; a missing private key only fails at job runtime. (devartslab#6)
+- Skip PR creation when the pushed branch has no commits ahead of base (already merged or up to date); compare refs before calling createPullRequest, which fails on empty diffs. (devartslab#7)

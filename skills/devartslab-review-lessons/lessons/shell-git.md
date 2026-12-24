@@ -9,3 +9,6 @@
 - Fetch the branch's configured tracking remote, not always origin; forks track upstream. (devartslab#5)
 - Export the matching auth mode whenever a launcher provisions or prints a credential. (session-voice#13)
 - Use wheel-only dependency installation only after verifying compatible wheels for every supported platform; otherwise allow locked source builds. (session-voice#13)
+- Resolve the repository a git command targets, including -C paths, before evaluating branch protections; the invoking directory's repository is not the command's target. (devartslab#5)
+- Read branch.<name>.remote for the configured remote instead of splitting the upstream ref at a slash; remote names contain slashes and '.' means a local upstream needing no fetch. (devartslab#5)
+- Resolve @{upstream} with git rev-parse --verify --symbolic-full-name after fetching its configured remote, and merge that full ref; short tracking names lose to same-named tags and local branches. (devartslab#5)

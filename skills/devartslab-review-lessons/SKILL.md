@@ -3,7 +3,7 @@ name: devartslab-review-lessons
 description: Lab-wide lessons harvested from PR reviews (Devin, SonarCloud, humans). Load the matching domain file before writing shell, git, or workflow code; append new lessons after any review that reveals a repeatable bug class.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-14 | last_updated: 2026-12-18 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-14 | last_updated: 2026-12-24 -->
 
 # Review Lessons
 
