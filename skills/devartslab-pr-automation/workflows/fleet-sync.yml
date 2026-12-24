@@ -24,6 +24,7 @@ jobs:
           private-key: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          permission-workflows: write
 
       - name: Audit or roll out automation files
         env:
@@ -44,7 +45,18 @@ jobs:
           }
 
           remote_exists() {
-            gh api "repos/$ORG/$1/contents/$2" >/dev/null 2>&1
+            local resp status
+            resp=$(gh api -i "repos/$ORG/$1/contents/$2" 2>&1) || true
+            status=$(printf '%s' "$resp" \
+              | grep -oE 'HTTP/[0-9.]+ [0-9]{3}' | head -1 | grep -oE '[0-9]{3}' || true)
+            case "$status" in
+              2*) return 0 ;;
+              404) return 1 ;;
+              *)
+                echo "ERROR lookup $1:$2 returned HTTP ${status:-none}" >&2
+                return 2
+                ;;
+            esac
           }
 
           files=(
@@ -53,8 +65,9 @@ jobs:
             workflows/conflict-watch.yml
           )
 
-          repos=$(gh repo list "$ORG" --limit 100 --json name,isFork,isArchived \
-            --jq '.[] | select(.isFork | not) | select(.isArchived | not) | .name')
+          repos=$(gh api --paginate installation/repositories \
+            --jq ".repositories[] | select(.owner.login == \"$ORG\") \
+              | select(.fork | not) | select(.archived | not) | .name")
           if [ -f .github/fleet-exclude.txt ]; then
             repos=$(printf '%s\n' "$repos" \
               | grep -vxF -f <(grep -vE '^[[:space:]]*(#|$)' .github/fleet-exclude.txt) || true)
@@ -62,10 +75,31 @@ jobs:
 
           for repo in $repos; do
             missing=()
+            lookup_failed=0
             for f in "${files[@]}"; do
-              remote_exists "$repo" "$(target_path "$f")" || missing+=("$f")
+              if remote_exists "$repo" "$(target_path "$f")"; then rc=0; else rc=$?; fi
+              case $rc in
+                0) ;;
+                1) missing+=("$f") ;;
+                *) lookup_failed=1; break ;;
+              esac
             done
-            remote_exists "$repo" ".github/CODEOWNERS" || missing+=(".github/CODEOWNERS")
+            if [ "$lookup_failed" = 0 ]; then
+              has_codeowners=0
+              for p in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS; do
+                if remote_exists "$repo" "$p"; then rc=0; else rc=$?; fi
+                case $rc in
+                  0) has_codeowners=1; break ;;
+                  1) ;;
+                  *) lookup_failed=1; break ;;
+                esac
+              done
+              [ "$has_codeowners" = 1 ] || missing+=(".github/CODEOWNERS")
+            fi
+            if [ "$lookup_failed" = 1 ]; then
+              echo "ERROR $repo: content lookup failed; skipping"
+              continue
+            fi
 
             if [ "${#missing[@]}" -eq 0 ]; then
               echo "PASS  $repo"
@@ -77,7 +111,7 @@ jobs:
               base_sha=$(gh api "repos/$ORG/$repo/git/refs/heads/$def" --jq .object.sha)
               branch="fleet-sync/$RUN_NUMBER"
               if gh api "repos/$ORG/$repo/git/refs/heads/$branch" >/dev/null 2>&1; then
-                gh api -X PATCH "repos/$ORG/$repo/git/refs/heads/$branch" -f sha="$base_sha" >/dev/null
+                gh api -X PATCH "repos/$ORG/$repo/git/refs/heads/$branch" -f sha="$base_sha" -F force=true >/dev/null
               else
                 gh api -X POST "repos/$ORG/$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$base_sha" >/dev/null
               fi
@@ -95,10 +129,18 @@ jobs:
                   -f content="$(printf '%s' "$content" | base64)" >/dev/null
               done
 
-              gh pr create -R "$ORG/$repo" --base "$def" --head "$branch" \
+              existing_pr=$(gh pr list -R "$ORG/$repo" --base "$def" \
+                --head "$ORG:$branch" --state open --limit 1 \
+                --json number --jq '.[0].number // empty' || true)
+              if [ -n "$existing_pr" ]; then
+                echo "PR    $repo <- $branch (existing #$existing_pr)"
+              elif gh pr create -R "$ORG/$repo" --base "$def" --head "$branch" \
                 --title "fleet-sync: install PR automation" \
-                --body "Installs missing automation files from agent-skills $SKILL_DIR: ${missing[*]}"
-              echo "PR    $repo <- $branch"
+                --body "Installs missing automation files from agent-skills $SKILL_DIR: ${missing[*]}"; then
+                echo "PR    $repo <- $branch"
+              else
+                echo "WARN  $repo: PR creation failed; continuing"
+              fi
             fi
 
             if [ "$APPLY" = "true" ] \
