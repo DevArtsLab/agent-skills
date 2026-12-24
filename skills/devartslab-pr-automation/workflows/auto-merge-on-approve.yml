@@ -37,10 +37,20 @@ jobs:
       approved_sha: ${{ steps.approved.outputs.approved_sha }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app_token
+        with:
+          app-id: ${{ vars.LAB_AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Resolve approved PR
         id: approved
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_TOKEN: ${{ steps.app_token.outputs.token }}
+          DISMISS_REVIEWERS: ${{ vars.AUTO_MERGE_DISMISS_REVIEWERS }}
           APPROVERS: ${{ vars.TRUSTED_APPROVERS }}
           REPO: ${{ github.repository }}
           REPO_ID: ${{ github.repository_id }}
@@ -111,6 +121,34 @@ jobs:
           if [ "$current_sha" != "$approved_sha" ]; then
             echo "Approval covers $approved_sha but PR head is $current_sha; refusing merge"
             exit 0
+          fi
+
+          if [ "$review_decision" != "APPROVED" ]; then
+            if printf '%s' "${DISMISS_REVIEWERS:-[]}" | jq -e 'type == "array"' >/dev/null \
+              && [ "${DISMISS_REVIEWERS:-[]}" != "[]" ]; then
+              reviews=$(gh api "repos/$REPO/pulls/$pr/reviews" --paginate | jq -s add)
+              stale_ids=$(printf '%s' "$reviews" | jq -r --argjson bots "$DISMISS_REVIEWERS" '
+                [group_by(.user.login)[]
+                  | . as $g
+                  | select($bots | index($g[0].user.login) != null)
+                  | sort_by(.submitted_at)
+                  | select(last.state != "CHANGES_REQUESTED")
+                  | .[0:-1][]
+                  | select(.state == "CHANGES_REQUESTED")
+                  | .id] | .[]')
+              dismissed=0
+              for rid in $stale_ids; do
+                if GH_TOKEN="$APP_TOKEN" gh api -X PUT \
+                    "repos/$REPO/pulls/$pr/reviews/$rid/dismissals" \
+                    -f message="Superseded by a newer review from the same reviewer" >/dev/null; then
+                  echo "Dismissed stale review $rid"
+                  dismissed=1
+                else
+                  echo "Could not dismiss review $rid"
+                fi
+              done
+              [ "$dismissed" = 1 ] && load_pr
+            fi
           fi
           if [ "$review_decision" != "APPROVED" ]; then
             echo "PR #$pr review decision is $review_decision; waiting"

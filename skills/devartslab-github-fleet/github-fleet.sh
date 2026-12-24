@@ -32,7 +32,8 @@ EOF
 
 repos() {
   if [[ "$#" -gt 0 ]]; then printf '%s\n' "$@"; else
-    gh repo list "$ORG" --limit 100 --json name --jq '.[].name'
+    gh repo list "$ORG" --limit 100 --json name,isFork,isArchived \
+      --jq '.[] | select(.isFork | not) | select(.isArchived | not) | .name'
   fi
 }
 
