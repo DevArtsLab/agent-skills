@@ -3,32 +3,35 @@ name: devartslab-pr-automation
 description: Lab PR automation chain - push opens a PR via the lab GitHub App, CI runs, a trusted approval auto-merges. Use when wiring PR automation into a repo, rolling the pattern to new repos, debugging merge/approval gates, or questions about the automation app, trusted approvers, ruleset bypass actors, or git-sync/git-sweep.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-13 | last_updated: 2026-12-17 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-13 | last_updated: 2026-12-23 -->
 
 # Lab PR Automation
 
 - Org policy: `GITHUB_TOKEN` cannot create or approve PRs in any lab org repo.
-- All automation uses the lab's PR-automation GitHub App (named `<brand.slug>-pr-automation`).
-- Reference implementation: `tool-github-export` in the lab's GitHub org.
+- PR creation and merging use the lab's PR-automation GitHub App (named `<brand.slug>-pr-automation`); conflict-watch label/comment sweeps use `GITHUB_TOKEN`.
+- Copy automation workflows only from `workflows/` in this skill: `auto-pr.yml`, `auto-merge-on-approve.yml`, `conflict-watch.yml`; never copy a repo's checked-in files.
 
 ## The app
 
 - `<brand.slug>-pr-automation` (app id in `refs.pr_automation_app_actor_id` of the identity manifest): org-owned, installed on all repos.
 - Permissions: contents write, pull_requests write.
-- Workflows mint a per-run token via `actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349` (v2) with `app-id` + `private-key`; never use `github.token` for `gh pr` calls.
+- PR-mutating workflows mint a per-run token via the pinned `actions/create-github-app-token` ref in each workflow with `app-id` + `private-key`, downscoped via `permission-*` inputs; `github.token` never creates or merges PRs.
 
 ## Secrets and variables
 
 - Org-level, all-repo visibility: secret `LAB_AUTOMATION_PRIVATE_KEY` (app private key), variables `LAB_AUTOMATION_APP_ID` (the app id from `refs.pr_automation_app_actor_id`) and `TRUSTED_APPROVERS` (JSON array of logins allowed to trigger auto-merge).
 - GitHub Free does not expose org secrets/variables to private repos; private repos need repo-level copies until they go public.
+- Repo variable `AUTO_PR_SKIP_BRANCHES`: space-separated shell globs for branches whose owning automation opens PRs itself, for example `export-data-*`; matching branches skip `auto-pr` before the existing-PR lookup.
+- Repo variable `AUTO_MERGE_DISMISS_REVIEWERS`: JSON array of bot logins (for example `["devin-ai-integration[bot]"]`) whose stale `CHANGES_REQUESTED` reviews `auto-merge-on-approve` may dismiss. A review is stale only when the same bot submitted a newer review that is not `CHANGES_REQUESTED`; a bot's latest blocking review is never dismissed. Leave unset or `[]` to disable.
 
 ## The chain (in order)
 
-- `auto-pr.yml` (push to feature branch): opens a PR via the app; skips export-data, renovate, dependabot, factory branches.
+- `auto-pr.yml` (push to feature branch): opens a PR via the app; skips renovate, dependabot, factory branches plus branches matching `AUTO_PR_SKIP_BRANCHES`; checks for an existing open PR before minting the app token, treats a missing branch as benign, then skips branches with no commits ahead through URL-encoded compare refs.
 - `ci.yml`: a repo-appropriate check emits the required `test` status on the PR; repos without a project test command use a minimal successful `test` job.
-- `auto-merge-on-approve.yml` (pull_request_review submitted): job runs only when `TRUSTED_APPROVERS` is set; a step validates the JSON array and exact-matches the reviewer, then queues a squash merge with `gh pr merge --squash --auto --delete-branch` so required checks can finish after approval.
-- Automation data branches (e.g. `export-data-*`): same create + merge, no approval, because the app is a ruleset bypass actor.
-- `conflict-watch.yml` (push to main + 6h cron): labels and comments on open PRs that conflict with main; removes the `merge-conflict` label once mergeable again.
+- `auto-merge-on-approve.yml` (pull_request_review submitted, check_run or workflow_run completed): job runs only for same-repo PRs when `TRUSTED_APPROVERS` is set; a resolver validates the JSON array, exact-matches the reviewer, resolves the latest trusted approval on check completion, refuses a missing or stale review commit, waits for a mergeable state, then a per-PR merge job revalidates the current trusted approval and runs a synchronous squash merge with `gh pr merge --squash --delete-branch --match-head-commit <review commit sha>`; it never queues native auto-merge.
+- Stale bot reviews: when the review decision is not `APPROVED`, the resolver dismisses `CHANGES_REQUESTED` reviews from `AUTO_MERGE_DISMISS_REVIEWERS` logins that a newer same-bot review already superseded (Devin Review only comments or requests changes, so a fixed PR would deadlock on its old request otherwise). Dismissal uses the app token, needs `pull-requests: write`, and never touches a bot's latest `CHANGES_REQUESTED` or any human review.
+- Automation data branches (e.g. `export-data-*`): owning workflow creates and merges without approval because the app is a ruleset bypass actor; list their branch globs in `AUTO_PR_SKIP_BRANCHES` so `auto-pr` does not race them.
+- `conflict-watch.yml` (push to default branch, same-repo PR lifecycle events, daily cron, manual): labels and comments on open PRs that conflict with the default branch via `GITHUB_TOKEN`; removes the `merge-conflict` label once mergeable again; retries once when `mergeable` reports UNKNOWN.
 
 ## Ruleset
 
@@ -44,11 +47,20 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 - `git sweep`: lists stale branches (remote gone or merged), y/N confirm per branch.
 - Source of truth: the workspace `scripts/git-sync/` and `scripts/git-sweep/` dirs; installed copies in `~/.local/bin/`.
 
+## Fleet sync (control plane)
+
+- `fleet-sync.yml` runs in agent-skills via workflow_dispatch; `apply` unchecked audits only. Enumeration: org repos minus forks, archives, and `.github/fleet-exclude.txt` entries.
+- Apply mode: per repo missing files, creates branch `fleet-sync/<run>`, commits the skill's workflow copies plus a generated `.github/CODEOWNERS` (`/.github/workflows/ @<FLEET_OWNER>`), and opens a PR through the app; human review and merge stay in the loop.
+- Apply mode also sets `AUTO_MERGE_DISMISS_REVIEWERS` on each repo; needs the app granted Variables write, otherwise it warns and the variable is set manually.
+- `FLEET_OWNER` repo variable on the control plane: owner login written into generated CODEOWNERS files.
+
 ## Rollout to a new repo (in order)
 
-- Copy `.github/workflows/auto-pr.yml` + `auto-merge-on-approve.yml` from tool-github-export, then replace every `actions/create-github-app-token@v2` with the pinned SHA above.
+- Preferred: run `fleet-sync` with `apply` checked; it opens a PR carrying the current skill copies. Manual fallback: copy `workflows/auto-pr.yml`, `auto-merge-on-approve.yml`, and `conflict-watch.yml` from this skill into the repo's `.github/workflows/`; the pinned app-token SHA is already in place.
 - Add a repo-appropriate `.github/workflows/ci.yml` that emits the ruleset's required `test` check; do not copy Python `uv sync` CI into repos without `pyproject.toml`.
 - Secrets/variables come from the org level; repo-level copies only while the repo is private.
+- Set repo variable `AUTO_PR_SKIP_BRANCHES` to space-separated shell globs for automation-managed branches whose owning workflow opens PRs; leave empty when none.
+- Set repo variable `AUTO_MERGE_DISMISS_REVIEWERS` to `["devin-ai-integration[bot]"]` when Devin Review is used so superseded bot change-requests do not block merges; leave unset otherwise.
 - From the installed github-fleet skill directory, run `ORG=<github_org> APP_ACTOR_ID=<app actor id> OWNER_ACTOR_ID=<owner actor id> ./github-fleet.sh apply <repo>` with both actor ids resolved from the identity manifest `refs`; the repo argument scopes reconciliation and the env vars install the app + owner bypass actors.
   - Verify the ruleset after apply.
 - Skip the approval rule only for repos that must stay fully automatic.
