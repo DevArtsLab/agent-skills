@@ -147,7 +147,13 @@ jobs:
                   echo "Could not dismiss review $rid"
                 fi
               done
-              [ "$dismissed" = 1 ] && load_pr
+              if [ "$dismissed" = 1 ]; then
+                for _ in 1 2 3 4 5 6; do
+                  sleep 10
+                  load_pr
+                  [ "$review_decision" = "APPROVED" ] && break
+                done
+              fi
             fi
           fi
           if [ "$review_decision" != "APPROVED" ]; then
