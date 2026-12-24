@@ -58,14 +58,14 @@ Standard write-back pattern (reference: tool-github-export `export.yml`):
 
 1. `permissions`: `contents: write` + `pull-requests: write`
 2. Commit to `some-prefix-${{ github.run_id }}`, push that branch
-3. `gh pr create`, then `gh pr merge --auto --squash --delete-branch --match-head-commit <pushed head sha>`
+3. `gh pr create`, then `gh pr merge --auto --squash --delete-branch`
 
 - `--auto` is required, not optional: plain `gh pr merge` lands instantly and skips review and checks.
 - Auto-merge waits for the ruleset's required `test` check, which the blueprint `ci.yml` provides; `apply` enables the repo's Allow auto-merge setting.
 - Approval-triggered merges must not queue native auto-merge: wait until the PR is mergeable, then run synchronous `gh pr merge --match-head-commit <approved sha>` so GitHub validates the head at merge time.
 - PR creation also needs a token allowed to merge: the lab automation GitHub App via `actions/create-github-app-token` when `GITHUB_TOKEN` is insufficient.
 
-- `check` audits this: on strict repos it warns when a workflow pushes to default without a PR (will fail GH013), merges without `--match-head-commit`, or merges PRs while the ruleset lacks `required_status_checks` (nothing to wait for).
+- `check` audits this: on strict repos it warns when a workflow pushes to default without a PR (will fail GH013), queues auto-merge after an approval, merges instantly without `--match-head-commit`, or merges PRs while the ruleset lacks `required_status_checks` (nothing to wait for).
 
 ## When to run
 

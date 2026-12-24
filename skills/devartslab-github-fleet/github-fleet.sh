@@ -84,12 +84,12 @@ writeback_audit() { # repo rules -> warn on write-back workflows broken/ungated 
     printf '%s' "$c" | grep -q 'git push' || continue
     if printf '%s' "$c" | grep -q 'gh pr merge'; then
       merges=1
-      if printf '%s' "$c" | grep -q 'gh pr merge .*--auto'; then
-        printf '%s' "$c" | grep -q 'gh pr merge .*--match-head-commit' \
-          || echo "WARN  $repo $f: queued auto-merge lacks an expected head; add --match-head-commit"
-      else
-        printf '%s' "$c" | grep -q 'gh pr merge .*--match-head-commit' \
-          || echo "WARN  $repo $f: merges PR instantly without an expected head; use --match-head-commit"
+      if printf '%s' "$c" | grep -q 'pull_request_review' \
+        && printf '%s' "$c" | grep -q 'gh pr merge .*--auto'; then
+        echo "WARN  $repo $f: approval-triggered merge queues auto-merge; use synchronous merge with --match-head-commit"
+      elif ! printf '%s' "$c" | grep -q 'gh pr merge .*--auto' \
+        && ! printf '%s' "$c" | grep -q 'gh pr merge .*--match-head-commit'; then
+        echo "WARN  $repo $f: merges PR instantly without an expected head; use --match-head-commit"
       fi
     elif ! printf '%s' "$c" | grep -qE 'gh pr create|create-pull-request'; then
       echo "WARN  $repo $f: direct git push to default; strict ruleset rejects it (GH013)"
