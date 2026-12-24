@@ -5,3 +5,7 @@
 - Keep optional integration path resolution non-raising at import time. (session-voice#13)
 - Write environment examples that leave defaults unset or use absolute paths instead of literal tilde values. (session-voice#13)
 - Treat explicitly named environment variables as authoritative and fail closed when set incorrectly; probe wildcard-discovered variables only as candidates and ignore those missing the required marker. (agent-skills#6)
+- Resolve workspace roots by explicit override first, then the nearest workspace marker found from the current directory; never let an unrelated `*_HOME` variable select the target of a destructive operation. (agent-skills#6)
+- Discover the active workspace from the invoking current directory, not the installed script's own location; keep an explicit root override usable without workspace discovery. (agent-skills#6)
+- Require shared configuration such as an organization only in the subcommands that consume it; subcommands operating on the current checkout must run without it. (agent-skills#6)
+- Prune lockfile entries for renamed or removed upstream packages; a stale entry keeps a deleted item treated as installed. (devartslab#9)
