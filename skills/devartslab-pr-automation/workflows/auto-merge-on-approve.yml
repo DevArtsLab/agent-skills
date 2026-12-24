@@ -13,12 +13,8 @@ permissions:
   pull-requests: read
   checks: read
 
-concurrency:
-  group: auto-merge-${{ github.repository }}
-  cancel-in-progress: false
-
 jobs:
-  merge:
+  resolve:
     if: >-
       vars.TRUSTED_APPROVERS != '' &&
       (
@@ -36,6 +32,9 @@ jobs:
           github.event.workflow_run.conclusion == 'success'
         )
       )
+    outputs:
+      pr: ${{ steps.approved.outputs.pr }}
+      approved_sha: ${{ steps.approved.outputs.approved_sha }}
     runs-on: ubuntu-latest
     steps:
       - name: Resolve approved PR
@@ -44,6 +43,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPROVERS: ${{ vars.TRUSTED_APPROVERS }}
           REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
           EVENT_NAME: ${{ github.event_name }}
           REVIEWER: ${{ github.event.review.user.login }}
           REVIEW_PR: ${{ github.event.pull_request.number }}
@@ -81,8 +81,8 @@ jobs:
           else
             trigger_prs=$(printf '%s\n%s\n' "$CHECK_PRS" "$WORKFLOW_PRS" \
               | jq -cs 'map(select(type == "array")) | add // []')
-            pr=$(printf '%s' "$trigger_prs" | jq -r --arg repo "$REPO" \
-              '[.[] | select(.head.repo.full_name == $repo) | .number][0] // empty')
+            pr=$(printf '%s' "$trigger_prs" | jq -r --arg repo "$REPO" --arg repo_id "$REPO_ID" \
+              '[.[] | select((.head.repo.id | tostring) == $repo_id or (.head.repo.full_name // "") == $repo) | .number][0] // empty')
             if [ -z "$pr" ]; then
               echo "Completion event is not attached to a same-repo PR"
               exit 0
@@ -139,9 +139,16 @@ jobs:
           echo "pr=$pr" >> "$GITHUB_OUTPUT"
           echo "approved_sha=$approved_sha" >> "$GITHUB_OUTPUT"
 
+  merge:
+    needs: resolve
+    if: needs.resolve.outputs.pr != ''
+    concurrency:
+      group: auto-merge-${{ github.repository }}-${{ needs.resolve.outputs.pr }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app_token
-        if: steps.approved.outputs.pr != ''
         with:
           app-id: ${{ vars.LAB_AUTOMATION_APP_ID }}
           private-key: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
@@ -149,12 +156,11 @@ jobs:
           permission-pull-requests: write
 
       - name: Merge approved PR
-        if: steps.approved.outputs.pr != ''
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ steps.approved.outputs.pr }}
-          APPROVED_SHA: ${{ steps.approved.outputs.approved_sha }}
+          PR: ${{ needs.resolve.outputs.pr }}
+          APPROVED_SHA: ${{ needs.resolve.outputs.approved_sha }}
         run: |
           current_sha=$(gh pr view -R "$REPO" "$PR" --json headRefOid --jq .headRefOid)
           if [ "$current_sha" != "$APPROVED_SHA" ]; then
