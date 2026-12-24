@@ -6,6 +6,7 @@ on:
       - "renovate/**"
       - "dependabot/**"
       - "factory/**"
+      - "fleet-sync/**"
 
 permissions:
   contents: read
