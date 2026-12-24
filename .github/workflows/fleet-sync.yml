@@ -39,7 +39,7 @@ jobs:
 
           target_path() {
             case "$1" in
-              workflows/*.yml) echo ".github/$1" ;;
+              workflows/*.yml|scripts/*) echo ".github/$1" ;;
               *) echo "$1" ;;
             esac
           }
@@ -64,6 +64,7 @@ jobs:
             workflows/auto-merge-on-approve.yml
             workflows/ci.yml
             workflows/conflict-watch.yml
+            scripts/classify-dep-pr.sh
           )
 
           repos=$(gh api --paginate installation/repositories \
@@ -113,7 +114,13 @@ jobs:
                       && ! printf '%s\n' "$tree_paths" \
                       | grep -vE '(^|/)(node_modules|\.venv)/' \
                       | grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$'; then
-                    missing+=(".github/ci-allow-no-ecosystem")
+                    if printf '%s\n' "$tree_paths" \
+                        | grep -vE '(^|/)(node_modules|\.venv)/' \
+                        | grep -qE '(^|/)(go\.mod|Cargo\.toml|Gemfile|composer\.json|pom\.xml|[^/]*\.gradle(\.kts)?|Pipfile|[^/]*\.csproj|[^/]*\.sln|mix\.exs|deno\.jsonc?|pubspec\.yaml|Package\.swift)$'; then
+                      echo "NOTE  $repo: unsupported ecosystem, no sentinel; gate stays red until ci.yml learns it"
+                    else
+                      missing+=(".github/ci-allow-no-ecosystem")
+                    fi
                   fi
                   ;;
                 *) lookup_failed=1 ;;
@@ -142,8 +149,8 @@ jobs:
               for f in "${missing[@]}"; do
                 dest=$(target_path "$f")
                 if [ "$f" = ".github/CODEOWNERS" ]; then
-                  content=$(printf '/.github/workflows/ @%s\n/.github/ci-allow-no-ecosystem @%s\n' \
-                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER")
+                  content=$(printf '/.github/workflows/ @%s\n/.github/scripts/ @%s\n/.github/ci-allow-no-ecosystem @%s\n' \
+                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER")
                 elif [ "$f" = ".github/ci-allow-no-ecosystem" ]; then
                   content=""
                 else

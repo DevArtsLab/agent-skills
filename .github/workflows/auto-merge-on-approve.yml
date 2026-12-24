@@ -36,6 +36,10 @@ jobs:
       prs: ${{ steps.approved.outputs.prs }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app_token
         with:
@@ -115,48 +119,32 @@ jobs:
               continue
             fi
 
-            dep_manifest_re='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|pyproject\.toml|uv\.lock|requirements[^/]*\.txt|setup\.(py|cfg)|Pipfile|Pipfile\.lock|poetry\.lock|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile|Gemfile\.lock|composer\.(json|lock)|pom\.xml|[^/]*\.gradle(\.kts)?|Podfile|Podfile\.lock|\.terraform\.lock\.hcl)$|(^|/)\.github/workflows/[^/]+\.ya?ml$'
-            dep_pr=0
-            if printf '%s\n' "$labels" | grep -qix 'dependencies'; then
-              dep_pr=1
-            else
-              if ! author_type=$(gh api "repos/$REPO/pulls/$pr" --jq '.user.type' 2>/dev/null); then
-                author_type=unknown
-              fi
-              if [ "$author_type" != "User" ] && [ -n "$files" ] \
-                  && printf '%s\n' "$files" | grep -qE "$dep_manifest_re"; then
-                dep_pr=1
-              fi
+            classifier="$GITHUB_WORKSPACE/.github/scripts/classify-dep-pr.sh"
+            if [ ! -f "$classifier" ]; then
+              echo "PR #$pr: classify-dep-pr.sh is missing on the default branch; holding"
+              continue
             fi
-
-            if [ "$dep_pr" = 1 ]; then
-              major=0
-              if printf '%s\n' "$labels" | grep -qiE '(^|[^a-z])major([^a-z]|$)'; then major=1; fi
-              if printf '%s' "$body" | grep -qiE 'version-update:[[:space:]]*semver-major|update-type:[[:space:]]*major'; then major=1; fi
-              case "$head_branch" in renovate/major*) major=1 ;; esac
-              if printf '%s' "$title" | grep -qiE '\bmajor\b'; then major=1; fi
-              if [ "$major" = 0 ]; then
-                versions=$(printf '%s' "$title" \
-                  | grep -oiE '(from|to)[[:space:]]+v?[0-9]+(\.[0-9]+)*' \
-                  | grep -oE '[0-9]+(\.[0-9]+)*' || true)
-                from_major=$(printf '%s' "$versions" | sed -n '1p' | cut -d. -f1)
-                to_major=$(printf '%s' "$versions" | sed -n '2p' | cut -d. -f1)
-                if [ -n "$from_major" ] && [ -n "$to_major" ] \
-                    && [ "$from_major" != "$to_major" ]; then
-                  major=1
-                fi
-              fi
-              if [ "$major" = 0 ]; then
-                firsts=$(printf '%s' "$title" | grep -oE '[0-9]+(\.[0-9]+)*' | cut -d. -f1 | sort -u | head -2 || true)
-                if [ "$(printf '%s' "$firsts" | grep -c .)" -ge 2 ]; then
-                  major=1
-                fi
-              fi
-              if [ "$major" = 1 ]; then
+            if ! verdict=$(REPO="$REPO" PR="$pr" TITLE="$title" BODY="$body" \
+                LABELS="$labels" HEAD_BRANCH="$head_branch" FILES="$files" \
+                bash "$classifier"); then
+              echo "PR #$pr: dependency classification failed; holding"
+              continue
+            fi
+            case "$verdict" in
+              dep-major)
                 echo "PR #$pr is a major dependency update; waiting for human review"
                 continue
-              fi
-            fi
+                ;;
+              dep-hold)
+                echo "PR #$pr dependency update is not provably non-major; waiting for human review"
+                continue
+                ;;
+              dep|not-dep) ;;
+              *)
+                echo "PR #$pr: unexpected classification '$verdict'; holding"
+                continue
+                ;;
+            esac
 
             if [ "$EVENT_NAME" != "pull_request_review" ]; then
               reviews=$(gh api "repos/$REPO/pulls/$pr/reviews" --paginate | jq -s add)
@@ -251,6 +239,10 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app_token
         with:
@@ -306,45 +298,30 @@ jobs:
             echo "file list lookup failed; cannot classify, holding"
             exit 0
           fi
-          dep_manifest_re='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|pyproject\.toml|uv\.lock|requirements[^/]*\.txt|setup\.(py|cfg)|Pipfile|Pipfile\.lock|poetry\.lock|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile|Gemfile\.lock|composer\.(json|lock)|pom\.xml|[^/]*\.gradle(\.kts)?|Podfile|Podfile\.lock|\.terraform\.lock\.hcl)$|(^|/)\.github/workflows/[^/]+\.ya?ml$'
-          dep_pr=0
-          if printf '%s\n' "$labels" | grep -qix 'dependencies'; then
-            dep_pr=1
-          else
-            if ! author_type=$(gh api "repos/$REPO/pulls/$PR" --jq '.user.type' 2>/dev/null); then
-              author_type=unknown
-            fi
-            if [ "$author_type" != "User" ] && [ -n "$files" ] \
-                && printf '%s\n' "$files" | grep -qE "$dep_manifest_re"; then
-              dep_pr=1
-            fi
+          classifier="$GITHUB_WORKSPACE/.github/scripts/classify-dep-pr.sh"
+          if [ ! -f "$classifier" ]; then
+            echo "classify-dep-pr.sh is missing on the default branch; refusing merge"
+            exit 0
           fi
-          if [ "$dep_pr" = 1 ]; then
-            major=0
-            if printf '%s\n' "$labels" | grep -qiE '(^|[^a-z])major([^a-z]|$)'; then major=1; fi
-            if printf '%s' "$body" | grep -qiE 'version-update:[[:space:]]*semver-major|update-type:[[:space:]]*major'; then major=1; fi
-            case "$head_branch" in renovate/major*) major=1 ;; esac
-            if printf '%s' "$title" | grep -qiE '\bmajor\b'; then major=1; fi
-            if [ "$major" = 0 ]; then
-              versions=$(printf '%s' "$title" \
-                | grep -oiE '(from|to)[[:space:]]+v?[0-9]+(\.[0-9]+)*' \
-                | grep -oE '[0-9]+(\.[0-9]+)*' || true)
-              from_major=$(printf '%s' "$versions" | sed -n '1p' | cut -d. -f1)
-              to_major=$(printf '%s' "$versions" | sed -n '2p' | cut -d. -f1)
-              if [ -n "$from_major" ] && [ -n "$to_major" ] \
-                  && [ "$from_major" != "$to_major" ]; then
-                major=1
-              fi
-            fi
-            if [ "$major" = 0 ]; then
-              firsts=$(printf '%s' "$title" | grep -oE '[0-9]+(\.[0-9]+)*' | cut -d. -f1 | sort -u | head -2 || true)
-              if [ "$(printf '%s' "$firsts" | grep -c .)" -ge 2 ]; then
-                major=1
-              fi
-            fi
-            if [ "$major" = 1 ]; then
+          if ! verdict=$(REPO="$REPO" PR="$PR" TITLE="$title" BODY="$body" \
+              LABELS="$labels" HEAD_BRANCH="$head_branch" FILES="$files" \
+              bash "$classifier"); then
+            echo "dependency classification failed; refusing merge"
+            exit 0
+          fi
+          case "$verdict" in
+            dep-major)
               echo "PR #$PR is a major dependency update; refusing merge until a human merges it"
               exit 0
-            fi
-          fi
+              ;;
+            dep-hold)
+              echo "PR #$PR dependency update is not provably non-major; refusing merge"
+              exit 0
+              ;;
+            dep|not-dep) ;;
+            *)
+              echo "unexpected classification '$verdict'; refusing merge"
+              exit 0
+              ;;
+          esac
           gh pr merge -R "$REPO" "$PR" --squash --delete-branch --match-head-commit "$APPROVED_SHA"
