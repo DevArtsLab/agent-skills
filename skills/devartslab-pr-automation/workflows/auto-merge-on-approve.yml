@@ -61,7 +61,7 @@ jobs:
           WORKFLOW_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
         run: |
           load_pr() {
-            pr_json=$(gh pr view -R "$REPO" "$pr" --json state,headRefOid,isCrossRepository,reviewDecision,mergeStateStatus,author,headRefName,title,body,labels,files)
+            pr_json=$(gh pr view -R "$REPO" "$pr" --json state,headRefOid,isCrossRepository,reviewDecision,mergeStateStatus,author,headRefName,title,body,labels)
             state=$(printf '%s' "$pr_json" | jq -r .state)
             current_sha=$(printf '%s' "$pr_json" | jq -r .headRefOid)
             cross_repo=$(printf '%s' "$pr_json" | jq -r .isCrossRepository)
@@ -110,16 +110,18 @@ jobs:
             title=$(printf '%s' "$pr_json" | jq -r .title)
             body=$(printf '%s' "$pr_json" | jq -r '.body // ""')
             labels=$(printf '%s' "$pr_json" | jq -r '[.labels[].name] | join("\n")')
-            files=$(printf '%s' "$pr_json" | jq -r '[.files[].path] | join("\n")')
+            files=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[].filename' 2>/dev/null || true)
 
-            dep_manifest_re='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|pyproject\.toml|uv\.lock|requirements[^/]*\.txt|setup\.(py|cfg)|Pipfile|Pipfile\.lock|poetry\.lock|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile|Gemfile\.lock|composer\.(json|lock)|pom\.xml|[^/]*\.gradle(\.kts)?|Podfile|Podfile\.lock|dependabot\.(yml|yaml)|renovate\.json5?|\.terraform\.lock\.hcl)$'
+            dep_manifest_re='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|pyproject\.toml|uv\.lock|requirements[^/]*\.txt|setup\.(py|cfg)|Pipfile|Pipfile\.lock|poetry\.lock|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile|Gemfile\.lock|composer\.(json|lock)|pom\.xml|[^/]*\.gradle(\.kts)?|Podfile|Podfile\.lock|\.terraform\.lock\.hcl)$|(^|/)\.github/workflows/[^/]+\.ya?ml$'
+            dep_aux_re='(^|/)\.github/|(^|/)docs?/|(^|/)(CHANGELOG|CHANGES|HISTORY|NEWS|LICENSE|NOTICE|renovate\.json5?|dependabot\.(yml|yaml))(\.[^/]*)?$|\.(md|markdown|rst|adoc|txt)$'
             dep_pr=0
             if printf '%s\n' "$labels" | grep -qix 'dependencies'; then
               dep_pr=1
             else
               author_type=$(gh api "repos/$REPO/pulls/$pr" --jq '.user.type' 2>/dev/null || echo unknown)
               if [ "$author_type" = "Bot" ] && [ -n "$files" ] \
-                  && ! printf '%s\n' "$files" | grep -vqE "$dep_manifest_re"; then
+                  && printf '%s\n' "$files" | grep -qE "$dep_manifest_re" \
+                  && ! printf '%s\n' "$files" | grep -vqE "$dep_manifest_re|$dep_aux_re"; then
                 dep_pr=1
               fi
             fi
@@ -276,7 +278,7 @@ jobs:
             echo "Current trusted approval covers ${latest_approved:-none}; refusing merge"
             exit 0
           fi
-          pr_json=$(gh pr view -R "$REPO" "$PR" --json state,headRefOid,reviewDecision)
+          pr_json=$(gh pr view -R "$REPO" "$PR" --json state,headRefOid,reviewDecision,title,body,labels,headRefName)
           state=$(printf '%s' "$pr_json" | jq -r .state)
           current_sha=$(printf '%s' "$pr_json" | jq -r .headRefOid)
           review_decision=$(printf '%s' "$pr_json" | jq -r .reviewDecision)
@@ -291,5 +293,52 @@ jobs:
           if [ "$current_sha" != "$APPROVED_SHA" ]; then
             echo "PR head changed to $current_sha; refusing merge"
             exit 0
+          fi
+
+          title=$(printf '%s' "$pr_json" | jq -r .title)
+          body=$(printf '%s' "$pr_json" | jq -r '.body // ""')
+          head_branch=$(printf '%s' "$pr_json" | jq -r .headRefName)
+          labels=$(printf '%s' "$pr_json" | jq -r '[.labels[].name] | join("\n")')
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' 2>/dev/null || true)
+          dep_manifest_re='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|pyproject\.toml|uv\.lock|requirements[^/]*\.txt|setup\.(py|cfg)|Pipfile|Pipfile\.lock|poetry\.lock|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile|Gemfile\.lock|composer\.(json|lock)|pom\.xml|[^/]*\.gradle(\.kts)?|Podfile|Podfile\.lock|\.terraform\.lock\.hcl)$|(^|/)\.github/workflows/[^/]+\.ya?ml$'
+          dep_aux_re='(^|/)\.github/|(^|/)docs?/|(^|/)(CHANGELOG|CHANGES|HISTORY|NEWS|LICENSE|NOTICE|renovate\.json5?|dependabot\.(yml|yaml))(\.[^/]*)?$|\.(md|markdown|rst|adoc|txt)$'
+          dep_pr=0
+          if printf '%s\n' "$labels" | grep -qix 'dependencies'; then
+            dep_pr=1
+          else
+            author_type=$(gh api "repos/$REPO/pulls/$PR" --jq '.user.type' 2>/dev/null || echo unknown)
+            if [ "$author_type" = "Bot" ] && [ -n "$files" ] \
+                && printf '%s\n' "$files" | grep -qE "$dep_manifest_re" \
+                && ! printf '%s\n' "$files" | grep -vqE "$dep_manifest_re|$dep_aux_re"; then
+              dep_pr=1
+            fi
+          fi
+          if [ "$dep_pr" = 1 ]; then
+            major=0
+            if printf '%s\n' "$labels" | grep -qiE '(^|[^a-z])major([^a-z]|$)'; then major=1; fi
+            if printf '%s' "$body" | grep -qiE 'version-update:[[:space:]]*semver-major|update-type:[[:space:]]*major'; then major=1; fi
+            case "$head_branch" in renovate/major*) major=1 ;; esac
+            if printf '%s' "$title" | grep -qiE '\bmajor\b'; then major=1; fi
+            if [ "$major" = 0 ]; then
+              versions=$(printf '%s' "$title" \
+                | grep -oiE '(from|to)[[:space:]]+v?[0-9]+(\.[0-9]+)*' \
+                | grep -oE '[0-9]+(\.[0-9]+)*' || true)
+              from_major=$(printf '%s' "$versions" | sed -n '1p' | cut -d. -f1)
+              to_major=$(printf '%s' "$versions" | sed -n '2p' | cut -d. -f1)
+              if [ -n "$from_major" ] && [ -n "$to_major" ] \
+                  && [ "$from_major" != "$to_major" ]; then
+                major=1
+              fi
+            fi
+            if [ "$major" = 0 ]; then
+              firsts=$(printf '%s' "$title" | grep -oE '[0-9]+(\.[0-9]+)*' | cut -d. -f1 | sort -u | head -2 || true)
+              if [ "$(printf '%s' "$firsts" | grep -c .)" -ge 2 ]; then
+                major=1
+              fi
+            fi
+            if [ "$major" = 1 ]; then
+              echo "PR #$PR is a major dependency update; refusing merge until a human merges it"
+              exit 0
+            fi
           fi
           gh pr merge -R "$REPO" "$PR" --squash --delete-branch --match-head-commit "$APPROVED_SHA"

@@ -7,7 +7,9 @@ permissions:
 
 jobs:
   test:
-    if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
+    if: >-
+      (github.event_name != 'push' || github.ref_name == github.event.repository.default_branch) &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -17,7 +19,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if find . -name node_modules -prune -o -name package.json -print -quit | grep -q .; then
+          if find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
+              -o -name package.json -print -quit | grep -q .; then
             echo "node=true" >> "$GITHUB_OUTPUT"
           else
             echo "node=false" >> "$GITHUB_OUTPUT"
@@ -46,7 +49,7 @@ jobs:
                 parent=$(dirname "$parent")
                 if [ -f "$parent/pnpm-workspace.yaml" ] \
                     || { [ -f "$parent/package.json" ] \
-                         && grep -q '"workspaces"[[:space:]]*:' "$parent/package.json"; }; then
+                         && jq -e '.workspaces != null' "$parent/package.json" >/dev/null 2>&1; }; then
                   covered=1
                   break
                 fi
@@ -82,7 +85,8 @@ jobs:
               fi
             )
             echo "::endgroup::"
-          done < <(find . -name node_modules -prune -o -name package.json -print | sort)
+          done < <(find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
+              -o -name package.json -print | sort)
 
       - name: Python ecosystem
         if: steps.detect.outputs.python == 'true'
