@@ -110,18 +110,21 @@ jobs:
             title=$(printf '%s' "$pr_json" | jq -r .title)
             body=$(printf '%s' "$pr_json" | jq -r '.body // ""')
             labels=$(printf '%s' "$pr_json" | jq -r '[.labels[].name] | join("\n")')
-            files=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[].filename' 2>/dev/null || true)
+            if ! files=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[].filename' 2>/dev/null); then
+              echo "PR #$pr: file list lookup failed; cannot classify, holding"
+              continue
+            fi
 
             dep_manifest_re='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|pyproject\.toml|uv\.lock|requirements[^/]*\.txt|setup\.(py|cfg)|Pipfile|Pipfile\.lock|poetry\.lock|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile|Gemfile\.lock|composer\.(json|lock)|pom\.xml|[^/]*\.gradle(\.kts)?|Podfile|Podfile\.lock|\.terraform\.lock\.hcl)$|(^|/)\.github/workflows/[^/]+\.ya?ml$'
-            dep_aux_re='(^|/)\.github/|(^|/)docs?/|(^|/)(CHANGELOG|CHANGES|HISTORY|NEWS|LICENSE|NOTICE|renovate\.json5?|dependabot\.(yml|yaml))(\.[^/]*)?$|\.(md|markdown|rst|adoc|txt)$'
             dep_pr=0
             if printf '%s\n' "$labels" | grep -qix 'dependencies'; then
               dep_pr=1
             else
-              author_type=$(gh api "repos/$REPO/pulls/$pr" --jq '.user.type' 2>/dev/null || echo unknown)
-              if [ "$author_type" = "Bot" ] && [ -n "$files" ] \
-                  && printf '%s\n' "$files" | grep -qE "$dep_manifest_re" \
-                  && ! printf '%s\n' "$files" | grep -vqE "$dep_manifest_re|$dep_aux_re"; then
+              if ! author_type=$(gh api "repos/$REPO/pulls/$pr" --jq '.user.type' 2>/dev/null); then
+                author_type=unknown
+              fi
+              if [ "$author_type" != "User" ] && [ -n "$files" ] \
+                  && printf '%s\n' "$files" | grep -qE "$dep_manifest_re"; then
                 dep_pr=1
               fi
             fi
@@ -299,17 +302,20 @@ jobs:
           body=$(printf '%s' "$pr_json" | jq -r '.body // ""')
           head_branch=$(printf '%s' "$pr_json" | jq -r .headRefName)
           labels=$(printf '%s' "$pr_json" | jq -r '[.labels[].name] | join("\n")')
-          files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' 2>/dev/null || true)
+          if ! files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' 2>/dev/null); then
+            echo "file list lookup failed; cannot classify, holding"
+            exit 0
+          fi
           dep_manifest_re='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|pyproject\.toml|uv\.lock|requirements[^/]*\.txt|setup\.(py|cfg)|Pipfile|Pipfile\.lock|poetry\.lock|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile|Gemfile\.lock|composer\.(json|lock)|pom\.xml|[^/]*\.gradle(\.kts)?|Podfile|Podfile\.lock|\.terraform\.lock\.hcl)$|(^|/)\.github/workflows/[^/]+\.ya?ml$'
-          dep_aux_re='(^|/)\.github/|(^|/)docs?/|(^|/)(CHANGELOG|CHANGES|HISTORY|NEWS|LICENSE|NOTICE|renovate\.json5?|dependabot\.(yml|yaml))(\.[^/]*)?$|\.(md|markdown|rst|adoc|txt)$'
           dep_pr=0
           if printf '%s\n' "$labels" | grep -qix 'dependencies'; then
             dep_pr=1
           else
-            author_type=$(gh api "repos/$REPO/pulls/$PR" --jq '.user.type' 2>/dev/null || echo unknown)
-            if [ "$author_type" = "Bot" ] && [ -n "$files" ] \
-                && printf '%s\n' "$files" | grep -qE "$dep_manifest_re" \
-                && ! printf '%s\n' "$files" | grep -vqE "$dep_manifest_re|$dep_aux_re"; then
+            if ! author_type=$(gh api "repos/$REPO/pulls/$PR" --jq '.user.type' 2>/dev/null); then
+              author_type=unknown
+            fi
+            if [ "$author_type" != "User" ] && [ -n "$files" ] \
+                && printf '%s\n' "$files" | grep -qE "$dep_manifest_re"; then
               dep_pr=1
             fi
           fi
