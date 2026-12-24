@@ -98,6 +98,27 @@ jobs:
               done
               [ "$has_codeowners" = 1 ] || missing+=(".github/CODEOWNERS")
             fi
+            if [ "$lookup_failed" = 0 ]; then
+              if remote_exists "$repo" ".github/ci-allow-no-ecosystem"; then sentinel_rc=0; else sentinel_rc=$?; fi
+              case $sentinel_rc in
+                0) ;;
+                1)
+                  def_branch=$(gh api "repos/$ORG/$repo" --jq .default_branch) || lookup_failed=1
+                  tree_paths=""
+                  if [ "$lookup_failed" = 0 ]; then
+                    tree_paths=$(gh api "repos/$ORG/$repo/git/trees/$def_branch?recursive=1" \
+                      --jq '.tree[].path') || lookup_failed=1
+                  fi
+                  if [ "$lookup_failed" = 0 ] \
+                      && ! printf '%s\n' "$tree_paths" \
+                      | grep -vE '(^|/)(node_modules|\.venv)/' \
+                      | grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$'; then
+                    missing+=(".github/ci-allow-no-ecosystem")
+                  fi
+                  ;;
+                *) lookup_failed=1 ;;
+              esac
+            fi
             if [ "$lookup_failed" = 1 ]; then
               echo "ERROR $repo: content lookup failed; skipping"
               continue
@@ -118,22 +139,13 @@ jobs:
                 gh api -X POST "repos/$ORG/$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$base_sha" >/dev/null
               fi
 
-              sentinel_needed=0
-              case " ${missing[*]} " in
-                *" workflows/ci.yml "*)
-                  eco=0
-                  for probe in package.json pyproject.toml requirements.txt setup.py go.mod Cargo.toml; do
-                    if remote_exists "$repo" "$probe"; then eco=1; break; fi
-                  done
-                  [ "$eco" = 1 ] || sentinel_needed=1
-                  ;;
-              esac
-
               for f in "${missing[@]}"; do
                 dest=$(target_path "$f")
                 if [ "$f" = ".github/CODEOWNERS" ]; then
                   content=$(printf '/.github/workflows/ @%s\n/.github/ci-allow-no-ecosystem @%s\n' \
                     "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER")
+                elif [ "$f" = ".github/ci-allow-no-ecosystem" ]; then
+                  content=""
                 else
                   content=$(cat "$SKILL_DIR/$f")
                 fi
@@ -142,13 +154,6 @@ jobs:
                   -f branch="$branch" \
                   -f content="$(printf '%s' "$content" | base64)" >/dev/null
               done
-
-              if [ "$sentinel_needed" = 1 ]; then
-                gh api -X PUT "repos/$ORG/$repo/contents/.github/ci-allow-no-ecosystem" \
-                  -f message="fleet-sync: allowlist no-ecosystem repo for ci gate" \
-                  -f branch="$branch" \
-                  -f content="$(printf '' | base64)" >/dev/null
-              fi
 
               existing_pr=$(gh pr list -R "$ORG/$repo" --base "$def" \
                 --head "$ORG:$branch" --state open --limit 1 \

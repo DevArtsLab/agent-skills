@@ -61,7 +61,7 @@ jobs:
           WORKFLOW_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
         run: |
           load_pr() {
-            pr_json=$(gh pr view -R "$REPO" "$pr" --json state,headRefOid,isCrossRepository,reviewDecision,mergeStateStatus,author,headRefName,title)
+            pr_json=$(gh pr view -R "$REPO" "$pr" --json state,headRefOid,isCrossRepository,reviewDecision,mergeStateStatus,author,headRefName,title,body,labels,files)
             state=$(printf '%s' "$pr_json" | jq -r .state)
             current_sha=$(printf '%s' "$pr_json" | jq -r .headRefOid)
             cross_repo=$(printf '%s' "$pr_json" | jq -r .isCrossRepository)
@@ -108,34 +108,50 @@ jobs:
             author=$(printf '%s' "$pr_json" | jq -r .author.login)
             head_branch=$(printf '%s' "$pr_json" | jq -r .headRefName)
             title=$(printf '%s' "$pr_json" | jq -r .title)
-            case "$author" in
-              dependabot\[bot\]|renovate\[bot\])
-                major=0
-                case "$head_branch" in renovate/major*) major=1 ;; esac
-                if printf '%s' "$title" | grep -qiE '\bmajor\b'; then major=1; fi
-                if [ "$major" = 0 ]; then
-                  versions=$(printf '%s' "$title" \
-                    | grep -oiE '(from|to)[[:space:]]+v?[0-9]+(\.[0-9]+)*' \
-                    | grep -oE '[0-9]+(\.[0-9]+)*')
-                  from_major=$(printf '%s' "$versions" | sed -n '1p' | cut -d. -f1)
-                  to_major=$(printf '%s' "$versions" | sed -n '2p' | cut -d. -f1)
-                  if [ -n "$from_major" ] && [ -n "$to_major" ] \
-                      && [ "$from_major" != "$to_major" ]; then
-                    major=1
-                  fi
+            body=$(printf '%s' "$pr_json" | jq -r '.body // ""')
+            labels=$(printf '%s' "$pr_json" | jq -r '[.labels[].name] | join("\n")')
+            files=$(printf '%s' "$pr_json" | jq -r '[.files[].path] | join("\n")')
+
+            dep_manifest_re='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|pyproject\.toml|uv\.lock|requirements[^/]*\.txt|setup\.(py|cfg)|Pipfile|Pipfile\.lock|poetry\.lock|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile|Gemfile\.lock|composer\.(json|lock)|pom\.xml|[^/]*\.gradle(\.kts)?|Podfile|Podfile\.lock|dependabot\.(yml|yaml)|renovate\.json5?|\.terraform\.lock\.hcl)$'
+            dep_pr=0
+            if printf '%s\n' "$labels" | grep -qix 'dependencies'; then
+              dep_pr=1
+            else
+              author_type=$(gh api "repos/$REPO/pulls/$pr" --jq '.user.type' 2>/dev/null || echo unknown)
+              if [ "$author_type" = "Bot" ] && [ -n "$files" ] \
+                  && ! printf '%s\n' "$files" | grep -vqE "$dep_manifest_re"; then
+                dep_pr=1
+              fi
+            fi
+
+            if [ "$dep_pr" = 1 ]; then
+              major=0
+              if printf '%s\n' "$labels" | grep -qiE '(^|[^a-z])major([^a-z]|$)'; then major=1; fi
+              if printf '%s' "$body" | grep -qiE 'version-update:[[:space:]]*semver-major|update-type:[[:space:]]*major'; then major=1; fi
+              case "$head_branch" in renovate/major*) major=1 ;; esac
+              if printf '%s' "$title" | grep -qiE '\bmajor\b'; then major=1; fi
+              if [ "$major" = 0 ]; then
+                versions=$(printf '%s' "$title" \
+                  | grep -oiE '(from|to)[[:space:]]+v?[0-9]+(\.[0-9]+)*' \
+                  | grep -oE '[0-9]+(\.[0-9]+)*' || true)
+                from_major=$(printf '%s' "$versions" | sed -n '1p' | cut -d. -f1)
+                to_major=$(printf '%s' "$versions" | sed -n '2p' | cut -d. -f1)
+                if [ -n "$from_major" ] && [ -n "$to_major" ] \
+                    && [ "$from_major" != "$to_major" ]; then
+                  major=1
                 fi
-                if [ "$major" = 0 ]; then
-                  firsts=$(printf '%s' "$title" | grep -oE '[0-9]+(\.[0-9]+)*' | cut -d. -f1 | sort -u | head -2)
-                  if [ "$(printf '%s' "$firsts" | grep -c .)" -ge 2 ]; then
-                    major=1
-                  fi
+              fi
+              if [ "$major" = 0 ]; then
+                firsts=$(printf '%s' "$title" | grep -oE '[0-9]+(\.[0-9]+)*' | cut -d. -f1 | sort -u | head -2 || true)
+                if [ "$(printf '%s' "$firsts" | grep -c .)" -ge 2 ]; then
+                  major=1
                 fi
-                if [ "$major" = 1 ]; then
-                  echo "PR #$pr is a major dependency update; waiting for human review"
-                  continue
-                fi
-                ;;
-            esac
+              fi
+              if [ "$major" = 1 ]; then
+                echo "PR #$pr is a major dependency update; waiting for human review"
+                continue
+              fi
+            fi
 
             if [ "$EVENT_NAME" != "pull_request_review" ]; then
               reviews=$(gh api "repos/$REPO/pulls/$pr/reviews" --paginate | jq -s add)

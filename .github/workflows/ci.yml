@@ -7,6 +7,7 @@ permissions:
 
 jobs:
   test:
+    if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,16 +38,20 @@ jobs:
           corepack enable
           while IFS= read -r manifest; do
             dir=$(dirname "$manifest")
-            parent="$dir"
             covered=0
-            while [ "$parent" != "." ]; do
-              parent=$(dirname "$parent")
-              if [ -f "$parent/pnpm-workspace.yaml" ] || [ -f "$parent/pnpm-lock.yaml" ] \
-                  || [ -f "$parent/package-lock.json" ] || [ -f "$parent/yarn.lock" ]; then
-                covered=1
-                break
-              fi
-            done
+            if [ ! -f "$dir/pnpm-lock.yaml" ] && [ ! -f "$dir/package-lock.json" ] \
+                && [ ! -f "$dir/yarn.lock" ]; then
+              parent="$dir"
+              while [ "$parent" != "." ]; do
+                parent=$(dirname "$parent")
+                if [ -f "$parent/pnpm-workspace.yaml" ] \
+                    || { [ -f "$parent/package.json" ] \
+                         && grep -q '"workspaces"[[:space:]]*:' "$parent/package.json"; }; then
+                  covered=1
+                  break
+                fi
+              done
+            fi
             if [ "$covered" = 1 ]; then
               echo "::notice::skipping $dir; covered by workspace or lockfile root"
               continue
@@ -90,13 +95,18 @@ jobs:
             echo "::group::$dir"
             (
               cd "$dir"
-              if [ -f pyproject.toml ]; then
+              if [ -f pyproject.toml ] && [ -f uv.lock ]; then
                 uv sync --locked
-              elif compgen -G 'requirements*.txt' >/dev/null; then
+              elif [ -f pyproject.toml ] || compgen -G 'requirements*.txt' >/dev/null; then
                 uv venv .venv
-                for req in requirements*.txt; do
-                  uv pip install -r "$req" --python .venv
-                done
+                if [ -f pyproject.toml ] && grep -q '^\[project\]' pyproject.toml; then
+                  uv pip install -e . --python .venv
+                fi
+                if compgen -G 'requirements*.txt' >/dev/null; then
+                  for req in requirements*.txt; do
+                    uv pip install -r "$req" --python .venv
+                  done
+                fi
               fi
               if find . \( -name .venv -o -name node_modules \) -prune \
                   -o \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
