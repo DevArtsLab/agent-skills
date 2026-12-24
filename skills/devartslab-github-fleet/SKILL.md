@@ -3,7 +3,7 @@ name: devartslab-github-fleet
 description: Enforce lab GitHub repo hygiene across the org (default-branch protection rulesets). Use when creating GitHub repos, auditing branch protection, checking ruleset drift, or questions about repo governance (force-push, deletion, PR requirements).
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-06 | last_updated: 2026-12-17 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-06 | last_updated: 2026-12-23 -->
 
 # GitHub Fleet Policy
 
@@ -13,7 +13,7 @@ description: Enforce lab GitHub repo hygiene across the org (default-branch prot
 
 - `deletion`: default branch cannot be deleted
 - `non_fast_forward`: force pushes to the default branch are rejected
-- `pull_request`: 1 approving review required; extra approval for unattributed changes
+- `pull_request`: 1 approving review required; pushes dismiss stale reviews, the latest push needs approval, and unattributed changes need extra approval
 - `required_status_checks`: the `test` check (blueprint `ci.yml`) must pass
 - Bypass actors: `APP_ACTOR_ID` and `OWNER_ACTOR_ID` env values only, pull_request mode; unset values emit no actor IDs
 - Targets `~DEFAULT_BRANCH`, so it follows whatever branch is default (main, master, v1, ...)
@@ -58,13 +58,14 @@ Standard write-back pattern (reference: tool-github-export `export.yml`):
 
 1. `permissions`: `contents: write` + `pull-requests: write`
 2. Commit to `some-prefix-${{ github.run_id }}`, push that branch
-3. `gh pr create`, then `gh pr merge --auto --squash --delete-branch`
+3. `gh pr create`, then `gh pr merge --auto --squash --delete-branch --match-head-commit <pushed head sha>`
 
 - `--auto` is required, not optional: plain `gh pr merge` lands instantly and skips review and checks.
 - Auto-merge waits for the ruleset's required `test` check, which the blueprint `ci.yml` provides; `apply` enables the repo's Allow auto-merge setting.
+- Approval-triggered merges must not queue native auto-merge: wait until the PR is mergeable, then run synchronous `gh pr merge --match-head-commit <approved sha>` so GitHub validates the head at merge time.
 - PR creation also needs a token allowed to merge: the lab automation GitHub App via `actions/create-github-app-token` when `GITHUB_TOKEN` is insufficient.
 
-- `check` audits this: on strict repos it warns when a workflow pushes to default without a PR (will fail GH013), merges without `--auto` (merge bypasses checks), or merges PRs while the ruleset lacks `required_status_checks` (nothing to wait for).
+- `check` audits this: on strict repos it warns when a workflow pushes to default without a PR (will fail GH013), merges without `--match-head-commit`, or merges PRs while the ruleset lacks `required_status_checks` (nothing to wait for).
 
 ## When to run
 

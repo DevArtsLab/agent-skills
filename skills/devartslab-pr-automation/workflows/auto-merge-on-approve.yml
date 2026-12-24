@@ -3,34 +3,136 @@ name: auto-merge-on-approve
 on:
   pull_request_review:
     types: [submitted]
+  check_run:
+    types: [completed]
 
 permissions:
   contents: read
+  pull-requests: read
+  checks: read
+
+concurrency:
+  group: auto-merge-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   merge:
     if: >-
-      github.event.review.state == 'approved' &&
       vars.TRUSTED_APPROVERS != '' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      (
+        (
+          github.event_name == 'pull_request_review' &&
+          github.event.review.state == 'approved' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        ) ||
+        (
+          github.event_name == 'check_run' &&
+          github.event.check_run.conclusion == 'success'
+        )
+      )
     runs-on: ubuntu-latest
     steps:
-      - name: Check approver trust
+      - name: Resolve approved PR
+        id: approved
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPROVERS: ${{ vars.TRUSTED_APPROVERS }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
           REVIEWER: ${{ github.event.review.user.login }}
+          REVIEW_PR: ${{ github.event.pull_request.number }}
+          REVIEW_SHA: ${{ github.event.review.commit_id }}
+          CHECK_PRS: ${{ toJSON(github.event.check_run.pull_requests) }}
         run: |
+          load_pr() {
+            pr_json=$(gh pr view -R "$REPO" "$pr" --json state,headRefOid,isCrossRepository,reviewDecision,mergeStateStatus)
+            state=$(printf '%s' "$pr_json" | jq -r .state)
+            current_sha=$(printf '%s' "$pr_json" | jq -r .headRefOid)
+            cross_repo=$(printf '%s' "$pr_json" | jq -r .isCrossRepository)
+            review_decision=$(printf '%s' "$pr_json" | jq -r .reviewDecision)
+            merge_state=$(printf '%s' "$pr_json" | jq -r .mergeStateStatus)
+          }
+
           echo "$APPROVERS" | jq -e 'type == "array"' >/dev/null || {
             echo "TRUSTED_APPROVERS must be a JSON array of logins"
             exit 1
           }
-          echo "$APPROVERS" | jq -e --arg r "$REVIEWER" 'index($r)' >/dev/null || {
-            echo "$REVIEWER is not a trusted approver"
-            exit 1
-          }
+
+          pr=""
+          approved_sha=""
+          if [ "$EVENT_NAME" = "pull_request_review" ]; then
+            echo "$APPROVERS" | jq -e --arg r "$REVIEWER" 'index($r)' >/dev/null || {
+              echo "$REVIEWER is not a trusted approver"
+              exit 1
+            }
+            pr="$REVIEW_PR"
+            approved_sha="$REVIEW_SHA"
+            if [ -z "$approved_sha" ]; then
+              echo "Review payload has no commit id; refusing merge"
+              exit 1
+            fi
+          else
+            pr=$(printf '%s' "$CHECK_PRS" | jq -r --arg repo "$REPO" \
+              '[.[] | select(.head.repo.full_name == $repo) | .number][0] // empty')
+            if [ -z "$pr" ]; then
+              echo "Check run is not attached to a same-repo PR"
+              exit 0
+            fi
+          fi
+
+          load_pr
+          if [ "$state" != "OPEN" ] || [ "$cross_repo" = "true" ]; then
+            echo "PR #$pr is not an open same-repo PR"
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" != "pull_request_review" ]; then
+            reviews=$(gh api "repos/$REPO/pulls/$pr/reviews" --paginate | jq -s add)
+            approved_sha=$(printf '%s' "$reviews" | jq -r --argjson approvers "$APPROVERS" \
+              '[.[] | select(.state == "APPROVED")
+                   | . as $review
+                   | select($approvers | index($review.user.login))]
+               | sort_by(.submitted_at) | last | .commit_id // empty')
+            if [ -z "$approved_sha" ]; then
+              echo "PR #$pr has no trusted approval"
+              exit 0
+            fi
+          fi
+
+          if [ "$current_sha" != "$approved_sha" ]; then
+            echo "Approval covers $approved_sha but PR head is $current_sha; refusing merge"
+            exit 0
+          fi
+          if [ "$review_decision" != "APPROVED" ]; then
+            echo "PR #$pr review decision is $review_decision; waiting"
+            exit 0
+          fi
+
+          for _ in 1 2 3 4 5 6; do
+            case "$merge_state" in
+              CLEAN|UNSTABLE|HAS_HOOKS) break ;;
+            esac
+            sleep 10
+            load_pr
+            if [ "$current_sha" != "$approved_sha" ]; then
+              echo "PR head changed to $current_sha; refusing merge"
+              exit 0
+            fi
+          done
+          case "$merge_state" in
+            CLEAN|UNSTABLE|HAS_HOOKS) ;;
+            *)
+              echo "PR #$pr merge state is $merge_state; waiting for the next check completion"
+              exit 0
+              ;;
+          esac
+
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          echo "approved_sha=$approved_sha" >> "$GITHUB_OUTPUT"
 
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        id: app-token
+        id: app_token
+        if: steps.approved.outputs.pr != ''
         with:
           app-id: ${{ vars.LAB_AUTOMATION_APP_ID }}
           private-key: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
@@ -38,19 +140,16 @@ jobs:
           permission-pull-requests: write
 
       - name: Merge approved PR
+        if: steps.approved.outputs.pr != ''
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          APPROVED_SHA: ${{ github.event.review.commit_id }}
-          CURRENT_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ steps.approved.outputs.pr }}
+          APPROVED_SHA: ${{ steps.approved.outputs.approved_sha }}
         run: |
-          if [ -z "$APPROVED_SHA" ]; then
-            echo "Review payload has no commit id; refusing auto-merge"
-            exit 1
+          current_sha=$(gh pr view -R "$REPO" "$PR" --json headRefOid --jq .headRefOid)
+          if [ "$current_sha" != "$APPROVED_SHA" ]; then
+            echo "PR head changed to $current_sha; refusing merge"
+            exit 0
           fi
-          if [ "$APPROVED_SHA" != "$CURRENT_SHA" ]; then
-            echo "Approval covers $APPROVED_SHA but PR head is $CURRENT_SHA; refusing auto-merge"
-            exit 1
-          fi
-          gh pr merge -R "$REPO" "$PR" --squash --auto --delete-branch --match-head-commit "$APPROVED_SHA"
+          gh pr merge -R "$REPO" "$PR" --squash --delete-branch --match-head-commit "$APPROVED_SHA"
