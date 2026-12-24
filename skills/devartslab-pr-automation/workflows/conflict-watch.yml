@@ -30,6 +30,8 @@ jobs:
           REPO: ${{ github.repository }}
           BASE: ${{ github.event.repository.default_branch }}
         run: |
+          BASE="${BASE:-$(gh api "repos/$REPO" --jq .default_branch)}"
+
           list_prs() {
             gh pr list -R "$REPO" --state open --base "$BASE" --limit 200 \
               --json number,mergeable,labels
