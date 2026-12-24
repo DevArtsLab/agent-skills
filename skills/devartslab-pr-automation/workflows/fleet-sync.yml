@@ -62,17 +62,20 @@ jobs:
           files=(
             workflows/auto-pr.yml
             workflows/auto-merge-on-approve.yml
+            workflows/ci.yml
             workflows/conflict-watch.yml
           )
 
-          repos=$(gh api --paginate "orgs/$ORG/repos" \
-            --jq ".[] | select(.fork | not) | select(.archived | not) | .name")
+          repos=$(gh api --paginate installation/repositories \
+            --jq '.repositories[] | select(.owner.login == env.ORG) | select(.fork | not) | select(.archived | not) | .name')
           if [ -f .github/fleet-exclude.txt ]; then
             repos=$(printf '%s\n' "$repos" \
               | grep -vxF -f <(grep -vE '^[[:space:]]*(#|$)' .github/fleet-exclude.txt) || true)
           fi
 
           for repo in $repos; do
+          (
+            set -euo pipefail
             missing=()
             lookup_failed=0
             for f in "${files[@]}"; do
@@ -147,4 +150,5 @@ jobs:
                 -R "$ORG/$repo" --body '["devin-ai-integration[bot]"]' >/dev/null 2>&1; then
               echo "WARN  $repo: could not set AUTO_MERGE_DISMISS_REVIEWERS (app needs Variables: write, or set manually)"
             fi
+          ) || echo "WARN  $repo: sync failed; continuing"
           done

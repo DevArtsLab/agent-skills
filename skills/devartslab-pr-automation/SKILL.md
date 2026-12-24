@@ -3,13 +3,13 @@ name: devartslab-pr-automation
 description: Lab PR automation chain - push opens a PR via the lab GitHub App, CI runs, a trusted approval auto-merges. Use when wiring PR automation into a repo, rolling the pattern to new repos, debugging merge/approval gates, or questions about the automation app, trusted approvers, ruleset bypass actors, or git-sync/git-sweep.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-13 | last_updated: 2026-12-23 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-13 | last_updated: 2026-12-24 -->
 
 # Lab PR Automation
 
 - Org policy: `GITHUB_TOKEN` cannot create or approve PRs in any lab org repo.
 - PR creation and merging use the lab's PR-automation GitHub App (named `<brand.slug>-pr-automation`); conflict-watch label/comment sweeps use `GITHUB_TOKEN`.
-- Copy automation workflows only from `workflows/` in this skill: `auto-pr.yml`, `auto-merge-on-approve.yml`, `conflict-watch.yml`; never copy a repo's checked-in files.
+- Copy automation workflows only from `workflows/` in this skill: `auto-pr.yml`, `auto-merge-on-approve.yml`, `ci.yml`, `conflict-watch.yml`; never copy a repo's checked-in files.
 
 ## The app
 
