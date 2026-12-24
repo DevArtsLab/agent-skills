@@ -158,11 +158,32 @@ jobs:
       - name: Merge approved PR
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
+          APPROVERS: ${{ vars.TRUSTED_APPROVERS }}
           REPO: ${{ github.repository }}
           PR: ${{ needs.resolve.outputs.pr }}
           APPROVED_SHA: ${{ needs.resolve.outputs.approved_sha }}
         run: |
-          current_sha=$(gh pr view -R "$REPO" "$PR" --json headRefOid --jq .headRefOid)
+          echo "$APPROVERS" | jq -e 'type == "array"' >/dev/null || {
+            echo "TRUSTED_APPROVERS must be a JSON array of logins"
+            exit 1
+          }
+          reviews=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate | jq -s add)
+          latest_approved=$(printf '%s' "$reviews" | jq -r --argjson approvers "$APPROVERS" \
+            '[.[] | select(.state == "APPROVED")
+                 | . as $review
+                 | select($approvers | index($review.user.login))]
+             | sort_by(.submitted_at) | last | .commit_id // empty')
+          if [ "$latest_approved" != "$APPROVED_SHA" ]; then
+            echo "Current trusted approval covers ${latest_approved:-none}; refusing merge"
+            exit 0
+          fi
+          pr_json=$(gh pr view -R "$REPO" "$PR" --json headRefOid,reviewDecision)
+          current_sha=$(printf '%s' "$pr_json" | jq -r .headRefOid)
+          review_decision=$(printf '%s' "$pr_json" | jq -r .reviewDecision)
+          if [ "$review_decision" != "APPROVED" ]; then
+            echo "PR review decision is $review_decision; refusing merge"
+            exit 0
+          fi
           if [ "$current_sha" != "$APPROVED_SHA" ]; then
             echo "PR head changed to $current_sha; refusing merge"
             exit 0
