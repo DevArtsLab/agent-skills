@@ -118,10 +118,22 @@ jobs:
                 gh api -X POST "repos/$ORG/$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$base_sha" >/dev/null
               fi
 
+              sentinel_needed=0
+              case " ${missing[*]} " in
+                *" workflows/ci.yml "*)
+                  eco=0
+                  for probe in package.json pyproject.toml requirements.txt setup.py go.mod Cargo.toml; do
+                    if remote_exists "$repo" "$probe"; then eco=1; break; fi
+                  done
+                  [ "$eco" = 1 ] || sentinel_needed=1
+                  ;;
+              esac
+
               for f in "${missing[@]}"; do
                 dest=$(target_path "$f")
                 if [ "$f" = ".github/CODEOWNERS" ]; then
-                  content="/.github/workflows/ @${OWNER:?set FLEET_OWNER repo variable}"
+                  content=$(printf '/.github/workflows/ @%s\n/.github/ci-allow-no-ecosystem @%s\n' \
+                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER")
                 else
                   content=$(cat "$SKILL_DIR/$f")
                 fi
@@ -130,6 +142,13 @@ jobs:
                   -f branch="$branch" \
                   -f content="$(printf '%s' "$content" | base64)" >/dev/null
               done
+
+              if [ "$sentinel_needed" = 1 ]; then
+                gh api -X PUT "repos/$ORG/$repo/contents/.github/ci-allow-no-ecosystem" \
+                  -f message="fleet-sync: allowlist no-ecosystem repo for ci gate" \
+                  -f branch="$branch" \
+                  -f content="$(printf '' | base64)" >/dev/null
+              fi
 
               existing_pr=$(gh pr list -R "$ORG/$repo" --base "$def" \
                 --head "$ORG:$branch" --state open --limit 1 \

@@ -27,7 +27,7 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 ## The chain (in order)
 
 - `auto-pr.yml` (push to feature branch): opens a PR via the app; skips renovate, dependabot, factory branches plus branches matching `AUTO_PR_SKIP_BRANCHES`; checks for an existing open PR before minting the app token, treats a missing branch as benign, then skips branches with no commits ahead through URL-encoded compare refs.
-- `ci.yml`: a repo-appropriate check emits the required `test` status on the PR; repos without a project test command use a minimal successful `test` job.
+- `ci.yml`: detects Node and Python ecosystems recursively, installs locked dependencies, and runs declared build/test scripts; repos with no recognized ecosystem fail closed unless they carry an empty `.github/ci-allow-no-ecosystem` sentinel.
 - `auto-merge-on-approve.yml` (pull_request_review submitted, check_run or workflow_run completed): job runs only for same-repo PRs when `TRUSTED_APPROVERS` is set; a resolver validates the JSON array, exact-matches the reviewer, resolves the latest trusted approval on check completion, refuses a missing or stale review commit, waits for a mergeable state, then a per-PR merge job revalidates the current trusted approval and runs a synchronous squash merge with `gh pr merge --squash --delete-branch --match-head-commit <review commit sha>`; it never queues native auto-merge.
 - Stale bot reviews: when the review decision is not `APPROVED`, the resolver dismisses `CHANGES_REQUESTED` reviews from `AUTO_MERGE_DISMISS_REVIEWERS` logins that a newer same-bot review already superseded (Devin Review only comments or requests changes, so a fixed PR would deadlock on its old request otherwise). Dismissal uses the app token, needs `pull-requests: write`, and never touches a bot's latest `CHANGES_REQUESTED` or any human review.
 - Automation data branches (e.g. `export-data-*`): owning workflow creates and merges without approval because the app is a ruleset bypass actor; list their branch globs in `AUTO_PR_SKIP_BRANCHES` so `auto-pr` does not race them.
@@ -56,7 +56,7 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 
 ## Rollout to a new repo (in order)
 
-- Preferred: run `fleet-sync` with `apply` checked; it opens a PR carrying the current skill copies. Manual fallback: copy `workflows/auto-pr.yml`, `auto-merge-on-approve.yml`, and `conflict-watch.yml` from this skill into the repo's `.github/workflows/`; the pinned app-token SHA is already in place.
+- Preferred: run `fleet-sync` with `apply` checked; it opens a PR carrying the current skill copies. Manual fallback: copy `workflows/auto-pr.yml`, `auto-merge-on-approve.yml`, `ci.yml`, and `conflict-watch.yml` from this skill into the repo's `.github/workflows/`; the pinned app-token SHA is already in place. Repos with no recognized manifest need an empty `.github/ci-allow-no-ecosystem` file or the gate fails closed.
 - Add a repo-appropriate `.github/workflows/ci.yml` that emits the ruleset's required `test` check; do not copy Python `uv sync` CI into repos without `pyproject.toml`.
 - Secrets/variables come from the org level; repo-level copies only while the repo is private.
 - Set repo variable `AUTO_PR_SKIP_BRANCHES` to space-separated shell globs for automation-managed branches whose owning workflow opens PRs; leave empty when none.
