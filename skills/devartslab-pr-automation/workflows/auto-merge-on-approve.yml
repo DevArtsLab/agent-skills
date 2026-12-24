@@ -80,13 +80,13 @@ jobs:
           if [ "$EVENT_NAME" = "pull_request_review" ]; then
             echo "$APPROVERS" | jq -e --arg r "$REVIEWER" 'index($r)' >/dev/null || {
               echo "$REVIEWER is not a trusted approver"
-              exit 1
+              exit 0
             }
             pr="$REVIEW_PR"
             approved_sha="$REVIEW_SHA"
             if [ -z "$approved_sha" ]; then
               echo "Review payload has no commit id; refusing merge"
-              exit 1
+              exit 0
             fi
           else
             trigger_prs=$(printf '%s\n%s\n' "$CHECK_PRS" "$WORKFLOW_PRS" \

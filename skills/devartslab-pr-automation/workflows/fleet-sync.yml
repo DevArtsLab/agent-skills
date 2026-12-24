@@ -15,7 +15,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app_token
@@ -101,7 +101,8 @@ jobs:
               echo "PR    $repo <- $branch"
             fi
 
-            if ! gh variable set AUTO_MERGE_DISMISS_REVIEWERS \
+            if [ "$APPLY" = "true" ] \
+                && ! gh variable set AUTO_MERGE_DISMISS_REVIEWERS \
                 -R "$ORG/$repo" --body '["devin-ai-integration[bot]"]' >/dev/null 2>&1; then
               echo "WARN  $repo: could not set AUTO_MERGE_DISMISS_REVIEWERS (app needs Variables: write, or set manually)"
             fi
