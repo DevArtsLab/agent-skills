@@ -111,7 +111,7 @@ jobs:
               base_sha=$(gh api "repos/$ORG/$repo/git/refs/heads/$def" --jq .object.sha)
               branch="fleet-sync/$RUN_NUMBER"
               if gh api "repos/$ORG/$repo/git/refs/heads/$branch" >/dev/null 2>&1; then
-                gh api -X PATCH "repos/$ORG/$repo/git/refs/heads/$branch" -f sha="$base_sha" >/dev/null
+                gh api -X PATCH "repos/$ORG/$repo/git/refs/heads/$branch" -f sha="$base_sha" -F force=true >/dev/null
               else
                 gh api -X POST "repos/$ORG/$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$base_sha" >/dev/null
               fi
@@ -131,7 +131,7 @@ jobs:
 
               existing_pr=$(gh pr list -R "$ORG/$repo" --base "$def" \
                 --head "$ORG:$branch" --state open --limit 1 \
-                --json number --jq '.[0].number // empty')
+                --json number --jq '.[0].number // empty' || true)
               if [ -n "$existing_pr" ]; then
                 echo "PR    $repo <- $branch (existing #$existing_pr)"
               elif gh pr create -R "$ORG/$repo" --base "$def" --head "$branch" \
