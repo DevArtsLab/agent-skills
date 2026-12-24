@@ -24,7 +24,7 @@ ruleset_json() {
 {"name":"$RULESET_NAME","target":"branch","enforcement":"active",
  "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
  "rules":[{"type":"deletion"},{"type":"non_fast_forward"},
-  {"type":"pull_request","parameters":{"required_approving_review_count":1,"dismiss_stale_reviews_on_push":false,"dismissal_restriction":{"users":[],"teams":[],"apps":[]},"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false,"require_extra_approval_for_unattributed_changes":true,"allowed_merge_methods":["merge","squash","rebase"],"required_reviewers":[]}},
+  {"type":"pull_request","parameters":{"required_approving_review_count":1,"dismiss_stale_reviews_on_push":true,"dismissal_restriction":{"users":[],"teams":[],"apps":[]},"require_code_owner_review":false,"require_last_push_approval":true,"required_review_thread_resolution":false,"require_extra_approval_for_unattributed_changes":true,"allowed_merge_methods":["merge","squash","rebase"],"required_reviewers":[]}},
   {"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"test"}],"strict_required_status_checks_policy":false,"do_not_enforce_on_create":false}}],
  "bypass_actors":[$actors]}
 EOF
@@ -32,7 +32,8 @@ EOF
 
 repos() {
   if [[ "$#" -gt 0 ]]; then printf '%s\n' "$@"; else
-    gh repo list "$ORG" --limit 100 --json name --jq '.[].name'
+    gh repo list "$ORG" --limit 100 --json name,isFork,isArchived \
+      --jq '.[] | select(.isFork | not) | select(.isArchived | not) | .name'
   fi
 }
 
@@ -84,8 +85,13 @@ writeback_audit() { # repo rules -> warn on write-back workflows broken/ungated 
     printf '%s' "$c" | grep -q 'git push' || continue
     if printf '%s' "$c" | grep -q 'gh pr merge'; then
       merges=1
-      printf '%s' "$c" | grep -q 'gh pr merge .*--auto' \
-        || echo "WARN  $repo $f: merges PR instantly; use gh pr merge --auto so required checks gate it"
+      if printf '%s' "$c" | grep -q 'pull_request_review' \
+        && printf '%s' "$c" | grep -q 'gh pr merge .*--auto'; then
+        echo "WARN  $repo $f: approval-triggered merge queues auto-merge; use synchronous merge with --match-head-commit"
+      elif ! printf '%s' "$c" | grep -q 'gh pr merge .*--auto' \
+        && ! printf '%s' "$c" | grep -q 'gh pr merge .*--match-head-commit'; then
+        echo "WARN  $repo $f: merges PR instantly without an expected head; use --match-head-commit"
+      fi
     elif ! printf '%s' "$c" | grep -qE 'gh pr create|create-pull-request'; then
       echo "WARN  $repo $f: direct git push to default; strict ruleset rejects it (GH013)"
     fi
