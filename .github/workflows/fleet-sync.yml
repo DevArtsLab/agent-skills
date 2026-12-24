@@ -24,7 +24,6 @@ jobs:
           private-key: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
-          permission-workflows: write
 
       - name: Audit or roll out automation files
         env:
@@ -54,10 +53,9 @@ jobs:
             workflows/conflict-watch.yml
           )
 
-          repos=$(gh api --paginate "orgs/$ORG/repos?per_page=100" \
-              --jq '.[] | select(.fork | not) | select(.archived | not) | .name' 2>/dev/null \
-            || gh api --paginate "users/$ORG/repos?per_page=100" \
-              --jq '.[] | select(.fork | not) | select(.archived | not) | .name')
+          repos=$(gh api --paginate installation/repositories \
+            --jq ".repositories[] | select(.owner.login == \"$ORG\") \
+              | select(.fork | not) | select(.archived | not) | .name")
           if [ -f .github/fleet-exclude.txt ]; then
             repos=$(printf '%s\n' "$repos" \
               | grep -vxF -f <(grep -vE '^[[:space:]]*(#|$)' .github/fleet-exclude.txt) || true)
