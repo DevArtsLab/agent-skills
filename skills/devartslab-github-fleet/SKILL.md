@@ -79,5 +79,5 @@ Standard write-back pattern (reference: tool-github-export `export.yml`):
 
 - Org-level rulesets need a paid plan - per-repo rulesets are the mechanism.
 - Rulesets only enforce on **public** repos on GitHub Free.
-  - A ruleset on a private repo is stored but inactive; `check` still passes (it audits the ruleset's existence + enforcement flag, not live enforcement).
+  - A ruleset on a private repo is stored but inactive; `check` still passes (it audits the ruleset's existence, enforcement flag, and pull_request parameters, not live enforcement).
 - Some repos have nonstandard default branches (`master`, `v1`, `feat/attio-sync`, `2026-11-11`); `~DEFAULT_BRANCH` covers all of them.

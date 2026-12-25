@@ -82,6 +82,22 @@ check_one() {
       echo "FAIL  $repo ruleset lacks pull_request"
       return 1
     fi
+    local drift
+    drift=$(gh api "repos/$ORG/$repo/rulesets/$id" --jq '
+      ([.rules[] | select(.type == "pull_request") | .parameters // {}] | .[0] // {}) as $p |
+      [
+        (if ($p.required_approving_review_count // -1) != '"$REQUIRED_APPROVING_REVIEW_COUNT"' then "approving-review-count" else empty end),
+        (if ($p.require_last_push_approval // false) != '"$REQUIRE_LAST_PUSH_APPROVAL"' then "last-push-approval" else empty end),
+        (if ($p.required_review_thread_resolution // false) != '"$REQUIRED_REVIEW_THREAD_RESOLUTION"' then "review-thread-resolution" else empty end),
+        (if ($p.require_extra_approval_for_unattributed_changes // false) != '"$REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES"' then "unattributed-changes-approval" else empty end)
+      ] | join(" ")' 2>/dev/null) || {
+      echo "FAIL  $repo could not verify ruleset parameters"
+      return 1
+    }
+    if [[ -n "$drift" ]]; then
+      echo "FAIL  $repo ruleset parameter drift: $drift"
+      return 1
+    fi
     [[ "$enforcement" = "active" ]] && echo "PASS  $repo" || echo "WARN  $repo ruleset exists but enforcement=$enforcement"
     writeback_audit "$repo" "$rules"
     return 0
