@@ -26,7 +26,7 @@ jobs:
             echo "node=false" >> "$GITHUB_OUTPUT"
           fi
           if find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
-              -o \( -name pyproject.toml -o -name 'requirements*.txt' \
+              -o \( -name pyproject.toml -o -name 'requirements*.txt' -o -path '*/requirements/*.txt' \
               -o -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
             echo "python=true" >> "$GITHUB_OUTPUT"
           else
@@ -171,13 +171,14 @@ jobs:
               cd "$dir"
               if [ -f pyproject.toml ] && [ -f uv.lock ]; then
                 uv sync --locked
-              elif [ -f pyproject.toml ] || compgen -G 'requirements*.txt' >/dev/null; then
+              elif [ -f pyproject.toml ] || compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
                 uv venv .venv
                 if [ -f pyproject.toml ] && grep -q '^\[project\]' pyproject.toml; then
                   uv pip install -e . --python .venv
                 fi
-                if compgen -G 'requirements*.txt' >/dev/null; then
-                  for req in requirements*.txt; do
+                if compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
+                  for req in requirements*.txt requirements/*.txt; do
+                    [ -f "$req" ] || continue
                     uv pip install -r "$req" --python .venv
                   done
                 fi
@@ -186,8 +187,14 @@ jobs:
                   -o \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
                 [ -d .venv ] || uv venv .venv
                 uv pip install pytest --python .venv
+                ignore_args=""
+                while IFS= read -r nested; do
+                  nd=$(dirname "$nested")
+                  [ "$nd" = "." ] || ignore_args="$ignore_args --ignore=$nd"
+                done < <(find . \( -name .venv -o -name node_modules \) -prune \
+                    -o \( -name pyproject.toml -o -name 'requirements*.txt' \) -print)
                 rc=0
-                .venv/bin/python -m pytest -x -q || rc=$?
+                .venv/bin/python -m pytest -x -q $ignore_args || rc=$?
                 if [ "$rc" -eq 5 ]; then
                   echo "no tests collected; install only"
                 elif [ "$rc" -ne 0 ]; then
@@ -201,7 +208,7 @@ jobs:
           done < <(
             {
               find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
-                -o \( -name pyproject.toml -o -name 'requirements*.txt' \) -print \
+                -o \( -name pyproject.toml -o -name 'requirements*.txt' -o -path '*/requirements/*.txt' \) -print \
                 | sed 's|/[^/]*$||'
               find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
                 -o \( -name 'test_*.py' -o -name '*_test.py' \) -print \

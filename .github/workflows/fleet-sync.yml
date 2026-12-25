@@ -106,23 +106,21 @@ jobs:
                 1)
                   def_branch=$(gh api "repos/$ORG/$repo" --jq .default_branch) || lookup_failed=1
                   tree_paths=""
-                  tree_json=""
                   if [ "$lookup_failed" = 0 ]; then
-                    tree_json=$(gh api "repos/$ORG/$repo/git/trees/$def_branch?recursive=1") \
-                      || lookup_failed=1
-                  fi
-                  if [ "$lookup_failed" = 0 ]; then
-                    if printf '%s' "$tree_json" | jq -e '.truncated' >/dev/null; then
-                      echo "WARN  $repo: git tree listing truncated; skipping sentinel probe"
-                      lookup_failed=2
-                    else
-                      tree_paths=$(printf '%s' "$tree_json" | jq -r '.tree[].path')
+                    tree_json=$(gh api "repos/$ORG/$repo/git/trees/$def_branch?recursive=1") || lookup_failed=1
+                    if [ "$lookup_failed" = 0 ]; then
+                      if [ "$(printf '%s' "$tree_json" | jq -r .truncated)" = "true" ]; then
+                        echo "NOTE  $repo: tree truncated; skipping sentinel decision"
+                        lookup_failed=1
+                      else
+                        tree_paths=$(printf '%s' "$tree_json" | jq -r '.tree[].path')
+                      fi
                     fi
                   fi
                   if [ "$lookup_failed" = 0 ] \
                       && ! printf '%s\n' "$tree_paths" \
                       | grep -vE '(^|/)(node_modules|\.venv)/' \
-                      | grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|requirements/[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$'; then
+                      | grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$'; then
                     if printf '%s\n' "$tree_paths" \
                         | grep -vE '(^|/)(node_modules|\.venv)/' \
                         | grep -qE '(^|/)(go\.mod|Cargo\.toml|Gemfile|composer\.json|pom\.xml|[^/]*\.gradle(\.kts)?|Pipfile|[^/]*\.csproj|[^/]*\.sln|mix\.exs|deno\.jsonc?|pubspec\.yaml|Package\.swift)$'; then

@@ -107,8 +107,15 @@ jobs:
                   def_branch=$(gh api "repos/$ORG/$repo" --jq .default_branch) || lookup_failed=1
                   tree_paths=""
                   if [ "$lookup_failed" = 0 ]; then
-                    tree_paths=$(gh api "repos/$ORG/$repo/git/trees/$def_branch?recursive=1" \
-                      --jq '.tree[].path') || lookup_failed=1
+                    tree_json=$(gh api "repos/$ORG/$repo/git/trees/$def_branch?recursive=1") || lookup_failed=1
+                    if [ "$lookup_failed" = 0 ]; then
+                      if [ "$(printf '%s' "$tree_json" | jq -r .truncated)" = "true" ]; then
+                        echo "NOTE  $repo: tree truncated; skipping sentinel decision"
+                        lookup_failed=1
+                      else
+                        tree_paths=$(printf '%s' "$tree_json" | jq -r '.tree[].path')
+                      fi
+                    fi
                   fi
                   if [ "$lookup_failed" = 0 ] \
                       && ! printf '%s\n' "$tree_paths" \

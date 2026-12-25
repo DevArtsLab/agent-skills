@@ -26,8 +26,7 @@ jobs:
             echo "node=false" >> "$GITHUB_OUTPUT"
           fi
           if find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
-              -o \( -name pyproject.toml -o -name 'requirements*.txt' \
-              -o -path '*/requirements/*.txt' \
+              -o \( -name pyproject.toml -o -name 'requirements*.txt' -o -path '*/requirements/*.txt' \
               -o -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
             echo "python=true" >> "$GITHUB_OUTPUT"
           else
@@ -66,82 +65,24 @@ jobs:
             [ -z "$test_script" ] || "$runner" run "$test_script"
           }
 
-          glob_to_re() {
-            local g="$1" re="" i c
+          match_glob() {
+            local s="$1" g="${2%/}" re="" i c
             for ((i = 0; i < ${#g}; i++)); do
               c=${g:i:1}
               case "$c" in
                 '*')
                   if [ "${g:i:2}" = '**' ]; then
-                    if [ "${g:i+2:1}" = '/' ]; then
-                      re+='(.*/)?'
-                      i=$((i + 2))
-                    else
-                      re+='.*'
-                      i=$((i + 1))
-                    fi
+                    re+='.*'
+                    i=$((i + 1))
                   else
                     re+='[^/]*'
                   fi
                   ;;
                 '?') re+='[^/]' ;;
-                '[')
-                  local j=$((i + 1)) neg="" cls=""
-                  case "${g:j:1}" in '!'|'^') neg='^'; j=$((j + 1)) ;; esac
-                  [ "${g:j:1}" = ']' ] && j=$((j + 1))
-                  while [ "$j" -lt "${#g}" ] && [ "${g:j:1}" != ']' ]; do
-                    cls+="${g:j:1}"
-                    j=$((j + 1))
-                  done
-                  if [ "$j" -lt "${#g}" ]; then
-                    re+="[${neg}$(printf '%s' "$cls" | sed 's/[\\]/&&/g')]"
-                    i=$j
-                  else
-                    re+='\['
-                  fi
-                  ;;
-                '{')
-                  local depth=1 j=$((i + 1)) body alt="" first=1 k ch d2=0
-                  while [ "$j" -lt "${#g}" ] && [ "$depth" -gt 0 ]; do
-                    case "${g:j:1}" in
-                      '{') depth=$((depth + 1)) ;;
-                      '}') depth=$((depth - 1)) ;;
-                    esac
-                    j=$((j + 1))
-                  done
-                  if [ "$depth" = 0 ]; then
-                    body=${g:i+1:j-i-2}
-                    re+='('
-                    for ((k = 0; k <= ${#body}; k++)); do
-                      ch=${body:k:1}
-                      if [ "$k" -eq "${#body}" ] || { [ "$ch" = ',' ] && [ "$d2" -eq 0 ]; }; then
-                        glob_to_re "$alt"
-                        if [ "$first" = 1 ]; then first=0; else re+='|'; fi
-                        re+=$GLOB_RE
-                        alt=""
-                      else
-                        case "$ch" in
-                          '{') d2=$((d2 + 1)) ;;
-                          '}') d2=$((d2 - 1)) ;;
-                        esac
-                        alt+=$ch
-                      fi
-                    done
-                    re+=')'
-                    i=$((j - 1))
-                  else
-                    re+='\{'
-                  fi
-                  ;;
                 *) re+=$(printf '%s' "$c" | sed 's/[^a-zA-Z0-9_/]/\\&/') ;;
               esac
             done
-            GLOB_RE=$re
-          }
-
-          match_glob() {
-            glob_to_re "${2%/}"
-            [[ "$1" =~ ^$GLOB_RE$ ]]
+            [[ "$s" =~ ^$re$ ]]
           }
 
           workspace_globs() {
@@ -168,19 +109,14 @@ jobs:
                 globs=$(workspace_globs "$parent")
                 if [ -n "$globs" ]; then
                   rel=${dir#"$parent"/}
-                  matched=0
                   while IFS= read -r g; do
                     [ -n "$g" ] || continue
-                    case "$g" in
-                      '!'*)
-                        if match_glob "$rel" "${g#!}"; then matched=0; break; fi
-                        ;;
-                      *)
-                        if match_glob "$rel" "$g"; then matched=1; fi
-                        ;;
-                    esac
+                    if match_glob "$rel" "$g"; then
+                      covered=1
+                      break
+                    fi
                   done <<< "$globs"
-                  if [ "$matched" = 1 ]; then covered=1; break; fi
+                  if [ "$covered" = 1 ]; then break; fi
                 fi
               done
             fi
@@ -197,19 +133,7 @@ jobs:
               elif [ -f package-lock.json ]; then
                 npm ci
               elif [ -f yarn.lock ]; then
-                pm=$(node -e 'console.log(require("./package.json").packageManager||"")' 2>/dev/null || true)
-                case "$pm" in
-                  yarn@1.*|yarn@classic*) yarn install --frozen-lockfile ;;
-                  yarn@*) yarn install --immutable ;;
-                  *)
-                    if grep -q '^__metadata:' yarn.lock; then
-                      yarn install --immutable
-                    else
-                      corepack prepare yarn@1.22.22 --activate
-                      yarn install --frozen-lockfile
-                    fi
-                    ;;
-                esac
+                yarn install --frozen-lockfile
               else
                 npm install
               fi
@@ -247,34 +171,30 @@ jobs:
               cd "$dir"
               if [ -f pyproject.toml ] && [ -f uv.lock ]; then
                 uv sync --locked
-              elif [ -f pyproject.toml ] || compgen -G 'requirements*.txt' >/dev/null \
-                  || compgen -G 'requirements/*.txt' >/dev/null; then
+              elif [ -f pyproject.toml ] || compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
                 uv venv .venv
-                reqs=()
-                for req in requirements*.txt requirements/*.txt; do
-                  [ -f "$req" ] && reqs+=("$req")
-                done
-                if [ "${#reqs[@]}" -gt 0 ]; then
-                  uv pip sync "${reqs[@]}" --python .venv
-                fi
                 if [ -f pyproject.toml ] && grep -q '^\[project\]' pyproject.toml; then
-                  uv pip install --no-deps -e . --python .venv
+                  uv pip install -e . --python .venv
+                fi
+                if compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
+                  for req in requirements*.txt requirements/*.txt; do
+                    [ -f "$req" ] || continue
+                    uv pip install -r "$req" --python .venv
+                  done
                 fi
               fi
               if find . \( -name .venv -o -name node_modules \) -prune \
                   -o \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
                 [ -d .venv ] || uv venv .venv
                 uv pip install pytest --python .venv
-                ignores=()
-                while IFS= read -r sub; do
-                  ignores+=(--ignore "$sub")
+                ignore_args=""
+                while IFS= read -r nested; do
+                  nd=$(dirname "$nested")
+                  [ "$nd" = "." ] || ignore_args="$ignore_args --ignore=$nd"
                 done < <(find . \( -name .venv -o -name node_modules \) -prune \
-                    -o \( -name pyproject.toml -o -name 'requirements*.txt' \
-                    -o -path '*/requirements/*.txt' \) -print \
-                    | sed -e 's|/[^/]*$||' -e 's|/requirements$||' \
-                    | sort -u | grep -vx '\.')
+                    -o \( -name pyproject.toml -o -name 'requirements*.txt' \) -print)
                 rc=0
-                .venv/bin/python -m pytest -x -q "${ignores[@]}" || rc=$?
+                .venv/bin/python -m pytest -x -q $ignore_args || rc=$?
                 if [ "$rc" -eq 5 ]; then
                   echo "no tests collected; install only"
                 elif [ "$rc" -ne 0 ]; then
@@ -288,17 +208,15 @@ jobs:
           done < <(
             {
               find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
-                -o \( -name pyproject.toml -o -name 'requirements*.txt' \
-                -o -path '*/requirements/*.txt' \) -print \
-                | sed -e 's|/[^/]*$||' -e 's|/requirements$||'
+                -o \( -name pyproject.toml -o -name 'requirements*.txt' -o -path '*/requirements/*.txt' \) -print \
+                | sed 's|/[^/]*$||'
               find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
                 -o \( -name 'test_*.py' -o -name '*_test.py' \) -print \
                 | while IFS= read -r f; do
                     d=${f%/*}
                     while [ "$d" != "." ]; do
                       if [ -f "$d/pyproject.toml" ] \
-                          || compgen -G "$d/requirements*.txt" >/dev/null \
-                          || compgen -G "$d/requirements/*.txt" >/dev/null; then
+                          || compgen -G "$d/requirements*.txt" >/dev/null; then
                         break
                       fi
                       d=${d%/*}
