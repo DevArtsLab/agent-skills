@@ -12,3 +12,5 @@
 - Resolve the repository a git command targets, including -C paths, before evaluating branch protections; the invoking directory's repository is not the command's target. (devartslab#5)
 - Read branch.<name>.remote for the configured remote instead of splitting the upstream ref at a slash; remote names contain slashes and '.' means a local upstream needing no fetch. (devartslab#5)
 - Resolve @{upstream} with git rev-parse --verify --symbolic-full-name after fetching its configured remote, and merge that full ref; short tracking names lose to same-named tags and local branches. (devartslab#5)
+- Validate untrusted branch names with a strict allowlist before embedding them in refspecs or ref-writing git commands; reject `..`, `//`, `@{`, dot-leading segments, and `.lock` suffixes, which corrupt refs or redirect writes. (tool-review-watch#12)
+- Verify a reused worktree's `git rev-parse --git-common-dir` resolves to the intended repository before trusting it; an existing directory at the expected path can be orphaned or owned by a different checkout and must be discarded. (tool-review-watch#12)
