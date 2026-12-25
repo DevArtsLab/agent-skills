@@ -15,6 +15,22 @@ if [[ -f "$WORKSPACE_DIR/scripts/lab.conf" ]]; then . "$WORKSPACE_DIR/scripts/la
 ORG="${ORG:-$([[ -n "${LAB_NAME:-}" ]] && python3 "$WORKSPACE_DIR/scripts/identity/resolve.py" value github.org --workspace "$WORKSPACE_DIR" --lab-name "$LAB_NAME" 2>/dev/null || true)}"
 [[ -n "$ORG" ]] || { echo "github-fleet: target org unresolved; set ORG or provide an identity manifest" >&2; exit 2; }
 RULESET_NAME="default-branch-protection"
+REQUIRED_APPROVING_REVIEW_COUNT="${REQUIRED_APPROVING_REVIEW_COUNT:-1}"
+approval_gate_default=true
+[[ "$REQUIRED_APPROVING_REVIEW_COUNT" = 0 ]] && approval_gate_default=false
+REQUIRE_LAST_PUSH_APPROVAL="${REQUIRE_LAST_PUSH_APPROVAL:-$approval_gate_default}"
+REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES="${REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES:-$approval_gate_default}"
+REQUIRED_REVIEW_THREAD_RESOLUTION="${REQUIRED_REVIEW_THREAD_RESOLUTION:-true}"
+case "$REQUIRED_APPROVING_REVIEW_COUNT" in
+  0|1|2|3|4|5|6) ;;
+  *) echo "github-fleet: REQUIRED_APPROVING_REVIEW_COUNT must be 0-6" >&2; exit 2 ;;
+esac
+for flag in REQUIRE_LAST_PUSH_APPROVAL REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES REQUIRED_REVIEW_THREAD_RESOLUTION; do
+  case "${!flag}" in
+    true|false) ;;
+    *) echo "github-fleet: $flag must be true or false" >&2; exit 2 ;;
+  esac
+done
 
 ruleset_json() {
   local actors=""
@@ -24,7 +40,7 @@ ruleset_json() {
 {"name":"$RULESET_NAME","target":"branch","enforcement":"active",
  "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
  "rules":[{"type":"deletion"},{"type":"non_fast_forward"},
-  {"type":"pull_request","parameters":{"required_approving_review_count":1,"dismiss_stale_reviews_on_push":true,"dismissal_restriction":{"users":[],"teams":[],"apps":[]},"require_code_owner_review":false,"require_last_push_approval":true,"required_review_thread_resolution":false,"require_extra_approval_for_unattributed_changes":true,"allowed_merge_methods":["merge","squash","rebase"],"required_reviewers":[]}},
+  {"type":"pull_request","parameters":{"required_approving_review_count":$REQUIRED_APPROVING_REVIEW_COUNT,"dismiss_stale_reviews_on_push":true,"required_reviewers":[],"require_code_owner_review":false,"dismissal_restriction":{"enabled":false,"allowed_actors":[]},"require_last_push_approval":$REQUIRE_LAST_PUSH_APPROVAL,"required_review_thread_resolution":$REQUIRED_REVIEW_THREAD_RESOLUTION,"require_extra_approval_for_unattributed_changes":$REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES,"allowed_merge_methods":["merge","squash","rebase"]}},
   {"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"test"}],"strict_required_status_checks_policy":false,"do_not_enforce_on_create":false}}],
  "bypass_actors":[$actors]}
 EOF
