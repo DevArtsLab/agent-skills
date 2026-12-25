@@ -201,7 +201,11 @@ jobs:
                   for _ in 1 2 3 4 5 6; do
                     sleep 10
                     load_pr
-                    [ "$review_decision" != "CHANGES_REQUESTED" ] && break
+                    case "$review_decision" in
+                      CHANGES_REQUESTED) ;;
+                      APPROVED) break ;;
+                      *) [ "$approval_required" = true ] || break ;;
+                    esac
                   done
                 fi
               fi
