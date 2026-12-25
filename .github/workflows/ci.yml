@@ -175,7 +175,8 @@ jobs:
                 uv venv .venv
                 if [ -f pyproject.toml ]; then
                   if grep -q '^\[project\]' pyproject.toml; then
-                    uv pip install -r pyproject.toml --python .venv
+                    uv pip install -e . --python .venv \
+                      || { echo "::notice::editable install failed; installing dependencies only"; uv pip install -r pyproject.toml --python .venv; }
                   fi
                   if grep -Eq '^[[:space:]]*\[[[:space:]]*dependency-groups[[:space:]]*\]' pyproject.toml; then
                     groups=$(awk -v q="'" '
@@ -189,18 +190,18 @@ jobs:
                         if ((first == "\"" || first == q) && substr(key, length(key), 1) == first) {
                           key = substr(key, 2, length(key) - 2)
                         }
-                        gsub(/[[:space:]]/, "", key)
                         print key
                       }
                     ' pyproject.toml)
-                    for g in $groups; do
+                    while IFS= read -r g; do
+                      [ -n "$g" ] || continue
                       normalized=$(printf '%s' "$g" | tr '[:upper:]' '[:lower:]' | sed 's/[._]/-/g')
                       case "$normalized" in
                         dev|dev-*|test|test-*|tests|tests-*|lint|lint-*)
                           uv pip install --group "$g" --python .venv
                           ;;
                       esac
-                    done
+                    done <<< "$groups"
                   fi
                 fi
                 if compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
