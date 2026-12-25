@@ -135,14 +135,14 @@ jobs:
             fi
             if [ "$lookup_failed" = 1 ]; then
               echo "ERROR $repo: content lookup failed; skipping"
-              continue
+              exit 0
             fi
 
             if [ "${#missing[@]}" -eq 0 ]; then
               echo "PASS  $repo"
             else
               echo "MISS  $repo: ${missing[*]}"
-              [ "$APPLY" = "true" ] || continue
+              [ "$APPLY" = "true" ] || exit 0
 
               def=$(gh api "repos/$ORG/$repo" --jq .default_branch)
               base_sha=$(gh api "repos/$ORG/$repo/git/refs/heads/$def" --jq .object.sha)

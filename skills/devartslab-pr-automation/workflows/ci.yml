@@ -209,7 +209,7 @@ jobs:
             {
               find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
                 -o \( -name pyproject.toml -o -name 'requirements*.txt' -o -path '*/requirements/*.txt' \) -print \
-                | sed 's|/[^/]*$||'
+                | sed -e 's|/[^/]*$||' -e 's|/requirements$||'
               find . \( -name node_modules -o -name .venv -o -name .git \) -prune \
                 -o \( -name 'test_*.py' -o -name '*_test.py' \) -print \
                 | while IFS= read -r f; do
