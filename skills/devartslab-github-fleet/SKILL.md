@@ -3,7 +3,7 @@ name: devartslab-github-fleet
 description: Enforce lab GitHub repo hygiene across the org (default-branch protection rulesets). Use when creating GitHub repos, auditing branch protection, checking ruleset drift, or questions about repo governance (force-push, deletion, PR requirements).
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-06 | last_updated: 2026-12-23 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-06 | last_updated: 2026-12-25 -->
 
 # GitHub Fleet Policy
 
@@ -13,7 +13,8 @@ description: Enforce lab GitHub repo hygiene across the org (default-branch prot
 
 - `deletion`: default branch cannot be deleted
 - `non_fast_forward`: force pushes to the default branch are rejected
-- `pull_request`: 1 approving review required; pushes dismiss stale reviews, the latest push needs approval, and unattributed changes need extra approval
+- `pull_request`: `REQUIRED_APPROVING_REVIEW_COUNT` approving reviews required; unresolved review threads block merges; last-push and unattributed-change approvals follow `scripts/lab.conf`
+- The ruleset count and the `REQUIRED_APPROVING_REVIEW_COUNT` org/repo variable read by `auto-merge-on-approve` are two copies of one policy: change them together, then rerun `apply` so ruleset and workflow gate stay in sync
 - `required_status_checks`: the `test` check (blueprint `ci.yml`) must pass
 - Bypass actors: `APP_ACTOR_ID` and `OWNER_ACTOR_ID` env values only, pull_request mode; unset values emit no actor IDs
 - Targets `~DEFAULT_BRANCH`, so it follows whatever branch is default (main, master, v1, ...)
@@ -78,5 +79,5 @@ Standard write-back pattern (reference: tool-github-export `export.yml`):
 
 - Org-level rulesets need a paid plan - per-repo rulesets are the mechanism.
 - Rulesets only enforce on **public** repos on GitHub Free.
-  - A ruleset on a private repo is stored but inactive; `check` still passes (it audits the ruleset's existence + enforcement flag, not live enforcement).
+  - A ruleset on a private repo is stored but inactive; `check` still passes (it audits the ruleset's existence, enforcement flag, and pull_request parameters, not live enforcement).
 - Some repos have nonstandard default branches (`master`, `v1`, `feat/attio-sync`, `2026-11-11`); `~DEFAULT_BRANCH` covers all of them.

@@ -3,7 +3,7 @@ name: devartslab-pr-automation
 description: Lab PR automation chain - push opens a PR via the lab GitHub App, CI runs, a trusted approval auto-merges. Use when wiring PR automation into a repo, rolling the pattern to new repos, debugging merge/approval gates, or questions about the automation app, trusted approvers, ruleset bypass actors, or git-sync/git-sweep.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-13 | last_updated: 2026-12-24 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-13 | last_updated: 2026-12-25 -->
 
 # Lab PR Automation
 
@@ -19,7 +19,7 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 
 ## Secrets and variables
 
-- Org-level, all-repo visibility: secret `LAB_AUTOMATION_PRIVATE_KEY` (app private key), variables `LAB_AUTOMATION_APP_ID` (the app id from `refs.pr_automation_app_actor_id`) and `TRUSTED_APPROVERS` (JSON array of logins allowed to trigger auto-merge).
+- Org-level, all-repo visibility: secret `LAB_AUTOMATION_PRIVATE_KEY` (app private key), variables `LAB_AUTOMATION_APP_ID` (the app id from `refs.pr_automation_app_actor_id`), `TRUSTED_APPROVERS` (JSON array of logins allowed to trigger auto-merge), and `REQUIRED_APPROVING_REVIEW_COUNT` (`0` merges clean same-repo PRs without a trusted approval).
 - GitHub Free does not expose org secrets/variables to private repos; private repos need repo-level copies until they go public.
 - Repo variable `AUTO_PR_SKIP_BRANCHES`: space-separated shell globs for branches whose owning automation opens PRs itself, for example `export-data-*`; matching branches skip `auto-pr` before the existing-PR lookup.
 - Repo variable `AUTO_MERGE_DISMISS_REVIEWERS`: JSON array of bot logins (for example `["devin-ai-integration[bot]"]`) whose stale `CHANGES_REQUESTED` reviews `auto-merge-on-approve` may dismiss. A review is stale only when the same bot submitted a newer review that is not `CHANGES_REQUESTED`; a bot's latest blocking review is never dismissed. Leave unset or `[]` to disable.
@@ -28,15 +28,15 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 
 - `auto-pr.yml` (push to feature branch): opens a PR via the app; skips renovate, dependabot, factory branches plus branches matching `AUTO_PR_SKIP_BRANCHES`; checks for an existing open PR before minting the app token, treats a missing branch as benign, then skips branches with no commits ahead through URL-encoded compare refs.
 - Fork PRs never emit the required `test` check: the gate triggers on same-repo pull_request events only, so fork contributions need a maintainer-pushed branch; merge them by pushing the fork head to a same-repo branch.
-- `ci.yml`: detects Node and Python ecosystems recursively, installs locked dependencies, and runs declared build/test scripts; repos with no recognized ecosystem fail closed unless they carry an empty `.github/ci-allow-no-ecosystem` sentinel.
-- `auto-merge-on-approve.yml` (pull_request_review submitted, check_run or workflow_run completed): job runs only for same-repo PRs when `TRUSTED_APPROVERS` is set; a resolver validates the JSON array, exact-matches the reviewer, resolves the latest trusted approval on check completion, refuses a missing or stale review commit, waits for a mergeable state, then a per-PR merge job revalidates the current trusted approval and runs a synchronous squash merge with `gh pr merge --squash --delete-branch --match-head-commit <review commit sha>`; it never queues native auto-merge. Both jobs classify dependency PRs through `.github/scripts/classify-dep-pr.sh` on a checkout of the default branch; major updates and updates not provably non-major (single-version or version-less titles without minor/patch metadata) hold for a human merge.
+- `ci.yml`: detects Node and Python ecosystems recursively, installs locked dependencies, and runs declared build/test scripts; repos with no recognized ecosystem fail closed unless they carry an empty `.github/ci-allow-no-ecosystem` sentinel; a `[project]` pyproject without `uv.lock` fails unless the repo carries an empty `.github/ci-allow-unlocked-pyproject` sentinel, which falls back to installing `requirements*.txt` only.
+- `auto-merge-on-approve.yml` (pull_request_review submitted, check_run or workflow_run completed): job runs for same-repo PRs when `TRUSTED_APPROVERS` is set or `REQUIRED_APPROVING_REVIEW_COUNT` is `0`; approval mode validates the JSON array, exact-matches the reviewer, resolves the latest trusted approval on check completion, refuses a missing or stale review commit, and requires `reviewDecision: APPROVED`; zero-approval mode uses the current head as the expected merge SHA. Both modes hold on `CHANGES_REQUESTED`. Both modes wait for a mergeable state, then a per-PR merge job revalidates the head and runs a synchronous squash merge with `gh pr merge --squash --delete-branch --match-head-commit <sha>`; it never queues native auto-merge. Both jobs classify dependency PRs through `.github/scripts/classify-dep-pr.sh` on a checkout of the default branch; major updates and updates not provably non-major (single-version or version-less titles without minor/patch metadata) hold for a human merge.
 - Stale bot reviews: when the review decision is not `APPROVED`, the resolver dismisses `CHANGES_REQUESTED` reviews from `AUTO_MERGE_DISMISS_REVIEWERS` logins that a newer same-bot review already superseded (Devin Review only comments or requests changes, so a fixed PR would deadlock on its old request otherwise). Dismissal uses the app token, needs `pull-requests: write`, and never touches a bot's latest `CHANGES_REQUESTED` or any human review.
 - Automation data branches (e.g. `export-data-*`): owning workflow creates and merges without approval because the app is a ruleset bypass actor; list their branch globs in `AUTO_PR_SKIP_BRANCHES` so `auto-pr` does not race them.
 - `conflict-watch.yml` (push to default branch, same-repo PR lifecycle events, daily cron, manual): labels and comments on open PRs that conflict with the default branch via `GITHUB_TOKEN`; removes the `merge-conflict` label once mergeable again; retries once when `mergeable` reports UNKNOWN.
 
 ## Ruleset
 
-- `default-branch-protection` per repo (fleet skill owns it): `pull_request` with `required_approving_review_count: 1` + required status check.
+- `default-branch-protection` per repo (fleet skill owns it): `pull_request` with centralized approval-count/thread-resolution policy + required status check.
 - Bypass actors use `bypass_mode: pull_request` only.
 - Integration = the app actor id (`refs.pr_automation_app_actor_id`): lets data PRs merge without approval, still respects status checks.
 - User = the owner actor id (`refs.pr_automation_owner_actor_id`): keeps self-authored PRs mergeable (GitHub ignores self-approvals).

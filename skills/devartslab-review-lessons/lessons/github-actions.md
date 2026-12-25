@@ -4,7 +4,7 @@
 - gh pr create needs a checkout of the pushed branch, or an explicit title and body. (devartslab#5)
 - Match head repository and branch name when checking for an existing PR; same-named fork branches must not satisfy the lookup. (devartslab#5)
 - Always pass --base and --limit (or paginate) to gh pr list in workflows; defaults silently filter to 30 results on the wrong base. (tool-github-export#15)
-- Install Python dependencies in CI only from a committed lockfile with `uv sync --locked --no-build`; never resolve versions dynamically in CI. (project-blueprint#7)
+- Install Python dependencies in CI only from a committed lockfile with `uv sync --locked`; never resolve versions dynamically in CI. (project-blueprint#7)
 - Downscope GitHub App installation tokens with explicit `permission-*` inputs when creating them in workflows. (project-blueprint#7)
 - Skip branch-deletion push events before reading `github.event.head_commit`; deletion events have no head commit. (project-blueprint#7)
 - Gate jobs on config validity before parsing: check a variable is set, validate its JSON type, then check membership; substring contains on a JSON string authorizes unintended actors.
@@ -36,3 +36,4 @@
 - Ship opt-out markers (e.g. an empty `.github/ci-allow-no-ecosystem` file) in the same rollout that introduces the hard gate requiring them; a gate that fails on repos without the marker turns its own rollout PRs red on every marker-less repo. (vault#6)
 - Do not treat a `[project]` table in pyproject.toml as proof the repo builds a wheel; `uv pip install -e .` forces a build that fails when the package layout does not match the backend's file-selection heuristic, so for metadata-only projects install dependencies without building the project itself using lockfile-pinned resolution (e.g. `uv sync --locked --no-build --no-install-project`, or `uv export --locked --no-emit-project` piped to `uv pip install -r -`); `uv pip install -r pyproject.toml` resolves versions dynamically in CI and violates the committed-lockfile rule. (org-intelligence-revenue-system#5)
 - Verify a `test` script actually completes before gating on it; `npm test` delegating to a framework runner (`ng test`, `pytest`, etc.) fails on projects with no configured test target, so the script's existence alone is not evidence of runnable tests. (voice-quote#11)
+- Keep a PR's diff within the scope its title and description promise; shipping undisclosed workflow or script changes under a docs-only title defeats scope-based review and can merge behavioral changes without the owner's intent check. (agent-skills#17)

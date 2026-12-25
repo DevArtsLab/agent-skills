@@ -16,7 +16,7 @@ permissions:
 jobs:
   resolve:
     if: >-
-      vars.TRUSTED_APPROVERS != '' &&
+      (vars.TRUSTED_APPROVERS != '' || vars.REQUIRED_APPROVING_REVIEW_COUNT == '0') &&
       (
         (
           github.event_name == 'pull_request_review' &&
@@ -55,6 +55,7 @@ jobs:
           APP_TOKEN: ${{ steps.app_token.outputs.token }}
           DISMISS_REVIEWERS: ${{ vars.AUTO_MERGE_DISMISS_REVIEWERS }}
           APPROVERS: ${{ vars.TRUSTED_APPROVERS }}
+          REQUIRED_APPROVING_REVIEW_COUNT: ${{ vars.REQUIRED_APPROVING_REVIEW_COUNT }}
           REPO: ${{ github.repository }}
           REPO_ID: ${{ github.repository_id }}
           EVENT_NAME: ${{ github.event_name }}
@@ -73,17 +74,23 @@ jobs:
             merge_state=$(printf '%s' "$pr_json" | jq -r .mergeStateStatus)
           }
 
-          echo "$APPROVERS" | jq -e 'type == "array"' >/dev/null || {
-            echo "TRUSTED_APPROVERS must be a JSON array of logins"
-            exit 1
-          }
+          approval_required=true
+          [ "$REQUIRED_APPROVING_REVIEW_COUNT" = "0" ] && approval_required=false
+          if [ "$approval_required" = true ]; then
+            echo "$APPROVERS" | jq -e 'type == "array"' >/dev/null || {
+              echo "TRUSTED_APPROVERS must be a JSON array of logins"
+              exit 1
+            }
+          fi
 
           approved_sha=""
           if [ "$EVENT_NAME" = "pull_request_review" ]; then
-            echo "$APPROVERS" | jq -e --arg r "$REVIEWER" 'index($r)' >/dev/null || {
-              echo "$REVIEWER is not a trusted approver"
-              exit 0
-            }
+            if [ "$approval_required" = true ]; then
+              echo "$APPROVERS" | jq -e --arg r "$REVIEWER" 'index($r)' >/dev/null || {
+                echo "$REVIEWER is not a trusted approver"
+                exit 0
+              }
+            fi
             candidates="$REVIEW_PR"
             approved_sha="$REVIEW_SHA"
             if [ -z "$approved_sha" ]; then
@@ -146,7 +153,9 @@ jobs:
                 ;;
             esac
 
-            if [ "$EVENT_NAME" != "pull_request_review" ]; then
+            if [ "$approval_required" = false ] && [ "$EVENT_NAME" != "pull_request_review" ]; then
+              approved_sha="$current_sha"
+            elif [ "$EVENT_NAME" != "pull_request_review" ]; then
               reviews=$(gh api "repos/$REPO/pulls/$pr/reviews" --paginate | jq -s add)
               approved_sha=$(printf '%s' "$reviews" | jq -r --argjson approvers "$APPROVERS" \
                 '[.[] | select(.state == "APPROVED")
@@ -192,12 +201,17 @@ jobs:
                   for _ in 1 2 3 4 5 6; do
                     sleep 10
                     load_pr
-                    [ "$review_decision" = "APPROVED" ] && break
+                    case "$review_decision" in
+                      CHANGES_REQUESTED) ;;
+                      APPROVED) break ;;
+                      *) [ "$approval_required" = true ] || break ;;
+                    esac
                   done
                 fi
               fi
             fi
-            if [ "$review_decision" != "APPROVED" ]; then
+            if [ "$review_decision" = "CHANGES_REQUESTED" ] \
+              || { [ "$approval_required" = true ] && [ "$review_decision" != "APPROVED" ]; }; then
               echo "PR #$pr review decision is $review_decision; waiting"
               continue
             fi
@@ -255,23 +269,28 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
           APPROVERS: ${{ vars.TRUSTED_APPROVERS }}
+          REQUIRED_APPROVING_REVIEW_COUNT: ${{ vars.REQUIRED_APPROVING_REVIEW_COUNT }}
           REPO: ${{ github.repository }}
           PR: ${{ matrix.item.pr }}
           APPROVED_SHA: ${{ matrix.item.approved_sha }}
         run: |
-          echo "$APPROVERS" | jq -e 'type == "array"' >/dev/null || {
-            echo "TRUSTED_APPROVERS must be a JSON array of logins"
-            exit 1
-          }
-          reviews=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate | jq -s add)
-          latest_approved=$(printf '%s' "$reviews" | jq -r --argjson approvers "$APPROVERS" \
-            '[.[] | select(.state == "APPROVED")
-                 | . as $review
-                 | select($approvers | index($review.user.login))]
-             | sort_by(.submitted_at) | last | .commit_id // empty')
-          if [ "$latest_approved" != "$APPROVED_SHA" ]; then
-            echo "Current trusted approval covers ${latest_approved:-none}; refusing merge"
-            exit 0
+          approval_required=true
+          [ "$REQUIRED_APPROVING_REVIEW_COUNT" = "0" ] && approval_required=false
+          if [ "$approval_required" = true ]; then
+            echo "$APPROVERS" | jq -e 'type == "array"' >/dev/null || {
+              echo "TRUSTED_APPROVERS must be a JSON array of logins"
+              exit 1
+            }
+            reviews=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate | jq -s add)
+            latest_approved=$(printf '%s' "$reviews" | jq -r --argjson approvers "$APPROVERS" \
+              '[.[] | select(.state == "APPROVED")
+                   | . as $review
+                   | select($approvers | index($review.user.login))]
+               | sort_by(.submitted_at) | last | .commit_id // empty')
+            if [ "$latest_approved" != "$APPROVED_SHA" ]; then
+              echo "Current trusted approval covers ${latest_approved:-none}; refusing merge"
+              exit 0
+            fi
           fi
           pr_json=$(gh pr view -R "$REPO" "$PR" --json state,headRefOid,reviewDecision,title,body,labels,headRefName)
           state=$(printf '%s' "$pr_json" | jq -r .state)
@@ -281,7 +300,8 @@ jobs:
             echo "PR #$PR is $state; nothing to merge"
             exit 0
           fi
-          if [ "$review_decision" != "APPROVED" ]; then
+          if [ "$review_decision" = "CHANGES_REQUESTED" ] \
+            || { [ "$approval_required" = true ] && [ "$review_decision" != "APPROVED" ]; }; then
             echo "PR review decision is $review_decision; refusing merge"
             exit 0
           fi
