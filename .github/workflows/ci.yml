@@ -170,18 +170,16 @@ jobs:
             (
               cd "$dir"
               if [ -f pyproject.toml ] && [ -f uv.lock ]; then
-                uv sync --locked
-              elif [ -f pyproject.toml ] || compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
+                uv sync --locked --no-build
+              elif [ -f pyproject.toml ] && grep -q '^\[project\]' pyproject.toml; then
+                echo "::error::pyproject.toml without uv.lock; commit a lockfile, CI never resolves versions dynamically"
+                exit 1
+              elif compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
                 uv venv .venv
-                if [ -f pyproject.toml ] && grep -q '^\[project\]' pyproject.toml; then
-                  uv pip install -e . --python .venv
-                fi
-                if compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
-                  for req in requirements*.txt requirements/*.txt; do
-                    [ -f "$req" ] || continue
-                    uv pip install -r "$req" --python .venv
-                  done
-                fi
+                for req in requirements*.txt requirements/*.txt; do
+                  [ -f "$req" ] || continue
+                  uv pip install -r "$req" --python .venv
+                done
               fi
               if find . \( -name .venv -o -name node_modules \) -prune \
                   -o \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
