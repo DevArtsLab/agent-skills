@@ -39,7 +39,7 @@ jobs:
 
           target_path() {
             case "$1" in
-              workflows/*.yml) echo ".github/$1" ;;
+              workflows/*.yml|scripts/*) echo ".github/$1" ;;
               *) echo "$1" ;;
             esac
           }
@@ -62,18 +62,21 @@ jobs:
           files=(
             workflows/auto-pr.yml
             workflows/auto-merge-on-approve.yml
+            workflows/ci.yml
             workflows/conflict-watch.yml
+            scripts/classify-dep-pr.sh
           )
 
           repos=$(gh api --paginate installation/repositories \
-            --jq ".repositories[] | select(.owner.login == \"$ORG\") \
-              | select(.fork | not) | select(.archived | not) | .name")
+            --jq '.repositories[] | select(.owner.login == env.ORG) | select(.fork | not) | select(.archived | not) | .name')
           if [ -f .github/fleet-exclude.txt ]; then
             repos=$(printf '%s\n' "$repos" \
               | grep -vxF -f <(grep -vE '^[[:space:]]*(#|$)' .github/fleet-exclude.txt) || true)
           fi
 
           for repo in $repos; do
+          (
+            set -euo pipefail
             missing=()
             lookup_failed=0
             for f in "${files[@]}"; do
@@ -96,16 +99,50 @@ jobs:
               done
               [ "$has_codeowners" = 1 ] || missing+=(".github/CODEOWNERS")
             fi
+            if [ "$lookup_failed" = 0 ]; then
+              if remote_exists "$repo" ".github/ci-allow-no-ecosystem"; then sentinel_rc=0; else sentinel_rc=$?; fi
+              case $sentinel_rc in
+                0) ;;
+                1)
+                  def_branch=$(gh api "repos/$ORG/$repo" --jq .default_branch) || lookup_failed=1
+                  tree_paths=""
+                  if [ "$lookup_failed" = 0 ]; then
+                    tree_json=$(gh api "repos/$ORG/$repo/git/trees/$def_branch?recursive=1") || lookup_failed=1
+                    if [ "$lookup_failed" = 0 ]; then
+                      if [ "$(printf '%s' "$tree_json" | jq -r .truncated)" = "true" ]; then
+                        echo "NOTE  $repo: tree truncated; skipping sentinel decision"
+                        lookup_failed=1
+                      else
+                        tree_paths=$(printf '%s' "$tree_json" | jq -r '.tree[].path')
+                      fi
+                    fi
+                  fi
+                  if [ "$lookup_failed" = 0 ] \
+                      && ! printf '%s\n' "$tree_paths" \
+                      | grep -vE '(^|/)(node_modules|\.venv)/' \
+                      | grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$'; then
+                    if printf '%s\n' "$tree_paths" \
+                        | grep -vE '(^|/)(node_modules|\.venv)/' \
+                        | grep -qE '(^|/)(go\.mod|Cargo\.toml|Gemfile|composer\.json|pom\.xml|[^/]*\.gradle(\.kts)?|Pipfile|[^/]*\.csproj|[^/]*\.sln|mix\.exs|deno\.jsonc?|pubspec\.yaml|Package\.swift)$'; then
+                      echo "NOTE  $repo: unsupported ecosystem, no sentinel; gate stays red until ci.yml learns it"
+                    else
+                      missing+=(".github/ci-allow-no-ecosystem")
+                    fi
+                  fi
+                  ;;
+                *) lookup_failed=1 ;;
+              esac
+            fi
             if [ "$lookup_failed" = 1 ]; then
               echo "ERROR $repo: content lookup failed; skipping"
-              continue
+              exit 0
             fi
 
             if [ "${#missing[@]}" -eq 0 ]; then
               echo "PASS  $repo"
             else
               echo "MISS  $repo: ${missing[*]}"
-              [ "$APPLY" = "true" ] || continue
+              [ "$APPLY" = "true" ] || exit 0
 
               def=$(gh api "repos/$ORG/$repo" --jq .default_branch)
               base_sha=$(gh api "repos/$ORG/$repo/git/refs/heads/$def" --jq .object.sha)
@@ -119,7 +156,10 @@ jobs:
               for f in "${missing[@]}"; do
                 dest=$(target_path "$f")
                 if [ "$f" = ".github/CODEOWNERS" ]; then
-                  content="/.github/workflows/ @${OWNER:?set FLEET_OWNER repo variable}"
+                  content=$(printf '/.github/workflows/ @%s\n/.github/scripts/ @%s\n/.github/ci-allow-no-ecosystem @%s\n' \
+                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER")
+                elif [ "$f" = ".github/ci-allow-no-ecosystem" ]; then
+                  content=""
                 else
                   content=$(cat "$SKILL_DIR/$f")
                 fi
@@ -148,4 +188,5 @@ jobs:
                 -R "$ORG/$repo" --body '["devin-ai-integration[bot]"]' >/dev/null 2>&1; then
               echo "WARN  $repo: could not set AUTO_MERGE_DISMISS_REVIEWERS (app needs Variables: write, or set manually)"
             fi
+          ) || echo "WARN  $repo: sync failed; continuing"
           done
