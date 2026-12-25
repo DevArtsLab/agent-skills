@@ -39,7 +39,7 @@ non_major=0
 if printf '%s' "$BODY" | grep -qiE 'version-update:[[:space:]]*semver-(minor|patch)|update-type:[[:space:]]*(minor|patch)'; then
   non_major=1
 fi
-versions=$(printf '%s' "$TITLE" | grep -oE 'v?[0-9]+(\.[0-9]+)*' | sed 's/^v//' | sort -u || true)
+versions=$(printf '%s' "$TITLE" | grep -oE '\bv?[0-9]+(\.[0-9]+)*\b' | sed 's/^v//' | sort -u || true)
 if [ -n "$versions" ]; then
   major_count=$(printf '%s\n' "$versions" | cut -d. -f1 | sort -u | grep -c .)
   version_count=$(printf '%s\n' "$versions" | grep -c .)
