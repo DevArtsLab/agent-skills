@@ -170,7 +170,7 @@ jobs:
             (
               cd "$dir"
               if [ -f pyproject.toml ] && [ -f uv.lock ]; then
-                uv sync --locked --no-build
+                uv sync --locked
               elif [ -f pyproject.toml ] && grep -q '^\[project\]' pyproject.toml; then
                 echo "::error::pyproject.toml without uv.lock; commit a lockfile, CI never resolves versions dynamically"
                 exit 1
