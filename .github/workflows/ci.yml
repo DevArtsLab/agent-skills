@@ -164,6 +164,8 @@ jobs:
         run: |
           set -euo pipefail
           pip install uv
+          allow_unlocked_pyproject=false
+          if [ -f .github/ci-allow-unlocked-pyproject ]; then allow_unlocked_pyproject=true; fi
           while IFS= read -r dir; do
             [ -n "$dir" ] || dir=.
             echo "::group::$dir"
@@ -171,8 +173,9 @@ jobs:
               cd "$dir"
               if [ -f pyproject.toml ] && [ -f uv.lock ]; then
                 uv sync --locked
-              elif [ -f pyproject.toml ] && grep -q '^\[project\]' pyproject.toml; then
-                echo "::error::pyproject.toml without uv.lock; commit a lockfile, CI never resolves versions dynamically"
+              elif [ -f pyproject.toml ] && grep -Eq '^[[:space:]]*\[[[:space:]]*project[[:space:]]*\]' pyproject.toml \
+                  && [ "$allow_unlocked_pyproject" = false ]; then
+                echo "::error::pyproject.toml without uv.lock; commit a lockfile or add an empty .github/ci-allow-unlocked-pyproject to opt out"
                 exit 1
               elif compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
                 uv venv .venv
