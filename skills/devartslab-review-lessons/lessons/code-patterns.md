@@ -12,3 +12,5 @@
 - Defer filesystem side effects (opening databases, creating directories) out of module top-level scope, or create the required directories first; module-evaluation side effects break build-time page-data collection and every tool that imports the module. (test-cinema#6)
 - Gate destructive cleanup such as pruning or retire sweeps behind a real-run check; dry-run mode must observe and report without mutating state. (tool-review-watch#12)
 - Type-check and safely parse values read from persisted state before acting on them; a malformed entry should reset or defer, not crash the loop or wedge a backoff gate permanently. (tool-review-watch#12)
+- Check the remote's declared state (merge readiness, check rollup) via API before paying for local git work; gate clones, merges, and agent dispatches behind the cheap precheck. (tool-review-watch#13)
+- Include the target head SHA in retry and dedupe keys and clear superseded keys sharing the prefix; otherwise a fresh push inherits a stale backoff and is never retried. (tool-review-watch#13)
