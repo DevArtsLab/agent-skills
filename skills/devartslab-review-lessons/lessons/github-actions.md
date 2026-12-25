@@ -32,3 +32,4 @@
 - Subscribe to `workflow_run` in addition to `check_run` for CI-completion triggers; GitHub Actions check runs do not emit `check_run` webhook events. (agent-skills#11)
 - Key workflow concurrency groups by repository and PR, not by repository alone; repo-wide groups let unrelated events cancel pending runs. (agent-skills#11)
 - Revalidate approval and head state inside the merge job immediately before merging; reruns can skip the resolver job and reuse stale outputs. (agent-skills#11)
+- Keep a PR's diff within the scope its title and description promise; shipping undisclosed workflow or script changes under a docs-only title defeats scope-based review and can merge behavioral changes without the owner's intent check. (agent-skills#17)

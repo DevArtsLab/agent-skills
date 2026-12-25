@@ -12,3 +12,6 @@
 - Resolve the repository a git command targets, including -C paths, before evaluating branch protections; the invoking directory's repository is not the command's target. (devartslab#5)
 - Read branch.<name>.remote for the configured remote instead of splitting the upstream ref at a slash; remote names contain slashes and '.' means a local upstream needing no fetch. (devartslab#5)
 - Resolve @{upstream} with git rev-parse --verify --symbolic-full-name after fetching its configured remote, and merge that full ref; short tracking names lose to same-named tags and local branches. (devartslab#5)
+- Prove a branch carries no unpublished work by comparing content (tip equality or a recomputed `merge-tree` result matching the merge's tree), never by commit-message matching; messages are forgeable and hand-resolved merges defeat naive checks. (tool-review-watch#10)
+- Mutate refs with plumbing (`update-ref`, `merge-tree --write-tree` plus `commit-tree`) instead of checkout so branches checked out in other worktrees are never stomped. (tool-review-watch#10)
+- After a ref mutation (`merge --ff-only`, `update-ref`), re-read the ref and confirm it landed on the intended commit; a zero exit does not prove the target because HEAD can move concurrently. (tool-review-watch#10)
