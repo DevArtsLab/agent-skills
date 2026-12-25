@@ -10,3 +10,4 @@
 - Require shared configuration such as an organization only in the subcommands that consume it; subcommands operating on the current checkout must run without it. (agent-skills#6)
 - Prune lockfile entries for renamed or removed upstream packages; a stale entry keeps a deleted item treated as installed. (devartslab#9)
 - Fail fast at startup on invalid numeric environment configuration, naming the offending value; coercing a bad value to a default or zero silently changes behavior. (tool-review-watch#10)
+- When one policy is enforced in two places (e.g. a branch ruleset's required-review count and a workflow gate variable), document them as a single policy and change both together; drifted copies let one gate approve what the other blocks. (agent-skills#22)
