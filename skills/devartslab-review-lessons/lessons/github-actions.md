@@ -32,3 +32,4 @@
 - Subscribe to `workflow_run` in addition to `check_run` for CI-completion triggers; GitHub Actions check runs do not emit `check_run` webhook events. (agent-skills#11)
 - Key workflow concurrency groups by repository and PR, not by repository alone; repo-wide groups let unrelated events cancel pending runs. (agent-skills#11)
 - Revalidate approval and head state inside the merge job immediately before merging; reruns can skip the resolver job and reuse stale outputs. (agent-skills#11)
+- Include external analysis gates (SonarCloud quality gate, security ratings) in merge eligibility, not only the repo's own checks; a failed C security rating merged unattended across the fleet when the gate counted only in-repo checks. (health-pulse#11)
