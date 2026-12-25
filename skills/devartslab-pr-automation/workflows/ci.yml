@@ -178,9 +178,22 @@ jobs:
                     uv pip install -e . --python .venv
                   fi
                   if grep -q '^\[dependency-groups\]' pyproject.toml; then
-                    groups=$(python3 -c "import tomllib; d = tomllib.load(open('pyproject.toml', 'rb')); print(' '.join(g for g in (d.get('dependency-groups') or {}) if g in ('dev', 'test', 'tests', 'lint')))")
+                    groups=$(awk '
+                      /^[[:space:]]*\[dependency-groups\][[:space:]]*$/ { in_groups = 1; next }
+                      /^[[:space:]]*\[/ { in_groups = 0 }
+                      in_groups && match($0, /^[[:space:]]*"?[A-Za-z0-9_.-]+"?[[:space:]]*=/) {
+                        key = substr($0, RSTART, RLENGTH)
+                        gsub(/[[:space:]"=]/, "", key)
+                        print key
+                      }
+                    ' pyproject.toml)
                     for g in $groups; do
-                      uv pip install --group "$g" --python .venv
+                      normalized=$(printf '%s' "$g" | tr '[:upper:]' '[:lower:]' | sed 's/[._]/-/g')
+                      case "$normalized" in
+                        dev|dev-*|test|test-*|tests|lint|lint-*)
+                          uv pip install --group "$g" --python .venv
+                          ;;
+                      esac
                     done
                   fi
                 fi
