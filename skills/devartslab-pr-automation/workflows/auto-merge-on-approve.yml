@@ -173,7 +173,7 @@ jobs:
               continue
             fi
 
-            if [ "$approval_required" = true ] && [ "$review_decision" != "APPROVED" ]; then
+            if [ "$review_decision" != "APPROVED" ]; then
               if printf '%s' "${DISMISS_REVIEWERS:-[]}" | jq -e 'type == "array"' >/dev/null \
                 && [ "${DISMISS_REVIEWERS:-[]}" != "[]" ]; then
                 reviews=$(gh api "repos/$REPO/pulls/$pr/reviews" --paginate | jq -s add)
@@ -206,7 +206,8 @@ jobs:
                 fi
               fi
             fi
-            if [ "$approval_required" = true ] && [ "$review_decision" != "APPROVED" ]; then
+            if [ "$review_decision" = "CHANGES_REQUESTED" ] \
+              || { [ "$approval_required" = true ] && [ "$review_decision" != "APPROVED" ]; }; then
               echo "PR #$pr review decision is $review_decision; waiting"
               continue
             fi
@@ -295,7 +296,8 @@ jobs:
             echo "PR #$PR is $state; nothing to merge"
             exit 0
           fi
-          if [ "$approval_required" = true ] && [ "$review_decision" != "APPROVED" ]; then
+          if [ "$review_decision" = "CHANGES_REQUESTED" ] \
+            || { [ "$approval_required" = true ] && [ "$review_decision" != "APPROVED" ]; }; then
             echo "PR review decision is $review_decision; refusing merge"
             exit 0
           fi

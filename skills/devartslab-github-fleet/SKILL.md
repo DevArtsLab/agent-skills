@@ -14,6 +14,7 @@ description: Enforce lab GitHub repo hygiene across the org (default-branch prot
 - `deletion`: default branch cannot be deleted
 - `non_fast_forward`: force pushes to the default branch are rejected
 - `pull_request`: `REQUIRED_APPROVING_REVIEW_COUNT` approving reviews required; unresolved review threads block merges; last-push and unattributed-change approvals follow `scripts/lab.conf`
+- The ruleset count and the `REQUIRED_APPROVING_REVIEW_COUNT` org/repo variable read by `auto-merge-on-approve` are two copies of one policy: change them together, then rerun `apply` so ruleset and workflow gate stay in sync
 - `required_status_checks`: the `test` check (blueprint `ci.yml`) must pass
 - Bypass actors: `APP_ACTOR_ID` and `OWNER_ACTOR_ID` env values only, pull_request mode; unset values emit no actor IDs
 - Targets `~DEFAULT_BRANCH`, so it follows whatever branch is default (main, master, v1, ...)
