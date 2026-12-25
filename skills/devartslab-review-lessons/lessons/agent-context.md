@@ -12,3 +12,4 @@
 - Treat secret redaction as adversarial: each pattern fix opens a new bypass, so cap the exposed surface (denylisted paths, exempted formats) instead of chasing cases across review rounds. (session-voice#13)
 - Bump the owning skill's `last_updated` metadata for every substantive package change, including scripts and references. (agent-skills#6)
 - Use distinct placeholder names in executable commands; never reuse one placeholder for different values in the same command. (agent-skills#6)
+- State the full diff scope in the PR title or body; a metadata-only title on a change that also adds rules makes review automation flag an intent mismatch and misleads future readers. (agent-skills#20)
