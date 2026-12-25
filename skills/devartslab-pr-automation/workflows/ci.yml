@@ -175,22 +175,28 @@ jobs:
                 uv venv .venv
                 if [ -f pyproject.toml ]; then
                   if grep -q '^\[project\]' pyproject.toml; then
-                    uv pip install -e . --python .venv
+                    uv pip install -r pyproject.toml --python .venv
                   fi
-                  if grep -q '^\[dependency-groups\]' pyproject.toml; then
-                    groups=$(awk '
-                      /^[[:space:]]*\[dependency-groups\][[:space:]]*$/ { in_groups = 1; next }
+                  if grep -Eq '^[[:space:]]*\[[[:space:]]*dependency-groups[[:space:]]*\]' pyproject.toml; then
+                    groups=$(awk -v q="'" '
+                      /^[[:space:]]*\[[[:space:]]*dependency-groups[[:space:]]*\][[:space:]]*(#.*)?$/ { in_groups = 1; next }
                       /^[[:space:]]*\[/ { in_groups = 0 }
-                      in_groups && match($0, /^[[:space:]]*"?[A-Za-z0-9_.-]+"?[[:space:]]*=/) {
+                      in_groups && match($0, "^[[:space:]]*(\"[^\"]*\"|" q "[^" q "]*" q "|[A-Za-z0-9_.-]+)[[:space:]]*=") {
                         key = substr($0, RSTART, RLENGTH)
-                        gsub(/[[:space:]"=]/, "", key)
+                        sub(/^[[:space:]]+/, "", key)
+                        sub(/[[:space:]]*=[[:space:]]*$/, "", key)
+                        first = substr(key, 1, 1)
+                        if ((first == "\"" || first == q) && substr(key, length(key), 1) == first) {
+                          key = substr(key, 2, length(key) - 2)
+                        }
+                        gsub(/[[:space:]]/, "", key)
                         print key
                       }
                     ' pyproject.toml)
                     for g in $groups; do
                       normalized=$(printf '%s' "$g" | tr '[:upper:]' '[:lower:]' | sed 's/[._]/-/g')
                       case "$normalized" in
-                        dev|dev-*|test|test-*|tests|lint|lint-*)
+                        dev|dev-*|test|test-*|tests|tests-*|lint|lint-*)
                           uv pip install --group "$g" --python .venv
                           ;;
                       esac
