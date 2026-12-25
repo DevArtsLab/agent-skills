@@ -173,8 +173,36 @@ jobs:
                 uv sync --locked
               elif [ -f pyproject.toml ] || compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
                 uv venv .venv
-                if [ -f pyproject.toml ] && grep -q '^\[project\]' pyproject.toml; then
-                  uv pip install -e . --python .venv
+                if [ -f pyproject.toml ]; then
+                  if grep -q '^\[project\]' pyproject.toml; then
+                    uv pip install -e . --python .venv \
+                      || { echo "::notice::editable install failed; installing dependencies only"; uv pip install -r pyproject.toml --python .venv; }
+                  fi
+                  if grep -Eq '^[[:space:]]*\[[[:space:]]*dependency-groups[[:space:]]*\]' pyproject.toml; then
+                    groups=$(awk -v q="'" '
+                      /^[[:space:]]*\[[[:space:]]*dependency-groups[[:space:]]*\][[:space:]]*(#.*)?$/ { in_groups = 1; next }
+                      /^[[:space:]]*\[/ { in_groups = 0 }
+                      in_groups && match($0, "^[[:space:]]*(\"[^\"]*\"|" q "[^" q "]*" q "|[A-Za-z0-9_.-]+)[[:space:]]*=") {
+                        key = substr($0, RSTART, RLENGTH)
+                        sub(/^[[:space:]]+/, "", key)
+                        sub(/[[:space:]]*=[[:space:]]*$/, "", key)
+                        first = substr(key, 1, 1)
+                        if ((first == "\"" || first == q) && substr(key, length(key), 1) == first) {
+                          key = substr(key, 2, length(key) - 2)
+                        }
+                        print key
+                      }
+                    ' pyproject.toml)
+                    while IFS= read -r g; do
+                      [ -n "$g" ] || continue
+                      normalized=$(printf '%s' "$g" | tr '[:upper:]' '[:lower:]' | sed 's/[._]/-/g')
+                      case "$normalized" in
+                        dev|dev-*|test|test-*|tests|tests-*|lint|lint-*)
+                          uv pip install --group "$g" --python .venv
+                          ;;
+                      esac
+                    done <<< "$groups"
+                  fi
                 fi
                 if compgen -G 'requirements*.txt' >/dev/null || [ -d requirements ]; then
                   for req in requirements*.txt requirements/*.txt; do
