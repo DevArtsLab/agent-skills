@@ -9,3 +9,4 @@
 - Treat a missing fingerprint or baseline in an existing cache as unknown state; reconcile remote settings or record the baseline without marking requested settings applied. (session-voice#13)
 - Separate resource-load failures from post-load configuration failures; preserve recovery references after configuration errors. (session-voice#13)
 - Replace quantified whitespace adjacent to literal text in regexes with literal string operations; the ambiguity backtracks super-linearly under scanners like Sonar S8786. (session-voice#17)
+- Defer filesystem side effects (opening databases, creating directories) out of module top-level scope, or create the required directories first; module-evaluation side effects break build-time page-data collection and every tool that imports the module. (test-cinema#6)
