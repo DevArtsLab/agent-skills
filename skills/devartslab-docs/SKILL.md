@@ -3,7 +3,7 @@ name: devartslab-docs
 description: Authoring standard for repository documentation (README, AGENTS.md, docs/, changelogs) across DevArts Lab repos. Use when writing, restructuring, or auditing project docs, adding a README, deciding what belongs in a tracked doc vs an ignored runtime dir, or preparing docs for a public remote.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-08 | last_updated: 2026-12-19 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-08 | last_updated: 2026-12-24 -->
 
 # Repository documentation standard
 
@@ -12,8 +12,9 @@ description: Authoring standard for repository documentation (README, AGENTS.md,
 
 ## Structure
 
-- One sentence per line in prose.
-- Multi-fact statements become unordered lists; sub-bullets for items that enumerate parts of a parent (station lists, flag sets).
+- Write prose as unordered bullets: one sentence per bullet.
+- Use sub-bullets for items that enumerate parts of a parent (station lists, flag sets).
+- Keep headings, tables, navigation lines, blockquotes, and code blocks in their native forms; do not force bullets into them.
 - Command blocks carry no `#` comments; explanation goes in prose around the block.
 - Documents state current truth only.
   - Removed or replaced behavior is omitted unless needed for migration, incident analysis, or audit.
@@ -22,6 +23,7 @@ description: Authoring standard for repository documentation (README, AGENTS.md,
 
 - A document's title and description bound its content; every section must serve them.
 - Session narrative, chat-derived context, and writing-process meta never enter durable docs.
+- Positioning brainstorms enter durable docs only as customer-facing market facts, offer boundaries, or qualification criteria; remove internal containment language such as "two customer sets only" or "X is not the business".
 - Meta-material about the artifact itself (how to install or distribute the thing the doc describes) lives on the distribution surface (repo README, registry page), not inside the doc.
 
 ## Verified state
@@ -80,14 +82,13 @@ description: Authoring standard for repository documentation (README, AGENTS.md,
 
 ## Review checklist
 
-Run over any doc diff before commit:
-
-- [ ] every section serves the document's title and description; no session narrative, install, or distribution meta inside
-- [ ] every sentence on its own line; lists where facts enumerate
-- [ ] no fact restated that a manifest or another file already declares
-- [ ] skills and agent files reference repo docs by path; no tool fact duplicated outside its home repo
-- [ ] no dates, versions, counts, endpoints that will rot
-- [ ] no private paths, hostnames, or internal identifiers
-- [ ] each referenced path exists in this checkout
-- [ ] read the target before editing or creating: duplicate templates, existing scripts, and prior conventions get extended, not re-created
-- [ ] changelog updated if the change is a release delta
+- Run over any doc diff before commit:
+  - [ ] every section serves the document's title and description; no session narrative, install, or distribution meta inside
+  - [ ] every prose sentence carries one bullet; tables and structural elements stay native
+  - [ ] no fact restated that a manifest or another file already declares
+  - [ ] skills and agent files reference repo docs by path; no tool fact duplicated outside its home repo
+  - [ ] no dates, versions, counts, endpoints that will rot
+  - [ ] no private paths, hostnames, or internal identifiers
+  - [ ] each referenced path exists in this checkout
+  - [ ] read the target before editing or creating: duplicate templates, existing scripts, and prior conventions get extended, not re-created
+  - [ ] changelog updated if the change is a release delta
