@@ -155,9 +155,14 @@ jobs:
               declare -A _fcache
               fetch_file() {
                 local p="$1"
+                [ "$lookup_failed" = 1 ] && return 1
                 if [ -z "${_fcache[$p]+set}" ]; then
-                  _fcache[$p]=$(gh api "repos/$ORG/$repo/contents/$p" --jq .content 2>/dev/null \
-                    | base64 -d 2>/dev/null || true)
+                  if ! _fcache[$p]=$(gh api "repos/$ORG/$repo/contents/$p" --jq .content 2>/dev/null \
+                      | base64 -d 2>/dev/null); then
+                    echo "WARN  $repo: fetch $p failed; skipping dependent vet checks"
+                    lookup_failed=1
+                    return 1
+                  fi
                 fi
                 FETCHED=${_fcache[$p]}
               }
@@ -188,13 +193,13 @@ jobs:
                   else prefix="$ws_path/"; rel="${dir#"$ws_path"/}"; fi
                   globs=""
                   if printf '%s\n' "$tree_paths" | grep -qx "${prefix}pnpm-workspace.yaml"; then
-                    fetch_file "${prefix}pnpm-workspace.yaml"
+                    fetch_file "${prefix}pnpm-workspace.yaml" || return 1
                     globs=$(printf '%s' "$FETCHED" \
                       | sed -n '/^packages:[[:space:]]*$/,/^[[:alnum:]_]/p' \
                       | sed -n 's/^[[:space:]]*-[[:space:]]*//p' \
                       | sed 's/[[:space:]]*$//' | tr -d "'\"")
                   elif printf '%s\n' "$tree_paths" | grep -qx "${prefix}package.json"; then
-                    fetch_file "${prefix}package.json"
+                    fetch_file "${prefix}package.json" || return 1
                     globs=$(printf '%s' "$FETCHED" \
                       | jq -r '((.workspaces // []) | if type == "object" then .packages // [] else . end)[]' 2>/dev/null || true)
                   fi
@@ -226,7 +231,7 @@ jobs:
                   pd=$(dirname "$pf")
                   if [ "$pd" = "." ]; then lp="uv.lock"; else lp="$pd/uv.lock"; fi
                   printf '%s\n' "$tree_paths" | grep -qx "$lp" && continue
-                  fetch_file "$pf"
+                  fetch_file "$pf" || break
                   if printf '%s' "$FETCHED" \
                       | grep -Eq '^[[:space:]]*\[[[:space:]]*project[[:space:]]*\]'; then
                     missing+=(".github/ci-allow-unlocked-pyproject")
@@ -242,10 +247,11 @@ jobs:
                   if [ "$nd" = "." ]; then cand="$lf"; else cand="$nd/$lf"; fi
                   if printf '%s\n' "$tree_paths" | grep -qx "$cand"; then locked=1; break; fi
                 done
-                if [ "$locked" = 0 ] && ! workspace_covers "$nd"; then
+                if [ "$locked" = 0 ] && ! workspace_covers "$nd" \
+                    && [ "$lookup_failed" = 0 ]; then
                   echo "WARN  $repo: $pkg has no lockfile and no workspace coverage; ci.yml fails it, commit a lockfile"
                 fi
-                fetch_file "$pkg"
+                fetch_file "$pkg" || break
                 if printf '%s' "$FETCHED" | jq -e '
                   ([(.scripts // {}) | keys[]
                     | select(test("^(preinstall|install|postinstall|prepare)$"))] | any)
@@ -259,7 +265,7 @@ jobs:
               done < <(printf '%s\n' "$tree_paths" | grep -E '(^|/)package\.json$')
               while IFS= read -r pf; do
                 [ -n "$pf" ] || continue
-                fetch_file "$pf"
+                fetch_file "$pf" || break
                 content=$FETCHED
                 if printf '%s\n' "$content" \
                     | grep -Eq '^[[:space:]]*(-e[[:space:]]|--editable|git\+|https?://|file:|\./|\.\./|/)' \
@@ -278,7 +284,7 @@ jobs:
                   echo "WARN  $repo: $pf references non-wheel sources; ci.yml installs wheel-only and fails"
                 fi
               done < <(printf '%s\n' "$tree_paths" \
-                | grep -E '(^|/)(requirements[^/]*\.txt|pyproject\.toml)$')
+                | grep -E '(^|/)(requirements[^/]*\.txt|requirements/[^/]*\.txt|pyproject\.toml)$')
             fi
             if [ "$lookup_failed" = 0 ]; then
               vis=$(gh api "repos/$ORG/$repo" --jq .visibility 2>/dev/null || echo unknown)

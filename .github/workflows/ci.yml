@@ -141,7 +141,8 @@ jobs:
                 elif [ -f yarn.lock ]; then
                   yarn install --frozen-lockfile # NOSONAR: lifecycle scripts opted in via .github/ci-allow-install-scripts
                 else
-                  npm install # NOSONAR: lifecycle scripts opted in via .github/ci-allow-install-scripts
+                  echo "::error::$dir: package.json without a lockfile; commit pnpm-lock.yaml, package-lock.json, or yarn.lock"
+                  exit 1
                 fi
               else
                 echo "::notice::$dir: dependency lifecycle scripts skipped; add an empty .github/ci-allow-install-scripts to run them"
@@ -152,7 +153,8 @@ jobs:
                 elif [ -f yarn.lock ]; then
                   yarn install --frozen-lockfile --ignore-scripts
                 else
-                  npm install --ignore-scripts # NOSONAR: no lockfile present; versions resolved at install time
+                  echo "::error::$dir: package.json without a lockfile; commit pnpm-lock.yaml, package-lock.json, or yarn.lock"
+                  exit 1
                 fi
               fi
               if [ -f pnpm-lock.yaml ]; then runner=pnpm
