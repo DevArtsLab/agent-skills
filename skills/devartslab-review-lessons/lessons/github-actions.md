@@ -53,3 +53,4 @@
 - Scope `workflow_run` triggers to the specific workflows whose completion gates the merge (`workflows: [ci]`); an unscoped subscription treats any workflow's completion as passing CI. (devartslab#19)
 - Match `workflow_run.workflows` entries to the target workflow's `name:` field, not its filename, and keep them in sync on renames; a mismatched name never fires and silently stalls the gated automation. (agent-skills#31)
 - Take the authorized commit from the trigger event's `pull_requests` entry matched by PR number (`.head.sha`), not the run-level `head_sha`; a run on another ref certifies a different commit than the PR head. (tool-review-watch#16)
+- Prefer degrading an optional lookup to a warning over widening token scopes for it; grant `permission-*` scopes only for operations whose failure must block the workflow. (agent-skills#36)
