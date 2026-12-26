@@ -78,3 +78,4 @@
 - Pin CI-installed tooling to an exact version and forbid source builds (e.g. `pip install --only-binary=:all: 'uv==x.y.z'`); unpinned tool installs drift silently and allow sdist supply-chain execution. (agent-skills#57)
 - Gate filename-based dependency-PR classification on author identity; count workflow-file changes as dependency updates only from dep-bot branches (dependabot/*, renovate/*), else tooling rollouts ride the dep-merge path. (agent-skills#57)
 - Detect a known placeholder script by exact body match and skip it, rather than failing the gate or fuzzy substring matching; substring detection also skips real test scripts that happen to contain the stub text. (agent-skills#60)
+- Put CI opt-in/opt-out marker files (`.github/ci-allow-*`) under CODEOWNERS; an unowned escape hatch lets any PR grant itself lifecycle scripts, unlocked deps, or skipped gates without owner review. (devarts-mail#19)
