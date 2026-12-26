@@ -13,3 +13,5 @@
 - Fail fast at startup on invalid numeric environment configuration, naming the offending value; coercing a bad value to a default or zero silently changes behavior. (tool-review-watch#10)
 - When one policy is enforced in two places (e.g. a branch ruleset's required-review count and a workflow gate variable), document them as a single policy and change both together; drifted copies let one gate approve what the other blocks. (agent-skills#22)
 - Unquote config values only when both ends carry the same quote character; stripping any leading or trailing quote characters silently rewrites unbalanced or intentionally quoted values. (devartslab#20)
+- Bound config-value extraction to the first match (e.g. `sed -n ... | head -n 1`); a duplicated key in flat config otherwise silently overrides the intended value. (project-blueprint#17)
+- Reject config fields holding a retired schema shape (e.g. a bare-key marker that arrives as a path) with a migration hint; defaulting around the legacy shape silently resolves to a wrong location. (project-blueprint#17)
