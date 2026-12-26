@@ -24,3 +24,4 @@
 - Treat a failed enumeration command (rev-list, log, cat-file) in a scanning gate as a blocker and fail closed; a failed command's empty output reads as "nothing to scan" and silently passes the gate. (tool-review-watch#14)
 - Verify a merged branch's identity by tip equality with the PR head sha, never cherry or patch-id equivalence; squash merges produce no matching commit and make a fully merged branch look unmerged. (tool-review-watch#15)
 - When the branch to delete is the current checkout, switch to the default branch first and only on a clean tree (`status --porcelain` empty); refusing outright strands merged branches and switching on a dirty tree risks losing uncommitted work. (tool-review-watch#15)
+- Compare a remote repo file to a local copy by git blob SHA (contents API `.sha` vs `git hash-object`); byte or base64 round-trip comparisons false-positive on newline and encoding normalization and re-drift files that already match. (agent-skills#47)

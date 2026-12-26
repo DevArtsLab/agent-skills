@@ -71,3 +71,4 @@
 - Pre-vet rolled-out files against the security scanners consumers run; a payload script that fails a consumer's quality gate ships a failing check to every repo in the rollout. (ai-starter-kits#6)
 - Treat the npm default stub `echo "Error: no test specified" && exit 1` as no test suite; detecting a `test` script's presence is not evidence tests exist. (tool-airtable-export#8)
 - Declare allowed dependency build scripts in config (e.g. `onlyBuiltDependencies` in pnpm-workspace.yaml) for packages needing postinstall like esbuild or workerd; interactive `pnpm approve-builds` cannot run in CI and install hard-fails. (voice-quote-proxy#9)
+- Gate repo-mutating rollout steps on a confirmed repo classification (e.g. visibility) and skip with a warning when the lookup fails; defaulting to apply on unknown state writes to repos that were never classified. (agent-skills#47)
