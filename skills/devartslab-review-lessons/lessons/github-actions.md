@@ -55,3 +55,4 @@
 - Take the authorized commit from the trigger event's `pull_requests` entry matched by PR number (`.head.sha`), not the run-level `head_sha`; a run on another ref certifies a different commit than the PR head. (tool-review-watch#16)
 - Prefer degrading an optional lookup to a warning over widening token scopes for it; grant `permission-*` scopes only for operations whose failure must block the workflow. (agent-skills#36)
 - Keep an audit check in degraded warn mode when its required scope is unacceptable rather than deleting it; a removed check loses coverage silently and hides that it ever ran. (devartslab#21)
+- Grant the minimum scope level a call needs; read-only listings (e.g. `gh variable list`) do not justify a `write` scope, which lets the token mutate repo configuration. (agent-skills#38)
