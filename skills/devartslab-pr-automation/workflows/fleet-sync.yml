@@ -202,8 +202,8 @@ jobs:
                   [ "$d" = "$f" ] && verb=update
                 done
                 if [ "$f" = ".github/CODEOWNERS" ]; then
-                  content=$(printf '/.github/workflows/ @%s\n/.github/scripts/ @%s\n/.github/ci-allow-no-ecosystem @%s\n/.github/ci-allow-unlocked-pyproject @%s\n/.github/ci-allow-unlocked-npm @%s\n/.github/ci-allow-source-builds @%s\n/.github/ci-allow-install-scripts @%s\n' \
-                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER" "$OWNER" "$OWNER" "$OWNER" "$OWNER" | base64)
+                  content=$(printf '/.github/workflows/ @%s\n/.github/scripts/ @%s\n/.github/ci-allow-no-ecosystem @%s\n/.github/ci-allow-unlocked-pyproject @%s\n' \
+                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER" "$OWNER" | base64)
                 elif [ "$f" = ".github/ci-allow-no-ecosystem" ]; then
                   content=$(printf '\n' | base64)
                 else
