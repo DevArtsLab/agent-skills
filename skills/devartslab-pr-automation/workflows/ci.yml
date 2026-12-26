@@ -39,6 +39,8 @@ jobs:
         run: |
           set -euo pipefail
           corepack enable
+          allow_scripts=false
+          if [ -f .github/ci-allow-install-scripts ]; then allow_scripts=true; fi
 
           lockfile_runner() {
             local d="$1"
@@ -128,14 +130,20 @@ jobs:
             echo "::group::$dir"
             (
               cd "$dir"
-              if [ -f pnpm-lock.yaml ]; then
-                pnpm install --frozen-lockfile --ignore-scripts
-              elif [ -f package-lock.json ]; then
-                npm ci --ignore-scripts
-              elif [ -f yarn.lock ]; then
-                yarn install --frozen-lockfile --ignore-scripts
+              install_flag=--ignore-scripts
+              if [ "$allow_scripts" = true ] || [ -f .github/ci-allow-install-scripts ]; then
+                install_flag=
               else
-                npm install --ignore-scripts
+                echo "::notice::$dir: dependency lifecycle scripts skipped; add an empty .github/ci-allow-install-scripts to run them"
+              fi
+              if [ -f pnpm-lock.yaml ]; then
+                pnpm install --frozen-lockfile $install_flag
+              elif [ -f package-lock.json ]; then
+                npm ci $install_flag
+              elif [ -f yarn.lock ]; then
+                yarn install --frozen-lockfile $install_flag
+              else
+                npm install $install_flag
               fi
               if [ -f pnpm-lock.yaml ]; then runner=pnpm
               elif [ -f yarn.lock ]; then runner=yarn
@@ -166,6 +174,8 @@ jobs:
           pip install --only-binary=:all: uv
           allow_unlocked_pyproject=false
           if [ -f .github/ci-allow-unlocked-pyproject ]; then allow_unlocked_pyproject=true; fi
+          allow_source_builds=false
+          if [ -f .github/ci-allow-source-builds ]; then allow_source_builds=true; fi
           while IFS= read -r dir; do
             [ -n "$dir" ] || dir=.
             echo "::group::$dir"
@@ -173,6 +183,11 @@ jobs:
               cd "$dir"
               unlocked=$allow_unlocked_pyproject
               if [ "$unlocked" = false ] && [ -f .github/ci-allow-unlocked-pyproject ]; then unlocked=true; fi
+              binflag=--only-binary=:all:
+              if [ "$allow_source_builds" = true ] || [ -f .github/ci-allow-source-builds ]; then
+                binflag=
+                echo "::notice::$dir: source builds allowed by .github/ci-allow-source-builds"
+              fi
               if [ -f pyproject.toml ] && [ -f uv.lock ]; then
                 uv sync --locked --no-build
               elif [ -f pyproject.toml ] && grep -Eq '^[[:space:]]*\[[[:space:]]*project[[:space:]]*\]' pyproject.toml \
@@ -183,7 +198,7 @@ jobs:
                 uv venv .venv
                 for req in requirements*.txt requirements/*.txt; do
                   [ -f "$req" ] || continue
-                  uv pip install -r "$req" --python .venv --only-binary :all:
+                  uv pip install -r "$req" --python .venv $binflag
                 done
               elif [ -f pyproject.toml ]; then
                 echo "::notice::$dir: pyproject.toml without uv.lock or requirements files; no dependencies installed"
