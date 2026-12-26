@@ -58,3 +58,4 @@
 - Grant the minimum scope level a call needs; read-only listings (e.g. `gh variable list`) do not justify a `write` scope, which lets the token mutate repo configuration. (agent-skills#38)
 - Verify the GitHub App's registration grants each permission requested through `permission-*` inputs; token creation only narrows the app's own scopes, so a workflow requesting an ungranted scope fails at runtime. (devartslab#22)
 - Treat removing a fleet-wide config write (e.g. `gh variable set`) as a behavioral change for deployed consumers; downstream gates silently fall back to defaults when the rollout stops setting their variables. (devartslab#22)
+- Pass `owner` to `actions/create-github-app-token` when the token must act across an org's repositories; a token minted without owner is scoped to the current repository's installation and fails on sibling repos. (devartslab#24)
