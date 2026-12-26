@@ -22,3 +22,5 @@
 - URL-encode branch and base names embedded in GitHub API paths (e.g. `jq -rn --arg v "$x" '$v | @uri'` for `branches/` and `compare/` endpoints); unencoded slashes corrupt the path and 404s masquerade as deleted branches. (project-blueprint#14)
 - Cut each PR branch from the default branch, not from another unmerged PR branch; inherited commits enter the diff under an unrelated title and bypass that change's own scope review. (agent-skills#27)
 - Treat a failed enumeration command (rev-list, log, cat-file) in a scanning gate as a blocker and fail closed; a failed command's empty output reads as "nothing to scan" and silently passes the gate. (tool-review-watch#14)
+- Verify a merged branch's identity by tip equality with the PR head sha, never cherry or patch-id equivalence; squash merges produce no matching commit and make a fully merged branch look unmerged. (tool-review-watch#15)
+- When the branch to delete is the current checkout, switch to the default branch first and only on a clean tree (`status --porcelain` empty); refusing outright strands merged branches and switching on a dirty tree risks losing uncommitted work. (tool-review-watch#15)
