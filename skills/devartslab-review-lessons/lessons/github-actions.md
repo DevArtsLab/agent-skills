@@ -66,3 +66,8 @@
 - Exempt the rollout automation's own branch prefix (e.g. fleet-sync/*) from dependency-update holds it installs, or its own workflow PRs get held by the gate it shipped. (devarts-business#5)
 - Apply `paths-ignore` only to paths that can never need checks; ignored-path pushes land on the default branch with zero CI coverage. (tool-github-export#26)
 - Verify each consumer repo satisfies a newly rolled-out hard-fail gate before merging the rollout; shipping a gate a repo immediately violates red-lines its CI on the next push. (tool-ai-costs#9)
+- Merge a CI-modifying change only with green checks; a pre-existing red check after a CI edit is indistinguishable from a rollout regression and leaves the change unverified. (voice-quote#13)
+- Provision every secret and variable a rolled-out workflow requires (e.g. the app `client-id`) in each consumer repo before merging; a workflow landed without its credentials fails on every trigger. (registry#6)
+- Pre-vet rolled-out files against the security scanners consumers run; a payload script that fails a consumer's quality gate ships a failing check to every repo in the rollout. (ai-starter-kits#6)
+- Treat the npm default stub `echo "Error: no test specified" && exit 1` as no test suite; detecting a `test` script's presence is not evidence tests exist. (tool-airtable-export#8)
+- Declare allowed dependency build scripts in config (e.g. `onlyBuiltDependencies` in pnpm-workspace.yaml) for packages needing postinstall like esbuild or workerd; interactive `pnpm approve-builds` cannot run in CI and install hard-fails. (voice-quote-proxy#9)
