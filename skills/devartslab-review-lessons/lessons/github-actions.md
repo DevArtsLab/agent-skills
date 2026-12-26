@@ -64,3 +64,5 @@
 - Make an opt-out marker restore the pre-gate behavior (e.g. editable install of the project), not just suppress the error; an opt-out that skips dependency installation converts a hard gate failure into a silent broken test environment. (tool-universal-ai-config#13)
 - Hold dependency-update PRs for human review whenever a major version bump cannot be ruled out; automate merges only for updates proven minor or patch from labels, body markers, or title versions. (devarts-business#5)
 - Exempt the rollout automation's own branch prefix (e.g. fleet-sync/*) from dependency-update holds it installs, or its own workflow PRs get held by the gate it shipped. (devarts-business#5)
+- Apply `paths-ignore` only to paths that can never need checks; ignored-path pushes land on the default branch with zero CI coverage. (tool-github-export#26)
+- Verify each consumer repo satisfies a newly rolled-out hard-fail gate before merging the rollout; shipping a gate a repo immediately violates red-lines its CI on the next push. (tool-ai-costs#9)
