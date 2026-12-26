@@ -154,10 +154,11 @@ jobs:
               }
               declare -A _fcache
               fetch_file() {
-                local p="$1"
+                local p="$1" enc
                 [ "$lookup_failed" = 1 ] && return 1
                 if [ -z "${_fcache[$p]+set}" ]; then
-                  if ! _fcache[$p]=$(gh api "repos/$ORG/$repo/contents/$p" --jq .content 2>/dev/null \
+                  enc=$(jq -rn --arg v "$p" '$v | @uri')
+                  if ! _fcache[$p]=$(gh api "repos/$ORG/$repo/contents/$enc" --jq .content 2>/dev/null \
                       | base64 -d 2>/dev/null); then
                     echo "WARN  $repo: fetch $p failed; skipping dependent vet checks"
                     lookup_failed=1
@@ -229,8 +230,13 @@ jobs:
                 while IFS= read -r pf; do
                   [ -n "$pf" ] || continue
                   pd=$(dirname "$pf")
-                  if [ "$pd" = "." ]; then lp="uv.lock"; else lp="$pd/uv.lock"; fi
+                  if [ "$pd" = "." ]; then
+                    lp="uv.lock"; sp=".github/ci-allow-unlocked-pyproject"
+                  else
+                    lp="$pd/uv.lock"; sp="$pd/.github/ci-allow-unlocked-pyproject"
+                  fi
                   printf '%s\n' "$tree_paths" | grep -qx "$lp" && continue
+                  printf '%s\n' "$tree_paths" | grep -qx "$sp" && continue
                   fetch_file "$pf" || break
                   if printf '%s' "$FETCHED" \
                       | grep -Eq '^[[:space:]]*\[[[:space:]]*project[[:space:]]*\]'; then
