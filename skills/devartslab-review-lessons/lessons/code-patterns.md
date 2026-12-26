@@ -16,3 +16,4 @@
 - Include the target head SHA in retry and dedupe keys and clear superseded keys sharing the prefix; otherwise a fresh push inherits a stale backoff and is never retried. (tool-review-watch#13)
 - Use neutral placeholder values in test fixtures rather than real product, model, or vendor names; fixtures named after real offerings imply a supported default and rot when the product name changes. (tool-universal-ai-config#10)
 - Verify a claimed removal, rename, or dedup leaves zero remaining occurrences across every file in the diff; a restructure that moves a fact but leaves a stale copy contradicts the stated intent. (devarts-business#1)
+- Create a file-backed store's parent directory before opening it; SQLite and similar stores throw on a missing directory, so `mkdirSync(dir, { recursive: true })` belongs before `new Database(...)`. (test-cinema#7)
