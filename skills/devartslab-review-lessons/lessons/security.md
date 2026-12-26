@@ -20,3 +20,4 @@
 - Classify bot-authored PRs touching workflow files or dependabot config as dependency updates even without a `dependencies` label; unlabeled action-version bumps bypass label-based merge holds. (devarts-business#5)
 - Hash secret-derived values with a keyed hash (HMAC) whose key lives in the credential store, or document why deterministic unsalted hashes are acceptable; raw SHA-256 of low-entropy secrets is brute-forceable if the tracking database leaks. (vault-cli#3)
 - Validate imported credential artifacts (format, expected header) before writing them into the credential store; an unchecked file silently overwrites a working key and the next unlock fails. (vault-cli#3)
+- Reject argv elements that start with `-` or contain control characters before subprocess invocation; values parsed from refs (keychain://, op://) otherwise inject flags into the called CLI. (vault-cli#12)
