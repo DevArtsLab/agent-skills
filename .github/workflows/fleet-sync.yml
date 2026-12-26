@@ -28,6 +28,8 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-workflows: write
+          permission-actions-variables: write
+          permission-secrets: read
 
       - name: Audit or roll out automation files
         env:
@@ -62,11 +64,11 @@ jobs:
           }
 
           remote_matches() {
-            local body
-            body=$(gh api "repos/$ORG/$1/contents/$2" --jq .content 2>/dev/null) \
+            local sha
+            sha=$(gh api "repos/$ORG/$1/contents/$2" --jq .sha 2>/dev/null) \
               || return 2
-            body=$(printf '%s' "$body" | base64 -d 2>/dev/null) || return 2
-            [ "$body" = "$(cat "$3")" ]
+            [ -n "$sha" ] || return 2
+            [ "$sha" = "$(git hash-object "$3")" ]
           }
 
           files=(
@@ -153,6 +155,9 @@ jobs:
             fi
             if [ "$lookup_failed" = 0 ]; then
               vis=$(gh api "repos/$ORG/$repo" --jq .visibility 2>/dev/null || echo unknown)
+              if [ "$vis" = "unknown" ]; then
+                echo "WARN  $repo: visibility lookup failed; shadow audit and repo-level variable set skipped"
+              fi
               if [ "$vis" = "public" ]; then
                 if repo_vars=$(gh variable list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null); then
                   for v in LAB_AUTOMATION_APP_ID FLEET_OWNER TRUSTED_APPROVERS REQUIRED_APPROVING_REVIEW_COUNT AUTO_MERGE_DISMISS_REVIEWERS; do
@@ -199,11 +204,11 @@ jobs:
                 done
                 if [ "$f" = ".github/CODEOWNERS" ]; then
                   content=$(printf '/.github/workflows/ @%s\n/.github/scripts/ @%s\n/.github/ci-allow-no-ecosystem @%s\n' \
-                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER")
+                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER" | base64)
                 elif [ "$f" = ".github/ci-allow-no-ecosystem" ]; then
-                  content=""
+                  content=$(printf '\n' | base64)
                 else
-                  content=$(cat "$SKILL_DIR/$f")
+                  content=$(base64 < "$SKILL_DIR/$f")
                 fi
                 sha_arg=()
                 if [ "$verb" = update ]; then
@@ -213,7 +218,7 @@ jobs:
                 gh api -X PUT "repos/$ORG/$repo/contents/$dest" \
                   -f message="fleet-sync: $verb $dest" \
                   -f branch="$branch" \
-                  -f content="$(printf '%s' "$content" | base64)" \
+                  -f content="$content" \
                   "${sha_arg[@]}" >/dev/null
               done
 
@@ -236,7 +241,7 @@ jobs:
               fi
             fi
 
-            if [ "$APPLY" = "true" ] \
+            if [ "$APPLY" = "true" ] && [ "$vis" = "private" ] \
                 && ! gh variable set AUTO_MERGE_DISMISS_REVIEWERS \
                 -R "$ORG/$repo" --body '["devin-ai-integration[bot]"]' >/dev/null 2>&1; then
               echo "WARN  $repo: could not set AUTO_MERGE_DISMISS_REVIEWERS (app needs Variables: write, or set manually)"

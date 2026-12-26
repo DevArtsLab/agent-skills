@@ -52,7 +52,7 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 
 - `fleet-sync.yml` runs in agent-skills via workflow_dispatch; `apply` unchecked audits only. Enumeration: org repos minus forks, archives, and `.github/fleet-exclude.txt` entries.
 - Apply mode: per repo missing files, creates branch `fleet-sync/<run>`, commits the skill's workflow copies plus a generated `.github/CODEOWNERS` (`/.github/workflows/ @<FLEET_OWNER>`), and opens a PR through the app; human review and merge stay in the loop.
-- Apply mode also sets `AUTO_MERGE_DISMISS_REVIEWERS` on each repo; needs the app granted Variables write, otherwise it warns and the variable is set manually.
+- Apply mode also sets `AUTO_MERGE_DISMISS_REVIEWERS` on each private repo (public repos read it from org config); needs the app granted Variables write, otherwise it warns and the variable is set manually.
 - `FLEET_OWNER` repo variable on the control plane: owner login written into generated CODEOWNERS files.
 
 ## Rollout to a new repo (in order)
