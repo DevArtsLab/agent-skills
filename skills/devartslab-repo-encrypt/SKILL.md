@@ -51,6 +51,12 @@ AGENTS.md -filter -diff -merge
 - `.gitattributes`, `.gitignore`, and anything agents or GitHub must read unencrypted must stay on the allowlist.
 - Keep tracked filenames free of sensitive details: names are never encrypted.
 
+## `*.private*` marker convention
+
+- Name sensitive tracked files `name.private` or `name.private.ext` (a `dir.private/` subtree works too). The suffix makes intent visible in listings, diffs, and review.
+- Cover them in `.gitattributes`: `*.private* filter=git-crypt diff=git-crypt` (add `*.private/**` for marked directories).
+- The lab pre-push hook verifies the pushed blob starts with git-crypt ciphertext magic, not just the attribute — a `.private` file declared encrypted but pushed as plaintext blocks the push. In a repo without git-crypt initialized, `.private` files stay untracked (`*.local.*`); there is no way to push them.
+
 ## Verify
 
 ```bash
