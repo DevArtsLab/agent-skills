@@ -66,6 +66,7 @@ jobs:
           REVIEW_SHA: ${{ github.event.review.commit_id }}
           CHECK_PRS: ${{ toJSON(github.event.check_run.pull_requests) }}
           WORKFLOW_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
+          TRIGGER_SHA: ${{ github.event.check_run.head_sha || github.event.workflow_run.head_sha }}
         run: |
           load_pr() {
             pr_json=$(gh pr view -R "$REPO" "$pr" --json state,headRefOid,isCrossRepository,reviewDecision,mergeStateStatus,author,headRefName,title,body,labels,baseRefName)
@@ -161,7 +162,11 @@ jobs:
             esac
 
             if [ "$approval_required" = false ] && [ "$EVENT_NAME" != "pull_request_review" ]; then
-              approved_sha="$current_sha"
+              approved_sha="$TRIGGER_SHA"
+              if [ -z "$approved_sha" ]; then
+                echo "PR #$pr: trigger event carried no head sha; holding"
+                continue
+              fi
             elif [ "$EVENT_NAME" != "pull_request_review" ]; then
               reviews=$(gh api "repos/$REPO/pulls/$pr/reviews" --paginate | jq -s add)
               approved_sha=$(printf '%s' "$reviews" | jq -r --argjson approvers "$APPROVERS" \
