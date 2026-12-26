@@ -40,4 +40,5 @@
 - Close a regenerated-data PR whose diff becomes empty after the base advances instead of merging it; a merged no-op hides that the automation ran from a stale branch. (tool-github-export#25)
 - Keep a PR's diff within the scope its title and description promise; shipping undisclosed workflow or script changes under a docs-only title defeats scope-based review and can merge behavioral changes without the owner's intent check. (agent-skills#17)
 - Honor opt-out marker files at both the repo root and each package directory in recursive CI scans; a root-only check cannot exempt a single subdirectory and a directory-only check ignores repo-wide opt-outs. (agent-skills#22)
+- Verify `baseRefName` equals the repository default branch in merge automation, at both the eligibility scan and inside the merge job; a gate that checks only head and approval state auto-merges PRs targeting stacked or non-default branches. (agent-skills#26)
 - Keep workflow job names in sync with the required status checks configured in branch rulesets; renaming a job changes the check-run name and leaves the required check pending forever, blocking every merge. (project-blueprint#14)
