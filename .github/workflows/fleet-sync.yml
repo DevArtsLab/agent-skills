@@ -145,7 +145,7 @@ jobs:
                 fi
               fi
             fi
-            if [ "$lookup_failed" = 0 ] && [ -n "$tree_paths" ]; then
+            if [ "$lookup_failed" = 0 ]; then
               in_list() {
                 local x="$1" e
                 shift
