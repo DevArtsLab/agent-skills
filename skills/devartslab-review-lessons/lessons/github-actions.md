@@ -73,3 +73,7 @@
 - Declare allowed dependency build scripts in config (e.g. `onlyBuiltDependencies` in pnpm-workspace.yaml) for packages needing postinstall like esbuild or workerd; interactive `pnpm approve-builds` cannot run in CI and install hard-fails. (voice-quote-proxy#9)
 - Gate repo-mutating rollout steps on a confirmed repo classification (e.g. visibility) and skip with a warning when the lookup fails; defaulting to apply on unknown state writes to repos that were never classified. (agent-skills#47)
 - Request only permission scopes the token issuer actually grants; one unsupported scope fails the entire token mint rather than degrading that capability. (agent-skills#48)
+- Default package installs to `--ignore-scripts` in CI and opt repos in to dependency lifecycle scripts via an explicit marker file; unconditional install scripts execute arbitrary code from every dependency. (agent-skills#57)
+- Set workflow-level `permissions: {}` and grant each scope at job level; a workflow-level grant hands every job each permission, including ones only the merge job needs. (agent-skills#57)
+- Pin CI-installed tooling to an exact version and forbid source builds (e.g. `pip install --only-binary=:all: 'uv==x.y.z'`); unpinned tool installs drift silently and allow sdist supply-chain execution. (agent-skills#57)
+- Gate filename-based dependency-PR classification on author identity; count workflow-file changes as dependency updates only from dep-bot branches (dependabot/*, renovate/*), else tooling rollouts ride the dep-merge path. (agent-skills#57)
