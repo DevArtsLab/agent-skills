@@ -12,3 +12,4 @@
 - Document the precedence order when a new source joins a configuration resolution chain (flag, env var, shared file, persisted state); undocumented priority surprises operators and triggers review escalation. (devartslab#16)
 - Fail fast at startup on invalid numeric environment configuration, naming the offending value; coercing a bad value to a default or zero silently changes behavior. (tool-review-watch#10)
 - When one policy is enforced in two places (e.g. a branch ruleset's required-review count and a workflow gate variable), document them as a single policy and change both together; drifted copies let one gate approve what the other blocks. (agent-skills#22)
+- Unquote config values only when both ends carry the same quote character; stripping any leading or trailing quote characters silently rewrites unbalanced or intentionally quoted values. (devartslab#20)
