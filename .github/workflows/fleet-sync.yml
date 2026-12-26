@@ -155,6 +155,9 @@ jobs:
             fi
             if [ "$lookup_failed" = 0 ]; then
               vis=$(gh api "repos/$ORG/$repo" --jq .visibility 2>/dev/null || echo unknown)
+              if [ "$vis" = "unknown" ]; then
+                echo "WARN  $repo: visibility lookup failed; shadow audit and repo-level variable set skipped"
+              fi
               if [ "$vis" = "public" ]; then
                 if repo_vars=$(gh variable list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null); then
                   for v in LAB_AUTOMATION_APP_ID FLEET_OWNER TRUSTED_APPROVERS REQUIRED_APPROVING_REVIEW_COUNT AUTO_MERGE_DISMISS_REVIEWERS; do
