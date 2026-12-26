@@ -21,3 +21,4 @@
 - Strip a known compound suffix explicitly (`alpha.env.tpl` -> `alpha`); `Path.stem` removes only the final extension, leaving a fragment like `alpha.env` that fragments registries and slugs. (vault-cli#3)
 - Order "latest version" lookups by a monotonic key (`id DESC`) rather than a low-precision timestamp; two writes in the same second make the winner nondeterministic and can resurrect an older value. (vault-cli#3)
 - Key version-tracking rows by full source identity plus variable name, not variable name alone; same-named variables across templates conflate histories into false rotations, and reusing a row after its ref URI changes attributes new values to the old source. (vault-cli#3)
+- Update behavior-describing comments in the same change that alters the logic; a header comment left describing the old rules misleads the next edit into reintroducing the bug it documents. (agent-skills#63)
