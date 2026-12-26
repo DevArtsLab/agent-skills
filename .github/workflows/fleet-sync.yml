@@ -7,6 +7,8 @@ on:
         description: "Open rollout PRs; unchecked audits only"
         type: boolean
         default: false
+  schedule:
+    - cron: '0 6 * * 1'
 
 permissions:
   contents: read
@@ -30,7 +32,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
           ORG: ${{ github.repository_owner }}
-          APPLY: ${{ inputs.apply }}
+          APPLY: ${{ inputs.apply || github.event_name == 'schedule' }}
           OWNER: ${{ vars.FLEET_OWNER }}
           RUN_NUMBER: ${{ github.run_number }}
           SKILL_DIR: skills/devartslab-pr-automation
@@ -59,6 +61,14 @@ jobs:
             esac
           }
 
+          remote_matches() {
+            local body
+            body=$(gh api "repos/$ORG/$1/contents/$2" --jq .content 2>/dev/null) \
+              || return 2
+            body=$(printf '%s' "$body" | base64 -d 2>/dev/null) || return 2
+            [ "$body" = "$(cat "$3")" ]
+          }
+
           files=(
             workflows/auto-pr.yml
             workflows/auto-merge-on-approve.yml
@@ -78,11 +88,19 @@ jobs:
           (
             set -euo pipefail
             missing=()
+            drifted=()
             lookup_failed=0
             for f in "${files[@]}"; do
               if remote_exists "$repo" "$(target_path "$f")"; then rc=0; else rc=$?; fi
               case $rc in
-                0) ;;
+                0)
+                  if remote_matches "$repo" "$(target_path "$f")" "$SKILL_DIR/$f"; then mrc=0; else mrc=$?; fi
+                  case $mrc in
+                    0) ;;
+                    1) drifted+=("$f") ;;
+                    *) lookup_failed=1; break ;;
+                  esac
+                  ;;
                 1) missing+=("$f") ;;
                 *) lookup_failed=1; break ;;
               esac
@@ -133,15 +151,30 @@ jobs:
                 *) lookup_failed=1 ;;
               esac
             fi
+            if [ "$lookup_failed" = 0 ]; then
+              vis=$(gh api "repos/$ORG/$repo" --jq .visibility 2>/dev/null || echo unknown)
+              if [ "$vis" = "public" ]; then
+                repo_vars=$(gh variable list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null || true)
+                for v in LAB_AUTOMATION_APP_ID FLEET_OWNER TRUSTED_APPROVERS REQUIRED_APPROVING_REVIEW_COUNT AUTO_MERGE_DISMISS_REVIEWERS; do
+                  printf '%s\n' "$repo_vars" | grep -qx "$v" \
+                    && echo "WARN  $repo: public repo-level variable $v shadows org config"
+                done
+                if gh secret list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null \
+                    | grep -qx LAB_AUTOMATION_PRIVATE_KEY; then
+                  echo "WARN  $repo: public repo-level LAB_AUTOMATION_PRIVATE_KEY; keep secrets org-scoped"
+                fi
+              fi
+            fi
             if [ "$lookup_failed" = 1 ]; then
               echo "ERROR $repo: content lookup failed; skipping"
               exit 0
             fi
 
-            if [ "${#missing[@]}" -eq 0 ]; then
+            if [ "${#missing[@]}" -eq 0 ] && [ "${#drifted[@]}" -eq 0 ]; then
               echo "PASS  $repo"
             else
-              echo "MISS  $repo: ${missing[*]}"
+              [ "${#missing[@]}" -eq 0 ] || echo "MISS  $repo: ${missing[*]}"
+              [ "${#drifted[@]}" -eq 0 ] || echo "DRIFT $repo: ${drifted[*]}"
               [ "$APPLY" = "true" ] || exit 0
 
               def=$(gh api "repos/$ORG/$repo" --jq .default_branch)
@@ -153,8 +186,12 @@ jobs:
                 gh api -X POST "repos/$ORG/$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$base_sha" >/dev/null
               fi
 
-              for f in "${missing[@]}"; do
+              for f in "${missing[@]}" "${drifted[@]}"; do
                 dest=$(target_path "$f")
+                verb=add
+                for d in ${drifted[@]+"${drifted[@]}"}; do
+                  [ "$d" = "$f" ] && verb=update
+                done
                 if [ "$f" = ".github/CODEOWNERS" ]; then
                   content=$(printf '/.github/workflows/ @%s\n/.github/scripts/ @%s\n/.github/ci-allow-no-ecosystem @%s\n' \
                     "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER")
@@ -164,7 +201,7 @@ jobs:
                   content=$(cat "$SKILL_DIR/$f")
                 fi
                 gh api -X PUT "repos/$ORG/$repo/contents/$dest" \
-                  -f message="fleet-sync: add $dest" \
+                  -f message="fleet-sync: $verb $dest" \
                   -f branch="$branch" \
                   -f content="$(printf '%s' "$content" | base64)" >/dev/null
               done
