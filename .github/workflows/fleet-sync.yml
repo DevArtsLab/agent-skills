@@ -213,7 +213,7 @@ jobs:
                 gh api -X PUT "repos/$ORG/$repo/contents/$dest" \
                   -f message="fleet-sync: $verb $dest" \
                   -f branch="$branch" \
-                  -f content="$(printf '%s' "$content" | base64)" \
+                  -f content="$(printf '%s\n' "$content" | base64)" \
                   "${sha_arg[@]}" >/dev/null
               done
 
