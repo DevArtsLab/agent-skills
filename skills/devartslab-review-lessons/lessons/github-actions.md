@@ -66,3 +66,4 @@
 - Exempt the rollout automation's own branch prefix (e.g. fleet-sync/*) from dependency-update holds it installs, or its own workflow PRs get held by the gate it shipped. (devarts-business#5)
 - Apply `paths-ignore` only to paths that can never need checks; ignored-path pushes land on the default branch with zero CI coverage. (tool-github-export#26)
 - Verify each consumer repo satisfies a newly rolled-out hard-fail gate before merging the rollout; shipping a gate a repo immediately violates red-lines its CI on the next push. (tool-ai-costs#9)
+- Merge a CI-modifying change only with green checks; a pre-existing red check after a CI edit is indistinguishable from a rollout regression and leaves the change unverified. (voice-quote#13)
