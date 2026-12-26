@@ -3,7 +3,7 @@ name: devartslab-repo-encrypt
 description: Set up git-crypt encryption for a DevArts Lab repo so file contents are ciphertext on GitHub. Use whenever the user asks to encrypt a repo, add a vault, protect PII or private content before pushing, match another repo's security level, mentions git-crypt, a .git-crypt.key file, or unlocking an encrypted clone.
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-11-02 | last_updated: 2026-12-23 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-11-02 | last_updated: 2026-12-25 -->
 
 # Repo encryption via git-crypt
 
@@ -54,8 +54,8 @@ AGENTS.md -filter -diff -merge
 ## `*.private*` marker convention
 
 - Name sensitive tracked files `name.private` or `name.private.ext` (a `dir.private/` subtree works too). The suffix makes intent visible in listings, diffs, and review.
-- Cover them in `.gitattributes`: `*.private* filter=git-crypt diff=git-crypt` (add `*.private/**` for marked directories).
-- The lab pre-push hook verifies the pushed blob starts with git-crypt ciphertext magic, not just the attribute — a `.private` file declared encrypted but pushed as plaintext blocks the push. In a repo without git-crypt initialized, `.private` files stay untracked (`*.local.*`); there is no way to push them.
+- Cover them in `.gitattributes`: `*.private* filter=git-crypt diff=git-crypt` (add `**/*.private/**` for marked directories, which covers `dir.private/` subtrees at any depth).
+- The lab pre-push hook verifies the pushed blob starts with git-crypt ciphertext magic, not just the attribute: a `.private` file declared encrypted but pushed as plaintext blocks the push. In a repo without git-crypt initialized, `.private` files stay untracked (`*.local.*`); there is no way to push them.
 
 ## Verify
 
