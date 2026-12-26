@@ -119,38 +119,178 @@ jobs:
               [ "$has_codeowners" = 1 ] || missing+=(".github/CODEOWNERS")
             fi
             if [ "$lookup_failed" = 0 ]; then
-              if remote_exists "$repo" ".github/ci-allow-no-ecosystem"; then sentinel_rc=0; else sentinel_rc=$?; fi
-              case $sentinel_rc in
-                0) ;;
-                1)
-                  def_branch=$(gh api "repos/$ORG/$repo" --jq .default_branch) || lookup_failed=1
-                  tree_paths=""
-                  if [ "$lookup_failed" = 0 ]; then
-                    tree_json=$(gh api "repos/$ORG/$repo/git/trees/$def_branch?recursive=1") || lookup_failed=1
-                    if [ "$lookup_failed" = 0 ]; then
-                      if [ "$(printf '%s' "$tree_json" | jq -r .truncated)" = "true" ]; then
-                        echo "NOTE  $repo: tree truncated; skipping sentinel decision"
-                        lookup_failed=1
+              missing_sentinels=()
+              for s in no-ecosystem unlocked-pyproject; do
+                if remote_exists "$repo" ".github/ci-allow-$s"; then sentinel_rc=0; else sentinel_rc=$?; fi
+                case $sentinel_rc in
+                  0) ;;
+                  1) missing_sentinels+=("$s") ;;
+                  *) lookup_failed=1; break ;;
+                esac
+              done
+            fi
+            tree_paths=""
+            if [ "$lookup_failed" = 0 ]; then
+              def_branch=$(gh api "repos/$ORG/$repo" --jq .default_branch) || lookup_failed=1
+              if [ "$lookup_failed" = 0 ]; then
+                tree_json=$(gh api "repos/$ORG/$repo/git/trees/$def_branch?recursive=1") || lookup_failed=1
+                if [ "$lookup_failed" = 0 ]; then
+                  if [ "$(printf '%s' "$tree_json" | jq -r .truncated)" = "true" ]; then
+                    echo "NOTE  $repo: tree truncated; skipping sentinel and gate vet"
+                    lookup_failed=1
+                  else
+                    tree_paths=$(printf '%s' "$tree_json" | jq -r '.tree[].path' \
+                      | grep -vE '(^|/)(node_modules|\.venv)/' || true)
+                  fi
+                fi
+              fi
+            fi
+            if [ "$lookup_failed" = 0 ]; then
+              in_list() {
+                local x="$1" e
+                shift
+                for e in "$@"; do [ "$e" = "$x" ] && return 0; done
+                return 1
+              }
+              declare -A _fcache
+              fetch_file() {
+                local p="$1" enc
+                [ "$lookup_failed" = 1 ] && return 1
+                if [ -z "${_fcache[$p]+set}" ]; then
+                  enc=$(jq -rn --arg v "$p" '$v | @uri')
+                  if ! _fcache[$p]=$(gh api "repos/$ORG/$repo/contents/$enc" --jq .content 2>/dev/null \
+                      | base64 -d 2>/dev/null); then
+                    echo "WARN  $repo: fetch $p failed; skipping dependent vet checks"
+                    lookup_failed=1
+                    return 1
+                  fi
+                fi
+                FETCHED=${_fcache[$p]}
+              }
+              match_glob() {
+                local s="$1" g="${2%/}" re="" i c
+                for ((i = 0; i < ${#g}; i++)); do
+                  c=${g:i:1}
+                  case "$c" in
+                    '*')
+                      if [ "${g:i:2}" = '**' ]; then
+                        re+='.*'
+                        i=$((i + 1))
                       else
-                        tree_paths=$(printf '%s' "$tree_json" | jq -r '.tree[].path')
+                        re+='[^/]*'
                       fi
-                    fi
+                      ;;
+                    '?') re+='[^/]' ;;
+                    *) re+=$(printf '%s' "$c" | sed 's/[^a-zA-Z0-9_/]/\\&/') ;;
+                  esac
+                done
+                [[ "$s" =~ ^$re$ ]]
+              }
+              workspace_covers() {
+                local dir="$1" ws_path prefix globs rel g
+                ws_path=$(dirname "$dir")
+                while [ "$ws_path" != "$dir" ]; do
+                  if [ "$ws_path" = "." ]; then prefix=""; rel="$dir"
+                  else prefix="$ws_path/"; rel="${dir#"$ws_path"/}"; fi
+                  globs=""
+                  if printf '%s\n' "$tree_paths" | grep -qx "${prefix}pnpm-workspace.yaml"; then
+                    fetch_file "${prefix}pnpm-workspace.yaml" || return 1
+                    globs=$(printf '%s' "$FETCHED" \
+                      | sed -n '/^packages:[[:space:]]*$/,/^[[:alnum:]_]/p' \
+                      | sed -n 's/^[[:space:]]*-[[:space:]]*//p' \
+                      | sed 's/[[:space:]]*$//' | tr -d "'\"")
+                  elif printf '%s\n' "$tree_paths" | grep -qx "${prefix}package.json"; then
+                    fetch_file "${prefix}package.json" || return 1
+                    globs=$(printf '%s' "$FETCHED" \
+                      | jq -r '((.workspaces // []) | if type == "object" then .packages // [] else . end)[]' 2>/dev/null || true)
                   fi
-                  if [ "$lookup_failed" = 0 ] \
-                      && ! printf '%s\n' "$tree_paths" \
-                      | grep -vE '(^|/)(node_modules|\.venv)/' \
-                      | grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$'; then
-                    if printf '%s\n' "$tree_paths" \
-                        | grep -vE '(^|/)(node_modules|\.venv)/' \
-                        | grep -qE '(^|/)(go\.mod|Cargo\.toml|Gemfile|composer\.json|pom\.xml|[^/]*\.gradle(\.kts)?|Pipfile|[^/]*\.csproj|[^/]*\.sln|mix\.exs|deno\.jsonc?|pubspec\.yaml|Package\.swift)$'; then
-                      echo "NOTE  $repo: unsupported ecosystem, no sentinel; gate stays red until ci.yml learns it"
-                    else
-                      missing+=(".github/ci-allow-no-ecosystem")
-                    fi
+                  if [ -n "$globs" ]; then
+                    while IFS= read -r g; do
+                      [ -n "$g" ] || continue
+                      if match_glob "$rel" "$g"; then return 0; fi
+                    done <<< "$globs"
                   fi
-                  ;;
-                *) lookup_failed=1 ;;
-              esac
+                  [ "$ws_path" = "." ] && break
+                  ws_path=$(dirname "$ws_path")
+                done
+                return 1
+              }
+              if in_list no-ecosystem "${missing_sentinels[@]}"; then
+                if ! printf '%s\n' "$tree_paths" \
+                    | grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$'; then
+                  if printf '%s\n' "$tree_paths" \
+                      | grep -qE '(^|/)(go\.mod|Cargo\.toml|Gemfile|composer\.json|pom\.xml|[^/]*\.gradle(\.kts)?|Pipfile|[^/]*\.csproj|[^/]*\.sln|mix\.exs|deno\.jsonc?|pubspec\.yaml|Package\.swift)$'; then
+                    echo "NOTE  $repo: unsupported ecosystem, no sentinel; gate stays red until ci.yml learns it"
+                  else
+                    missing+=(".github/ci-allow-no-ecosystem")
+                  fi
+                fi
+              fi
+              if in_list unlocked-pyproject "${missing_sentinels[@]}"; then
+                while IFS= read -r pf; do
+                  [ -n "$pf" ] || continue
+                  pd=$(dirname "$pf")
+                  if [ "$pd" = "." ]; then
+                    lp="uv.lock"; sp=".github/ci-allow-unlocked-pyproject"
+                  else
+                    lp="$pd/uv.lock"; sp="$pd/.github/ci-allow-unlocked-pyproject"
+                  fi
+                  printf '%s\n' "$tree_paths" | grep -qx "$lp" && continue
+                  printf '%s\n' "$tree_paths" | grep -qx "$sp" && continue
+                  fetch_file "$pf" || break
+                  if printf '%s' "$FETCHED" \
+                      | grep -Eq '^[[:space:]]*\[[[:space:]]*project[[:space:]]*\]'; then
+                    missing+=(".github/ci-allow-unlocked-pyproject")
+                    break
+                  fi
+                done < <(printf '%s\n' "$tree_paths" | grep -E '(^|/)pyproject\.toml$')
+              fi
+              while IFS= read -r pkg; do
+                [ -n "$pkg" ] || continue
+                nd=$(dirname "$pkg")
+                locked=0
+                for lf in pnpm-lock.yaml package-lock.json yarn.lock; do
+                  if [ "$nd" = "." ]; then cand="$lf"; else cand="$nd/$lf"; fi
+                  if printf '%s\n' "$tree_paths" | grep -qx "$cand"; then locked=1; break; fi
+                done
+                if [ "$locked" = 0 ] && ! workspace_covers "$nd" \
+                    && [ "$lookup_failed" = 0 ]; then
+                  echo "WARN  $repo: $pkg has no lockfile and no workspace coverage; ci.yml fails it, commit a lockfile"
+                fi
+                fetch_file "$pkg" || break
+                if printf '%s' "$FETCHED" | jq -e '
+                  ([(.scripts // {}) | keys[]
+                    | select(test("^(preinstall|install|postinstall|prepare)$"))] | any)
+                  or ([(.dependencies,.devDependencies,.optionalDependencies) // {} | keys[]]
+                    | any(. == "esbuild" or . == "workerd" or . == "sharp" or . == "bcrypt"
+                      or . == "better-sqlite3" or . == "sqlite3" or . == "node-sass"
+                      or . == "puppeteer" or . == "canvas" or . == "node-gyp"))
+                ' >/dev/null 2>&1; then
+                  echo "NOTE  $repo: $pkg declares lifecycle scripts or postinstall deps; ci.yml installs with --ignore-scripts"
+                fi
+              done < <(printf '%s\n' "$tree_paths" | grep -E '(^|/)package\.json$')
+              while IFS= read -r pf; do
+                [ -n "$pf" ] || continue
+                fetch_file "$pf" || break
+                content=$FETCHED
+                if printf '%s\n' "$content" \
+                    | grep -Eq '^[[:space:]]*(-e[[:space:]]|--editable|git\+|https?://|file:|\./|\.\./|/)' \
+                    || printf '%s\n' "$content" \
+                    | grep -Eq '@[[:space:]]*(https?://|git\+|file:)' \
+                    || { case "$pf" in
+                         *pyproject.toml)
+                           printf '%s\n' "$content" | grep -q 'git+' \
+                             || printf '%s\n' "$content" \
+                             | grep -Eq '\{[^}]*\b(git|path|url)[[:space:]]*=' \
+                             || printf '%s\n' "$content" \
+                             | sed -n '/\[tool\.uv\.sources\]/,/^\[/p' \
+                             | grep -Eq '(git|path|url)[[:space:]]*=' ;;
+                         *) false ;;
+                       esac; }; then
+                  echo "WARN  $repo: $pf references non-wheel sources; ci.yml installs wheel-only and fails"
+                fi
+              done < <(printf '%s\n' "$tree_paths" \
+                | grep -E '(^|/)(requirements[^/]*\.txt|requirements/[^/]*\.txt|pyproject\.toml)$')
             fi
             if [ "$lookup_failed" = 0 ]; then
               vis=$(gh api "repos/$ORG/$repo" --jq .visibility 2>/dev/null || echo unknown)
@@ -202,9 +342,9 @@ jobs:
                   [ "$d" = "$f" ] && verb=update
                 done
                 if [ "$f" = ".github/CODEOWNERS" ]; then
-                  content=$(printf '/.github/workflows/ @%s\n/.github/scripts/ @%s\n/.github/ci-allow-no-ecosystem @%s\n' \
-                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER" | base64)
-                elif [ "$f" = ".github/ci-allow-no-ecosystem" ]; then
+                  content=$(printf '/.github/workflows/ @%s\n/.github/scripts/ @%s\n/.github/ci-allow-no-ecosystem @%s\n/.github/ci-allow-unlocked-pyproject @%s\n/.github/ci-allow-source-builds @%s\n/.github/ci-allow-install-scripts @%s\n' \
+                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER" "$OWNER" "$OWNER" "$OWNER" | base64)
+                elif [[ "$f" == .github/ci-allow-* ]]; then
                   content=$(printf '\n' | base64)
                 else
                   content=$(base64 < "$SKILL_DIR/$f")
