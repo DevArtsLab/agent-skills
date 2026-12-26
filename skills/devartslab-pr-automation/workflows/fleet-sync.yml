@@ -24,10 +24,8 @@ jobs:
         with:
           app-id: ${{ vars.LAB_AUTOMATION_APP_ID }}
           private-key: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
-          permission-actions-variables: write
           permission-contents: write
           permission-pull-requests: write
-          permission-secrets: read
           permission-workflows: write
 
       - name: Audit or roll out automation files
