@@ -72,3 +72,4 @@
 - Treat the npm default stub `echo "Error: no test specified" && exit 1` as no test suite; detecting a `test` script's presence is not evidence tests exist. (tool-airtable-export#8)
 - Declare allowed dependency build scripts in config (e.g. `onlyBuiltDependencies` in pnpm-workspace.yaml) for packages needing postinstall like esbuild or workerd; interactive `pnpm approve-builds` cannot run in CI and install hard-fails. (voice-quote-proxy#9)
 - Gate repo-mutating rollout steps on a confirmed repo classification (e.g. visibility) and skip with a warning when the lookup fails; defaulting to apply on unknown state writes to repos that were never classified. (agent-skills#47)
+- Request only permission scopes the token issuer actually grants (e.g. app installation tokens lack `actions-variables`/`secrets`); one unsupported scope fails the entire token mint rather than degrading that capability. (agent-skills#48)
