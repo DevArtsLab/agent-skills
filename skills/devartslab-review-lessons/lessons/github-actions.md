@@ -51,3 +51,4 @@
 - Bind an approval-free merge path to the trigger event's head_sha (`check_run.head_sha` / `workflow_run.head_sha`) and hold when the event carries none; an unbound merge applies to whatever the head moves to before the merge job runs. (devartslab#19)
 - Refuse merge on CHANGES_REQUESTED regardless of whether approvals are required; scoping the block to the approval flag lets a zero-review gate merge over requested changes. (devartslab#19)
 - Scope `workflow_run` triggers to the specific workflows whose completion gates the merge (`workflows: [ci]`); an unscoped subscription treats any workflow's completion as passing CI. (devartslab#19)
+- Match `workflow_run.workflows` entries to the target workflow's `name:` field, not its filename, and keep them in sync on renames; a mismatched name never fires and silently stalls the gated automation. (agent-skills#31)
