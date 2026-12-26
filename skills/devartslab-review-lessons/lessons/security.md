@@ -14,3 +14,6 @@
 - Cover marked sensitive directories recursively in .gitattributes (e.g. `**/*.private/**`); a non-recursive pattern like `*.private*` matches marked files at any depth but never the contents of a marked directory tree, leaving nested files unencrypted. (agent-skills#27)
 - Verify a claimed protection by artifact content, not by filename marker or attribute declaration; check pushed blobs for ciphertext magic bytes because a declared `filter=git-crypt` does not prove the content is encrypted. (tool-review-watch#14)
 - Document every bypass or opt-out path of an enforcement gate in the PR description; an undocumented sentinel-file or env-var kill-switch is indistinguishable from a backdoor during review. (tool-review-watch#14)
+- Require an operator-only action for any gate-disable toggle, such as a TTY check plus deny-listed control script and sentinel path; a bypass the gated agent can reach or invoke nullifies the gate. (devartslab#17)
+- Deny every invocation spelling of a blocked script (`./x`, `x`, `sh x`, `bash x`, interpreter paths); a single denied spelling is bypassed by invoking the file through an interpreter. (devartslab#17)
+- Check every path segment for sensitivity markers, not only the basename; a marker on a parent directory (e.g. `dir.private/`) covers its whole subtree. (devartslab#17)
