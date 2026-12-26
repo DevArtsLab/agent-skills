@@ -28,8 +28,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-workflows: write
-          permission-actions-variables: write
-          permission-secrets: read
+          # no actions-variables/secrets: unsupported or ungranted scopes make token minting fail; checks degrade to WARN
 
       - name: Audit or roll out automation files
         env:
