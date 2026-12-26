@@ -13,3 +13,4 @@
 - Bump the owning skill's `last_updated` metadata for every substantive package change, including scripts and references. (agent-skills#6)
 - Use distinct placeholder names in executable commands; never reuse one placeholder for different values in the same command. (agent-skills#6)
 - State the full diff scope in the PR title or body; a metadata-only title on a change that also adds rules makes review automation flag an intent mismatch and misleads future readers. (agent-skills#20)
+- Document operations agents must not perform in the repo's AGENTS.md; forbidden-command guidance belongs where agents read it, not only in user-facing docs. (tool-universal-ai-config#10)

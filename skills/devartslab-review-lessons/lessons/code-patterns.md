@@ -14,3 +14,5 @@
 - Type-check and safely parse values read from persisted state before acting on them; a malformed entry should reset or defer, not crash the loop or wedge a backoff gate permanently. (tool-review-watch#12)
 - Check the remote's declared state (merge readiness, check rollup) via API before paying for local git work; gate clones, merges, and agent dispatches behind the cheap precheck. (tool-review-watch#13)
 - Include the target head SHA in retry and dedupe keys and clear superseded keys sharing the prefix; otherwise a fresh push inherits a stale backoff and is never retried. (tool-review-watch#13)
+- Use neutral placeholder values in test fixtures rather than real product, model, or vendor names; fixtures named after real offerings imply a supported default and rot when the product name changes. (tool-universal-ai-config#10)
+- Verify a claimed removal, rename, or dedup leaves zero remaining occurrences across every file in the diff; a restructure that moves a fact but leaves a stale copy contradicts the stated intent. (devarts-business#1)

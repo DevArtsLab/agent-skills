@@ -17,3 +17,4 @@
 - Require an operator-only action for any gate-disable toggle, such as a TTY check plus deny-listed control script and sentinel path; a bypass the gated agent can reach or invoke nullifies the gate. (devartslab#17)
 - Deny every invocation spelling of a blocked script (`./x`, `x`, `sh x`, `bash x`, interpreter paths); a single denied spelling is bypassed by invoking the file through an interpreter. (devartslab#17)
 - Check every path segment for sensitivity markers, not only the basename; a marker on a parent directory (e.g. `dir.private/`) covers its whole subtree. (devartslab#17)
+- Classify bot-authored PRs touching workflow files or dependabot config as dependency updates even without a `dependencies` label; unlabeled action-version bumps bypass label-based merge holds. (devarts-business#5)
