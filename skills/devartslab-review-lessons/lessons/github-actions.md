@@ -47,3 +47,4 @@
 - Treat a new schedule trigger on an input-gated workflow as enabling its write path unattended; a cron that flips `apply` from manual-input-only to automatic must be disclosed in the PR body. (devartslab#18)
 - Extend app-token `permission-*` scopes whenever a workflow adds API surfaces; `gh variable list` and `gh secret list` need `actions-variables` and `secrets` beyond contents/pull-requests. (devartslab#18)
 - Warn when a public repo defines repo-level variables or secrets that shadow org-scoped config; repo copies diverge silently and widen a secret's exposure surface. (devartslab#18)
+- Reuse one stable automation branch per rollout purpose and reset it to the current base each run; per-run branches (e.g. `sync/$RUN_NUMBER`) accumulate duplicate open PRs for the same change. (agent-skills#29)
