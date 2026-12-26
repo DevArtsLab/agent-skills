@@ -20,3 +20,5 @@
 - Verify a reused worktree's `git rev-parse --git-common-dir` resolves to the intended repository before trusting it; an existing directory at the expected path can be orphaned or owned by a different checkout and must be discarded. (tool-review-watch#12)
 - Order a batch of related branches by ancestry before processing; `merge-base --is-ancestor` depth puts contained heads first so queued PRs merge in dependency order. (tool-review-watch#13)
 - URL-encode branch and base names embedded in GitHub API paths (e.g. `jq -rn --arg v "$x" '$v | @uri'` for `branches/` and `compare/` endpoints); unencoded slashes corrupt the path and 404s masquerade as deleted branches. (project-blueprint#14)
+- Cut each PR branch from the default branch, not from another unmerged PR branch; inherited commits enter the diff under an unrelated title and bypass that change's own scope review. (agent-skills#27)
+- Treat a failed enumeration command (rev-list, log, cat-file) in a scanning gate as a blocker and fail closed; a failed command's empty output reads as "nothing to scan" and silently passes the gate. (tool-review-watch#14)
