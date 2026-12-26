@@ -42,3 +42,8 @@
 - Honor opt-out marker files at both the repo root and each package directory in recursive CI scans; a root-only check cannot exempt a single subdirectory and a directory-only check ignores repo-wide opt-outs. (agent-skills#22)
 - Verify `baseRefName` equals the repository default branch in merge automation, at both the eligibility scan and inside the merge job; a gate that checks only head and approval state auto-merges PRs targeting stacked or non-default branches. (agent-skills#26)
 - Keep workflow job names in sync with the required status checks configured in branch rulesets; renaming a job changes the check-run name and leaves the required check pending forever, blocking every merge. (project-blueprint#14)
+- Pass the current blob `sha` when updating an existing file through the contents API (`PUT repos/.../contents/`) or `createOrUpdateFileContents`; omitting it fails on any path that already exists. (devartslab#18)
+- Enumerate every change class in automation-generated PR bodies (files added and files updated); a body that lists only additions hides drift rewrites from reviewers. (devartslab#18)
+- Treat a new schedule trigger on an input-gated workflow as enabling its write path unattended; a cron that flips `apply` from manual-input-only to automatic must be disclosed in the PR body. (devartslab#18)
+- Extend app-token `permission-*` scopes whenever a workflow adds API surfaces; `gh variable list` and `gh secret list` need `actions-variables` and `secrets` beyond contents/pull-requests. (devartslab#18)
+- Warn when a public repo defines repo-level variables or secrets that shadow org-scoped config; repo copies diverge silently and widen a secret's exposure surface. (devartslab#18)
