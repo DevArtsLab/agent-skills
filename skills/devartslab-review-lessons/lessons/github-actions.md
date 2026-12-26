@@ -52,3 +52,4 @@
 - Refuse merge on CHANGES_REQUESTED regardless of whether approvals are required; scoping the block to the approval flag lets a zero-review gate merge over requested changes. (devartslab#19)
 - Scope `workflow_run` triggers to the specific workflows whose completion gates the merge (`workflows: [ci]`); an unscoped subscription treats any workflow's completion as passing CI. (devartslab#19)
 - Match `workflow_run.workflows` entries to the target workflow's `name:` field, not its filename, and keep them in sync on renames; a mismatched name never fires and silently stalls the gated automation. (agent-skills#31)
+- Take the authorized commit from the trigger event's `pull_requests` entry matched by PR number (`.head.sha`), not the run-level `head_sha`; a run on another ref certifies a different commit than the PR head. (tool-review-watch#16)
