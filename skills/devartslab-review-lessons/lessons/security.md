@@ -18,3 +18,5 @@
 - Deny every invocation spelling of a blocked script (`./x`, `x`, `sh x`, `bash x`, interpreter paths); a single denied spelling is bypassed by invoking the file through an interpreter. (devartslab#17)
 - Check every path segment for sensitivity markers, not only the basename; a marker on a parent directory (e.g. `dir.private/`) covers its whole subtree. (devartslab#17)
 - Classify bot-authored PRs touching workflow files or dependabot config as dependency updates even without a `dependencies` label; unlabeled action-version bumps bypass label-based merge holds. (devarts-business#5)
+- Hash secret-derived values with a keyed hash (HMAC) whose key lives in the credential store, or document why deterministic unsalted hashes are acceptable; raw SHA-256 of low-entropy secrets is brute-forceable if the tracking database leaks. (vault-cli#3)
+- Validate imported credential artifacts (format, expected header) before writing them into the credential store; an unchecked file silently overwrites a working key and the next unlock fails. (vault-cli#3)
