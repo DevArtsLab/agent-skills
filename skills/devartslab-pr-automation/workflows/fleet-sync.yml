@@ -199,11 +199,11 @@ jobs:
                 done
                 if [ "$f" = ".github/CODEOWNERS" ]; then
                   content=$(printf '/.github/workflows/ @%s\n/.github/scripts/ @%s\n/.github/ci-allow-no-ecosystem @%s\n' \
-                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER")
+                    "${OWNER:?set FLEET_OWNER repo variable}" "$OWNER" "$OWNER" | base64)
                 elif [ "$f" = ".github/ci-allow-no-ecosystem" ]; then
-                  content=""
+                  content=$(printf '\n' | base64)
                 else
-                  content=$(cat "$SKILL_DIR/$f")
+                  content=$(base64 < "$SKILL_DIR/$f")
                 fi
                 sha_arg=()
                 if [ "$verb" = update ]; then
@@ -213,7 +213,7 @@ jobs:
                 gh api -X PUT "repos/$ORG/$repo/contents/$dest" \
                   -f message="fleet-sync: $verb $dest" \
                   -f branch="$branch" \
-                  -f content="$(printf '%s\n' "$content" | base64)" \
+                  -f content="$content" \
                   "${sha_arg[@]}" >/dev/null
               done
 
