@@ -184,12 +184,14 @@ jobs:
               unlocked=$allow_unlocked_pyproject
               if [ "$unlocked" = false ] && [ -f .github/ci-allow-unlocked-pyproject ]; then unlocked=true; fi
               binflag=--only-binary=:all:
+              buildflag=--no-build
               if [ "$allow_source_builds" = true ] || [ -f .github/ci-allow-source-builds ]; then
                 binflag=
+                buildflag=
                 echo "::notice::$dir: source builds allowed by .github/ci-allow-source-builds"
               fi
               if [ -f pyproject.toml ] && [ -f uv.lock ]; then
-                uv sync --locked --no-build
+                uv sync --locked $buildflag
               elif [ -f pyproject.toml ] && grep -Eq '^[[:space:]]*\[[[:space:]]*project[[:space:]]*\]' pyproject.toml \
                   && [ "$unlocked" = false ]; then
                 echo "::error::pyproject.toml without uv.lock; commit a lockfile or add an empty .github/ci-allow-unlocked-pyproject to opt out"
