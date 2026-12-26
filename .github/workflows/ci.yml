@@ -67,7 +67,7 @@ jobs:
             if [ -n "$test_script" ]; then
               test_cmd=$(node -e 'console.log((require("./package.json").scripts||{})[process.argv[1]]||"")' "$test_script")
               case "$test_cmd" in
-                *"no test specified"*) echo "::notice::$PWD: default npm placeholder test script; skipping" ;;
+                'echo "Error: no test specified" && exit 1') echo "::notice::$PWD: default npm placeholder test script; skipping" ;;
                 *) "$runner" run "$test_script" ;;
               esac
             fi
