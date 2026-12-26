@@ -17,3 +17,5 @@
 - After a ref mutation (`merge --ff-only`, `update-ref`), re-read the ref and confirm it landed on the intended commit; a zero exit does not prove the target because HEAD can move concurrently. (tool-review-watch#10)
 - Validate untrusted branch names with a strict allowlist before embedding them in refspecs or ref-writing git commands; reject `..`, `//`, `@{`, dot-leading segments, and `.lock` suffixes, which corrupt refs or redirect writes. (tool-review-watch#12)
 - Verify a reused worktree's `git rev-parse --git-common-dir` resolves to the intended repository before trusting it; an existing directory at the expected path can be orphaned or owned by a different checkout and must be discarded. (tool-review-watch#12)
+- Order a batch of related branches by ancestry before processing; `merge-base --is-ancestor` depth puts contained heads first so queued PRs merge in dependency order. (tool-review-watch#13)
+- URL-encode branch and base names embedded in GitHub API paths (e.g. `jq -rn --arg v "$x" '$v | @uri'` for `branches/` and `compare/` endpoints); unencoded slashes corrupt the path and 404s masquerade as deleted branches. (project-blueprint#14)
