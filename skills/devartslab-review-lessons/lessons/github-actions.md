@@ -48,3 +48,6 @@
 - Extend app-token `permission-*` scopes whenever a workflow adds API surfaces; `gh variable list` and `gh secret list` need `actions-variables` and `secrets` beyond contents/pull-requests. (devartslab#18)
 - Warn when a public repo defines repo-level variables or secrets that shadow org-scoped config; repo copies diverge silently and widen a secret's exposure surface. (devartslab#18)
 - Reuse one stable automation branch per rollout purpose and reset it to the current base each run; per-run branches (e.g. `sync/$RUN_NUMBER`) accumulate duplicate open PRs for the same change. (agent-skills#29)
+- Bind an approval-free merge path to the trigger event's head_sha (`check_run.head_sha` / `workflow_run.head_sha`) and hold when the event carries none; an unbound merge applies to whatever the head moves to before the merge job runs. (devartslab#19)
+- Refuse merge on CHANGES_REQUESTED regardless of whether approvals are required; scoping the block to the approval flag lets a zero-review gate merge over requested changes. (devartslab#19)
+- Scope `workflow_run` triggers to the specific workflows whose completion gates the merge (`workflows: [ci]`); an unscoped subscription treats any workflow's completion as passing CI. (devartslab#19)
