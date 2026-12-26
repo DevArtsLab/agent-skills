@@ -60,3 +60,4 @@
 - Treat removing a fleet-wide config write (e.g. `gh variable set`) as a behavioral change for deployed consumers; downstream gates silently fall back to defaults when the rollout stops setting their variables. (devartslab#22)
 - Pass `owner` to `actions/create-github-app-token` when the token must act across an org's repositories; a token minted without owner is scoped to the current repository's installation and fails on sibling repos. (devartslab#24)
 - Verify every CODEOWNERS entry names a collaborator who can be requested for review; an unrequestable owner leaves their area permanently flagged "needs approval from anyone". (city-scrapers-meetings-viewer#12)
+- Pin CI runners to explicit versions when a job depends on CPU architecture or toolchain availability; `-latest` labels silently change both, e.g. `macos-latest` switching to Apple Silicon and `ubuntu-latest` dropping old Python. (tool-universal-ai-config#10)
