@@ -57,6 +57,7 @@ jobs:
           APPROVERS: ${{ vars.TRUSTED_APPROVERS }}
           REQUIRED_APPROVING_REVIEW_COUNT: ${{ vars.REQUIRED_APPROVING_REVIEW_COUNT }}
           REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           REPO_ID: ${{ github.repository_id }}
           EVENT_NAME: ${{ github.event_name }}
           REVIEWER: ${{ github.event.review.user.login }}
@@ -66,7 +67,7 @@ jobs:
           WORKFLOW_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
         run: |
           load_pr() {
-            pr_json=$(gh pr view -R "$REPO" "$pr" --json state,headRefOid,isCrossRepository,reviewDecision,mergeStateStatus,author,headRefName,title,body,labels)
+            pr_json=$(gh pr view -R "$REPO" "$pr" --json state,headRefOid,isCrossRepository,reviewDecision,mergeStateStatus,author,headRefName,title,body,labels,baseRefName)
             state=$(printf '%s' "$pr_json" | jq -r .state)
             current_sha=$(printf '%s' "$pr_json" | jq -r .headRefOid)
             cross_repo=$(printf '%s' "$pr_json" | jq -r .isCrossRepository)
@@ -113,6 +114,11 @@ jobs:
             load_pr
             if [ "$state" != "OPEN" ] || [ "$cross_repo" = "true" ]; then
               echo "PR #$pr is not an open same-repo PR"
+              continue
+            fi
+            base_ref=$(printf '%s' "$pr_json" | jq -r .baseRefName)
+            if [ "$base_ref" != "$DEFAULT_BRANCH" ]; then
+              echo "PR #$pr targets $base_ref, not default branch $DEFAULT_BRANCH; skipping"
               continue
             fi
 
@@ -271,6 +277,7 @@ jobs:
           APPROVERS: ${{ vars.TRUSTED_APPROVERS }}
           REQUIRED_APPROVING_REVIEW_COUNT: ${{ vars.REQUIRED_APPROVING_REVIEW_COUNT }}
           REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           PR: ${{ matrix.item.pr }}
           APPROVED_SHA: ${{ matrix.item.approved_sha }}
         run: |
@@ -292,12 +299,17 @@ jobs:
               exit 0
             fi
           fi
-          pr_json=$(gh pr view -R "$REPO" "$PR" --json state,headRefOid,reviewDecision,title,body,labels,headRefName)
+          pr_json=$(gh pr view -R "$REPO" "$PR" --json state,headRefOid,reviewDecision,title,body,labels,headRefName,baseRefName)
           state=$(printf '%s' "$pr_json" | jq -r .state)
           current_sha=$(printf '%s' "$pr_json" | jq -r .headRefOid)
           review_decision=$(printf '%s' "$pr_json" | jq -r .reviewDecision)
           if [ "$state" != "OPEN" ]; then
             echo "PR #$PR is $state; nothing to merge"
+            exit 0
+          fi
+          base_ref=$(printf '%s' "$pr_json" | jq -r .baseRefName)
+          if [ "$base_ref" != "$DEFAULT_BRANCH" ]; then
+            echo "PR #$PR targets $base_ref, not default branch $DEFAULT_BRANCH; refusing merge"
             exit 0
           fi
           if [ "$review_decision" = "CHANGES_REQUESTED" ] \
