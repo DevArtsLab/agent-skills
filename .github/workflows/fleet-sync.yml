@@ -24,8 +24,10 @@ jobs:
         with:
           app-id: ${{ vars.LAB_AUTOMATION_APP_ID }}
           private-key: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
+          permission-actions-variables: write
           permission-contents: write
           permission-pull-requests: write
+          permission-secrets: read
           permission-workflows: write
 
       - name: Audit or roll out automation files
@@ -34,7 +36,6 @@ jobs:
           ORG: ${{ github.repository_owner }}
           APPLY: ${{ inputs.apply || github.event_name == 'schedule' }}
           OWNER: ${{ vars.FLEET_OWNER }}
-          RUN_NUMBER: ${{ github.run_number }}
           SKILL_DIR: skills/devartslab-pr-automation
         run: |
           set -euo pipefail
@@ -154,14 +155,19 @@ jobs:
             if [ "$lookup_failed" = 0 ]; then
               vis=$(gh api "repos/$ORG/$repo" --jq .visibility 2>/dev/null || echo unknown)
               if [ "$vis" = "public" ]; then
-                repo_vars=$(gh variable list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null || true)
-                for v in LAB_AUTOMATION_APP_ID FLEET_OWNER TRUSTED_APPROVERS REQUIRED_APPROVING_REVIEW_COUNT AUTO_MERGE_DISMISS_REVIEWERS; do
-                  printf '%s\n' "$repo_vars" | grep -qx "$v" \
-                    && echo "WARN  $repo: public repo-level variable $v shadows org config"
-                done
-                if gh secret list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null \
-                    | grep -qx LAB_AUTOMATION_PRIVATE_KEY; then
-                  echo "WARN  $repo: public repo-level LAB_AUTOMATION_PRIVATE_KEY; keep secrets org-scoped"
+                if repo_vars=$(gh variable list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null); then
+                  for v in LAB_AUTOMATION_APP_ID FLEET_OWNER TRUSTED_APPROVERS REQUIRED_APPROVING_REVIEW_COUNT AUTO_MERGE_DISMISS_REVIEWERS; do
+                    printf '%s\n' "$repo_vars" | grep -qx "$v" \
+                      && echo "WARN  $repo: public repo-level variable $v shadows org config"
+                  done
+                else
+                  echo "WARN  $repo: variable list unreadable; shadow checks skipped"
+                fi
+                if repo_secrets=$(gh secret list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null); then
+                  printf '%s\n' "$repo_secrets" | grep -qx LAB_AUTOMATION_PRIVATE_KEY \
+                    && echo "WARN  $repo: public repo-level LAB_AUTOMATION_PRIVATE_KEY; keep secrets org-scoped"
+                else
+                  echo "WARN  $repo: secret list unreadable; shadow checks skipped"
                 fi
               fi
             fi
@@ -179,7 +185,7 @@ jobs:
 
               def=$(gh api "repos/$ORG/$repo" --jq .default_branch)
               base_sha=$(gh api "repos/$ORG/$repo/git/refs/heads/$def" --jq .object.sha)
-              branch="fleet-sync/$RUN_NUMBER"
+              branch="fleet-sync/rollout"
               if gh api "repos/$ORG/$repo/git/refs/heads/$branch" >/dev/null 2>&1; then
                 gh api -X PATCH "repos/$ORG/$repo/git/refs/heads/$branch" -f sha="$base_sha" -F force=true >/dev/null
               else
@@ -200,10 +206,16 @@ jobs:
                 else
                   content=$(cat "$SKILL_DIR/$f")
                 fi
+                sha_arg=()
+                if [ "$verb" = update ]; then
+                  file_sha=$(gh api "repos/$ORG/$repo/contents/$dest?ref=$branch" --jq .sha)
+                  sha_arg=(-f "sha=$file_sha")
+                fi
                 gh api -X PUT "repos/$ORG/$repo/contents/$dest" \
                   -f message="fleet-sync: $verb $dest" \
                   -f branch="$branch" \
-                  -f content="$(printf '%s' "$content" | base64)" >/dev/null
+                  -f content="$(printf '%s' "$content" | base64)" \
+                  "${sha_arg[@]}" >/dev/null
               done
 
               existing_pr=$(gh pr list -R "$ORG/$repo" --base "$def" \
@@ -211,12 +223,17 @@ jobs:
                 --json number --jq '.[0].number // empty' || true)
               if [ -n "$existing_pr" ]; then
                 echo "PR    $repo <- $branch (existing #$existing_pr)"
-              elif gh pr create -R "$ORG/$repo" --base "$def" --head "$branch" \
-                --title "fleet-sync: install PR automation" \
-                --body "Installs missing automation files from agent-skills $SKILL_DIR: ${missing[*]}"; then
-                echo "PR    $repo <- $branch"
               else
-                echo "WARN  $repo: PR creation failed; continuing"
+                pr_body="Syncs automation files from agent-skills $SKILL_DIR."
+                [ "${#missing[@]}" -eq 0 ] || pr_body="$pr_body"$'\n\n'"Added: ${missing[*]}"
+                [ "${#drifted[@]}" -eq 0 ] || pr_body="$pr_body"$'\n'"Updated: ${drifted[*]}"
+                if gh pr create -R "$ORG/$repo" --base "$def" --head "$branch" \
+                  --title "fleet-sync: sync PR automation files" \
+                  --body "$pr_body"; then
+                  echo "PR    $repo <- $branch"
+                else
+                  echo "WARN  $repo: PR creation failed; continuing"
+                fi
               fi
             fi
 
