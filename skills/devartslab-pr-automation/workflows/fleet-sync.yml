@@ -28,6 +28,8 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-workflows: write
+          permission-actions-variables: write
+          permission-secrets: read
 
       - name: Audit or roll out automation files
         env:
@@ -236,7 +238,7 @@ jobs:
               fi
             fi
 
-            if [ "$APPLY" = "true" ] \
+            if [ "$APPLY" = "true" ] && [ "$vis" = "private" ] \
                 && ! gh variable set AUTO_MERGE_DISMISS_REVIEWERS \
                 -R "$ORG/$repo" --body '["devin-ai-integration[bot]"]' >/dev/null 2>&1; then
               echo "WARN  $repo: could not set AUTO_MERGE_DISMISS_REVIEWERS (app needs Variables: write, or set manually)"
