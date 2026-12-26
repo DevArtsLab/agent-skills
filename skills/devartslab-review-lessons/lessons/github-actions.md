@@ -62,3 +62,5 @@
 - Verify every CODEOWNERS entry names a collaborator who can be requested for review; an unrequestable owner leaves their area permanently flagged "needs approval from anyone". (city-scrapers-meetings-viewer#12)
 - Pin CI runners to explicit versions when a job depends on CPU architecture or toolchain availability; `-latest` labels silently change both, e.g. `macos-latest` switching to Apple Silicon and `ubuntu-latest` dropping old Python. (tool-universal-ai-config#10)
 - Make an opt-out marker restore the pre-gate behavior (e.g. editable install of the project), not just suppress the error; an opt-out that skips dependency installation converts a hard gate failure into a silent broken test environment. (tool-universal-ai-config#13)
+- Hold dependency-update PRs for human review whenever a major version bump cannot be ruled out; automate merges only for updates proven minor or patch from labels, body markers, or title versions. (devarts-business#5)
+- Exempt the rollout automation's own branch prefix (e.g. fleet-sync/*) from dependency-update holds it installs, or its own workflow PRs get held by the gate it shipped. (devarts-business#5)
