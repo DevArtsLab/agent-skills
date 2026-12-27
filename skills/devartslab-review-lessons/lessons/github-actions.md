@@ -79,3 +79,4 @@
 - Gate filename-based dependency-PR classification on author identity; count workflow-file changes as dependency updates only from dep-bot branches (dependabot/*, renovate/*), else tooling rollouts ride the dep-merge path. (agent-skills#57)
 - Detect a known placeholder script by exact body match and skip it, rather than failing the gate or fuzzy substring matching; substring detection also skips real test scripts that happen to contain the stub text. (agent-skills#60)
 - Put CI opt-in/opt-out marker files (`.github/ci-allow-*`) under CODEOWNERS; an unowned escape hatch lets any PR grant itself lifecycle scripts, unlocked deps, or skipped gates without owner review. (devarts-mail#19)
+- Remove a `test` script entirely when a package has no runnable tests; a script that errors on every invocation (e.g. `ng test` with no configured target) fails the CI gate that discovers it, while a missing script is skipped cleanly. (voice-quote#16)
