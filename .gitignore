@@ -1,6 +1,30 @@
+# macOS
 .DS_Store
 ._*
 Thumbs.db
 desktop.ini
+
+# local-only overrides (never commit)
+*.local.*
+
+# secrets / env
+*.env*
+!*.env.example
+.dev.vars*
+!.dev.vars.example
+*.pem
+*.key
+
+# generated / deploy
+.playwright-mcp/
+node_modules/
+.next/
+out/
+dist/
+.wrangler/
+*.sqlite
+*.sqlite-*
+.ruff_cache/
 __pycache__/
+*.py[cod]
 *.pyc

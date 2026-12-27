@@ -5,7 +5,7 @@ compatibility: "Requires linear-mcp-server (get_issue, save_issue, save_comment)
 license: MIT
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-04 | last_updated: 2026-12-17 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-04 | last_updated: 2026-12-27 -->
 
 # Linear Research Refinement
 
@@ -36,11 +36,14 @@ license: MIT
 
 - Research and ticket updates only.
   - Do not modify code or repos.
+- Corpus location check: if the ticket description header or a recent comment declares the corpus moved to a repo path, treat that path as the corpus instead.
+  - Read and edit those research docs for findings, open questions, and the decision log; this is the one allowed repo write.
+  - Post no per-pass comment; comment only when a decision needs the user or the status materially changes.
 - Never invent sources or capabilities.
   - Mark unverifiable claims as unverified with the missing evidence.
 - Preserve the ticket's structure; edit in place, never rewrite wholesale.
 - If every question is resolved: re-verify the oldest verified claims (they decay) or deepen the implementation plan.
-- The workspace repo may be read for context but not edited.
+- The workspace repo is read for context only; the declared corpus path above is the sole write exception.
 
 ## Scheduling
 
