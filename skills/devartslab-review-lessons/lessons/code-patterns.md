@@ -23,3 +23,4 @@
 - Key version-tracking rows by full source identity plus variable name, not variable name alone; same-named variables across templates conflate histories into false rotations, and reusing a row after its ref URI changes attributes new values to the old source. (vault-cli#3)
 - Update behavior-describing comments in the same change that alters the logic; a header comment left describing the old rules misleads the next edit into reintroducing the bug it documents. (agent-skills#63)
 - Auto-answer or time out interactive permission prompts on an agent bridge (e.g. `session/request_permission`); a request left pending blocks the whole turn silently with no error surfaced. (session-voice#29)
+- Keep repo housekeeping tasks in portable entry points (e.g. a `make clean` target), not tool-specific config like `.claude/hooks.toml`; tool-locked hooks run only for users of that tool and silently rot for everyone else. (vault-cli#15)
