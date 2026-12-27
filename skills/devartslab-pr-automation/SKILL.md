@@ -9,7 +9,7 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 
 - Org policy: `GITHUB_TOKEN` cannot create or approve PRs in any lab org repo.
 - PR creation and merging use the lab's PR-automation GitHub App (named `<brand.slug>-pr-automation`); conflict-watch label/comment sweeps use `GITHUB_TOKEN`.
-- Copy automation files only from `workflows/` and `scripts/` in this skill: `auto-pr.yml`, `auto-merge-on-approve.yml`, `ci.yml`, `conflict-watch.yml`, `scripts/classify-dep-pr.sh`; never copy a repo's checked-in files. `classify-dep-pr.sh` lands at `.github/scripts/classify-dep-pr.sh` and is the single source of the dependency-update classification used by both auto-merge jobs. `fleet-sync.yml` runs only in agent-skills as the control plane; it is never copied to a repo.
+- Copy automation files only from `workflows/` and `scripts/` in this skill: `auto-pr.yml`, `auto-merge-on-approve.yml`, `ci.yml`, `conflict-watch.yml`, `scripts/classify-dep-pr.sh`; never copy a repo's checked-in files. `classify-dep-pr.sh` lands at `.github/scripts/classify-dep-pr.sh` and is the single source of the dependency-update classification used by both auto-merge jobs. `fleet-sync.yml` runs only in agent-skills as the control plane; it is never copied to another repo; the rollout list gains `workflows/fleet-sync.yml` for the control-plane repo only, so the installed copy cannot drift from this skill copy.
 
 ## The app
 

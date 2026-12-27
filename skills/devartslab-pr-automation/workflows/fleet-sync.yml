@@ -91,7 +91,11 @@ jobs:
             missing=()
             drifted=()
             lookup_failed=0
-            for f in "${files[@]}"; do
+            repo_files=("${files[@]}")
+            if [ "$repo" = "${GITHUB_REPOSITORY##*/}" ]; then
+              repo_files+=(workflows/fleet-sync.yml)
+            fi
+            for f in "${repo_files[@]}"; do
               if remote_exists "$repo" "$(target_path "$f")"; then rc=0; else rc=$?; fi
               case $rc in
                 0)
