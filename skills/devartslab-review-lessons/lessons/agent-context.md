@@ -14,3 +14,4 @@
 - Use distinct placeholder names in executable commands; never reuse one placeholder for different values in the same command. (agent-skills#6)
 - State the full diff scope in the PR title or body; a metadata-only title on a change that also adds rules makes review automation flag an intent mismatch and misleads future readers. (agent-skills#20)
 - Document operations agents must not perform in the repo's AGENTS.md; forbidden-command guidance belongs where agents read it, not only in user-facing docs. (tool-universal-ai-config#10)
+- Verify each fix the PR title announces is actually present in the diff; a title claiming a correction (e.g. a count fix) the diff does not make trips intent-mismatch review holds just like undisclosed extra changes do. (ai-starter-kits#12)
