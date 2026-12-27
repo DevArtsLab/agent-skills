@@ -22,3 +22,4 @@
 - Validate imported credential artifacts (format, expected header) before writing them into the credential store; an unchecked file silently overwrites a working key and the next unlock fails. (vault-cli#3)
 - Reject argv elements that start with `-` or contain control characters before subprocess invocation; values parsed from refs (keychain://, op://) otherwise inject flags into the called CLI. (vault-cli#12)
 - Pass the reconstructed value built from validated segments to the downstream call, not the original input; validating parts then forwarding the raw string lets normalization differences bypass the check. (vault-cli#13)
+- Update every detection site (patterns, permission lists, tests) when adding a sibling sentinel or marker name; covering only the first name lets the second unlock path bypass the gate it mirrors. (devartslab#32)
