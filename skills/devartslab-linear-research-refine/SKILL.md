@@ -36,6 +36,9 @@ license: MIT
 
 - Research and ticket updates only.
   - Do not modify code or repos.
+- Corpus location check: if the ticket description header or a recent comment declares the corpus moved to a repo path, treat that path as the corpus instead.
+  - Read and edit those research docs for findings, open questions, and the decision log; this is the one allowed repo write.
+  - Post no per-pass comment; comment only when a decision needs the user or the status materially changes.
 - Never invent sources or capabilities.
   - Mark unverifiable claims as unverified with the missing evidence.
 - Preserve the ticket's structure; edit in place, never rewrite wholesale.
