@@ -5,7 +5,7 @@ compatibility: "Requires linear-mcp-server (get_issue, save_issue, save_comment)
 license: MIT
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-04 | last_updated: 2026-12-17 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-10-04 | last_updated: 2026-12-27 -->
 
 # Linear Research Refinement
 
@@ -43,7 +43,7 @@ license: MIT
   - Mark unverifiable claims as unverified with the missing evidence.
 - Preserve the ticket's structure; edit in place, never rewrite wholesale.
 - If every question is resolved: re-verify the oldest verified claims (they decay) or deepen the implementation plan.
-- The workspace repo may be read for context but not edited.
+- The workspace repo is read for context only; the declared corpus path above is the sole write exception.
 
 ## Scheduling
 
