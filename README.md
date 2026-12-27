@@ -9,11 +9,17 @@ copies.
 
 ## Install
 
+Run from the **workspace root** - the repo that contains your projects
+(`~/projects/<lab>/`), never inside `agent-skills` itself. Installing from
+this directory self-installs the library into `.agents/skills/` here.
+
 ```bash
+cd ~/projects/<lab>
 npx skills add DevArtsLab/agent-skills -a universal -y
 ```
 
-Run from the workspace root. Installs into `.agents/skills/`; the workspace
+`-a universal` installs for every agent tool (Claude, Cursor, Copilot,
+Devin, Windsurf). Installs into `.agents/skills/`; the workspace
 `skills-lock.json` records provenance and content hashes.
 
 ## Edit loop
@@ -21,8 +27,8 @@ Run from the workspace root. Installs into `.agents/skills/`; the workspace
 1. Edit skills **in this repo** (`skills/<name>/`), never `.agents/skills/`
    (installed copies are overwritten on reinstall).
 2. Commit + push.
-3. `npx skills add DevArtsLab/agent-skills -a universal -y` refreshes the
-   installed copies.
+3. `npx skills add DevArtsLab/agent-skills -a universal -y` from the
+   workspace root refreshes the installed copies.
    Install from `DevArtsLab/agent-skills`, not a local path: local installs
    write `sourceType: "local"` entries into `skills-lock.json` with no commit
    pin, so provenance and drift tracking break. Reinstall local-path entries
