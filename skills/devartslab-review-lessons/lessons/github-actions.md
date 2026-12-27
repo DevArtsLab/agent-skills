@@ -83,3 +83,4 @@
 - Include the rollout source repo itself in the drift check for files it both ships and consumes; verifying only consumer repos lets the control plane's installed copy drift from the template it distributes. (agent-skills#66)
 - Verify every payload file exists and is non-empty before a fan-out rollout writes it to consumer repos; a missing or empty template would otherwise propagate broken files fleet-wide. (agent-skills#72)
 - Keep control-plane-only workflows off consumer repos; a stray copy of the fan-out workflow in a consumer would run the whole rollout from the wrong repo on schedule. (devartslab#35)
+- Expect the first rollout PR in a repo to fail the resolve job with 404 when merge automation fetches a trusted script (e.g. classify-dep-pr.sh) from the default branch; the file does not exist there until this PR merges, so the bootstrap PR needs a manual merge — that is fail-closed by design, not a workflow bug. (tool-github-actions-audit#14)
