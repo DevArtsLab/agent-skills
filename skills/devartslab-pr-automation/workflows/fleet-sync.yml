@@ -78,6 +78,16 @@ jobs:
             scripts/classify-dep-pr.sh
           )
 
+          payload_missing=()
+          for f in "${files[@]}"; do
+            [ -s "$SKILL_DIR/$f" ] || payload_missing+=("$f")
+          done
+          if [ "${#payload_missing[@]}" -gt 0 ]; then
+            echo "ERROR control-plane payload missing or empty under $SKILL_DIR: ${payload_missing[*]}"
+            echo "ERROR fleet-sync runs only in agent-skills; refusing to write empty files fleet-wide"
+            exit 1
+          fi
+
           repos=$(gh api --paginate installation/repositories \
             --jq '.repositories[] | select(.owner.login == env.ORG) | select(.fork | not) | select(.archived | not) | .name')
           if [ -f .github/fleet-exclude.txt ]; then
