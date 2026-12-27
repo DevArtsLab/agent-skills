@@ -24,3 +24,4 @@
 - Pass the reconstructed value built from validated segments to the downstream call, not the original input; validating parts then forwarding the raw string lets normalization differences bypass the check. (vault-cli#13)
 - Update every detection site (patterns, permission lists, tests) when adding a sibling sentinel or marker name; covering only the first name lets the second unlock path bypass the gate it mirrors. (devartslab#32)
 - Cover secret-bearing artifacts in .gitignore (`*.env*`, `.dev.vars*`, `*.pem`, `*.key`, `*.local.*`) with explicit `!*.example`-style negations for legitimate templates; bare env files committed by accident are leaked credentials in git history. (agent-skills#77)
+- Verify the supported-branch row in SECURITY.md matches the repository's actual default branch; a template value naming a nonexistent branch tells reporters the wrong target is maintained. (american-community-network#11)
