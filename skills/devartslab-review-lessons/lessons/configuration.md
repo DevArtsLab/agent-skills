@@ -18,3 +18,4 @@
 - Keep language syntax and APIs within the declared `requires-python` floor; version-gated syntax (e.g. PEP 604 unions) under an old floor resolves fine at install but fails at import on the oldest supported version. (vault-cli#3)
 - Fail loudly on a missing or malformed required config file rather than falling back to a default namespace; a silent default reads or writes credentials under the wrong service scope. (vault-cli#3)
 - Strip surrounding quotes before dispatching on a value's scheme or ref prefix; detection that requires a literal `op://`-style prefix misses quoted values and exports the unresolved reference. (vault-cli#3)
+- Reference living driver records (ticket ids, app actor ids) through a named-refs registry instead of hardcoding identifiers in skills and configs; embedded ids rot silently and require code edits to repoint. (registry#11)

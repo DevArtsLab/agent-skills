@@ -25,3 +25,4 @@
 - Update every detection site (patterns, permission lists, tests) when adding a sibling sentinel or marker name; covering only the first name lets the second unlock path bypass the gate it mirrors. (devartslab#32)
 - Cover secret-bearing artifacts in .gitignore (`*.env*`, `.dev.vars*`, `*.pem`, `*.key`, `*.local.*`) with explicit `!*.example`-style negations for legitimate templates; bare env files committed by accident are leaked credentials in git history. (agent-skills#77)
 - Verify the supported-branch row in SECURITY.md matches the repository's actual default branch; a template value naming a nonexistent branch tells reporters the wrong target is maintained. (american-community-network#11)
+- Remove a credential's plaintext-at-rest inventory row when it migrates into the secret store; listing it in both places claims the secret still sits unprotected and hides that the migration happened. (registry#11)
