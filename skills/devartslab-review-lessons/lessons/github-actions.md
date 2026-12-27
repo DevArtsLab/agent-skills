@@ -82,3 +82,4 @@
 - Remove a `test` script entirely when a package has no runnable tests; a script that errors on every invocation (e.g. `ng test` with no configured target) fails the CI gate that discovers it, while a missing script is skipped cleanly. (voice-quote#16)
 - Include the rollout source repo itself in the drift check for files it both ships and consumes; verifying only consumer repos lets the control plane's installed copy drift from the template it distributes. (agent-skills#66)
 - Verify every payload file exists and is non-empty before a fan-out rollout writes it to consumer repos; a missing or empty template would otherwise propagate broken files fleet-wide. (agent-skills#72)
+- Keep control-plane-only workflows off consumer repos; a stray copy of the fan-out workflow in a consumer would run the whole rollout from the wrong repo on schedule. (devartslab#35)
