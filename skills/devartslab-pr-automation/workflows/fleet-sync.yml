@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
@@ -193,13 +193,13 @@ jobs:
                   if [ "$ws_path" = "." ]; then prefix=""; rel="$dir"
                   else prefix="$ws_path/"; rel="${dir#"$ws_path"/}"; fi
                   globs=""
-                  if printf '%s\n' "$tree_paths" | grep -qx "${prefix}pnpm-workspace.yaml"; then
+                  if grep -qx "${prefix}pnpm-workspace.yaml" <<< "$tree_paths"; then
                     fetch_file "${prefix}pnpm-workspace.yaml" || return 1
                     globs=$(printf '%s' "$FETCHED" \
                       | sed -n '/^packages:[[:space:]]*$/,/^[[:alnum:]_]/p' \
                       | sed -n 's/^[[:space:]]*-[[:space:]]*//p' \
                       | sed 's/[[:space:]]*$//' | tr -d "'\"")
-                  elif printf '%s\n' "$tree_paths" | grep -qx "${prefix}package.json"; then
+                  elif grep -qx "${prefix}package.json" <<< "$tree_paths"; then
                     fetch_file "${prefix}package.json" || return 1
                     globs=$(printf '%s' "$FETCHED" \
                       | jq -r '((.workspaces // []) | if type == "object" then .packages // [] else . end)[]' 2>/dev/null || true)
@@ -216,10 +216,8 @@ jobs:
                 return 1
               }
               if in_list no-ecosystem "${missing_sentinels[@]}"; then
-                if ! printf '%s\n' "$tree_paths" \
-                    | grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$'; then
-                  if printf '%s\n' "$tree_paths" \
-                      | grep -qE '(^|/)(go\.mod|Cargo\.toml|Gemfile|composer\.json|pom\.xml|[^/]*\.gradle(\.kts)?|Pipfile|[^/]*\.csproj|[^/]*\.sln|mix\.exs|deno\.jsonc?|pubspec\.yaml|Package\.swift)$'; then
+                if ! grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$' <<< "$tree_paths"; then
+                  if grep -qE '(^|/)(go\.mod|Cargo\.toml|Gemfile|composer\.json|pom\.xml|[^/]*\.gradle(\.kts)?|Pipfile|[^/]*\.csproj|[^/]*\.sln|mix\.exs|deno\.jsonc?|pubspec\.yaml|Package\.swift)$' <<< "$tree_paths"; then
                     echo "NOTE  $repo: unsupported ecosystem, no sentinel; gate stays red until ci.yml learns it"
                   else
                     missing+=(".github/ci-allow-no-ecosystem")
@@ -235,8 +233,8 @@ jobs:
                   else
                     lp="$pd/uv.lock"; sp="$pd/.github/ci-allow-unlocked-pyproject"
                   fi
-                  printf '%s\n' "$tree_paths" | grep -qx "$lp" && continue
-                  printf '%s\n' "$tree_paths" | grep -qx "$sp" && continue
+                  grep -qx "$lp" <<< "$tree_paths" && continue
+                  grep -qx "$sp" <<< "$tree_paths" && continue
                   fetch_file "$pf" || break
                   if printf '%s' "$FETCHED" \
                       | grep -Eq '^[[:space:]]*\[[[:space:]]*project[[:space:]]*\]'; then
@@ -251,7 +249,7 @@ jobs:
                 locked=0
                 for lf in pnpm-lock.yaml package-lock.json yarn.lock; do
                   if [ "$nd" = "." ]; then cand="$lf"; else cand="$nd/$lf"; fi
-                  if printf '%s\n' "$tree_paths" | grep -qx "$cand"; then locked=1; break; fi
+                  if grep -qx "$cand" <<< "$tree_paths"; then locked=1; break; fi
                 done
                 if [ "$locked" = 0 ] && ! workspace_covers "$nd" \
                     && [ "$lookup_failed" = 0 ]; then
@@ -273,18 +271,14 @@ jobs:
                 [ -n "$pf" ] || continue
                 fetch_file "$pf" || break
                 content=$FETCHED
-                if printf '%s\n' "$content" \
-                    | grep -Eq '^[[:space:]]*(-e[[:space:]]|--editable|git\+|https?://|file:|\./|\.\./|/)' \
-                    || printf '%s\n' "$content" \
-                    | grep -Eq '@[[:space:]]*(https?://|git\+|file:)' \
+                if grep -Eq '^[[:space:]]*(-e[[:space:]]|--editable|git\+|https?://|file:|\./|\.\./|/)' <<< "$content" \
+                    || grep -Eq '@[[:space:]]*(https?://|git\+|file:)' <<< "$content" \
                     || { case "$pf" in
                          *pyproject.toml)
-                           printf '%s\n' "$content" | grep -q 'git+' \
-                             || printf '%s\n' "$content" \
-                             | grep -Eq '\{[^}]*\b(git|path|url)[[:space:]]*=' \
-                             || printf '%s\n' "$content" \
-                             | sed -n '/\[tool\.uv\.sources\]/,/^\[/p' \
-                             | grep -Eq '(git|path|url)[[:space:]]*=' ;;
+                           uv_sources=$(printf '%s\n' "$content" | sed -n '/\[tool\.uv\.sources\]/,/^\[/p')
+                           grep -q 'git+' <<< "$content" \
+                             || grep -Eq '\{[^}]*\b(git|path|url)[[:space:]]*=' <<< "$content" \
+                             || grep -Eq '(git|path|url)[[:space:]]*=' <<< "$uv_sources" ;;
                          *) false ;;
                        esac; }; then
                   echo "WARN  $repo: $pf references non-wheel sources; ci.yml installs wheel-only and fails"
@@ -300,14 +294,14 @@ jobs:
               if [ "$vis" = "public" ]; then
                 if repo_vars=$(gh variable list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null); then
                   for v in LAB_AUTOMATION_APP_ID FLEET_OWNER TRUSTED_APPROVERS REQUIRED_APPROVING_REVIEW_COUNT AUTO_MERGE_DISMISS_REVIEWERS; do
-                    printf '%s\n' "$repo_vars" | grep -qx "$v" \
+                    grep -qx "$v" <<< "$repo_vars" \
                       && echo "WARN  $repo: public repo-level variable $v shadows org config"
                   done
                 else
                   echo "WARN  $repo: variable list unreadable; shadow checks skipped"
                 fi
                 if repo_secrets=$(gh secret list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null); then
-                  printf '%s\n' "$repo_secrets" | grep -qx LAB_AUTOMATION_PRIVATE_KEY \
+                  grep -qx LAB_AUTOMATION_PRIVATE_KEY <<< "$repo_secrets" \
                     && echo "WARN  $repo: public repo-level LAB_AUTOMATION_PRIVATE_KEY; keep secrets org-scoped"
                 else
                   echo "WARN  $repo: secret list unreadable; shadow checks skipped"
