@@ -25,3 +25,4 @@
 - Auto-answer or time out interactive permission prompts on an agent bridge (e.g. `session/request_permission`); a request left pending blocks the whole turn silently with no error surfaced. (session-voice#29)
 - Keep repo housekeeping tasks in portable entry points (e.g. a `make clean` target), not tool-specific config like `.claude/hooks.toml`; tool-locked hooks run only for users of that tool and silently rot for everyone else. (vault-cli#15)
 - Probe every install target for an existing entry before installing, not only the selected one; a same-label job left on another backend or location double-runs the work. (agent-research-kit#13)
+- Install a CLI meant to be invoked by name as a tool (`uv tool install .`), not with project sync (`uv sync`); syncing only builds the project venv and leaves the entry point off PATH. (vault-cli#17)
