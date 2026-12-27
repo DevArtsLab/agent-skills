@@ -19,3 +19,4 @@
 - Bump the skill's last_updated metadata in the same change that appends lessons; a header date left stale makes the skill look unmaintained and hides how current the guidance is. (agent-skills#75)
 - Write committed usage instructions against the installed tool name (`vault envrun ...`), never a developer-local absolute path (`~/projects/...`); machine-local paths in docs rot and fail on every other machine. (voice-quote#19)
 - Keep a project's AGENTS.md to what the project actually needs (purpose, commands, safety); boilerplate governance pointers with dated "adopted revision" pins go stale as the governing doc evolves and mislead agents about which rules apply. (test-cinema#13)
+- Preserve project-specific safety boundaries (sensitivity, secrets, forbidden operations) when simplifying an AGENTS.md; dropping them with the boilerplate removes the rules that actually protect the repo. (legal#11)
