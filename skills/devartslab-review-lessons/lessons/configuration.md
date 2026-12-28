@@ -19,3 +19,4 @@
 - Fail loudly on a missing or malformed required config file rather than falling back to a default namespace; a silent default reads or writes credentials under the wrong service scope. (vault-cli#3)
 - Strip surrounding quotes before dispatching on a value's scheme or ref prefix; detection that requires a literal `op://`-style prefix misses quoted values and exports the unresolved reference. (vault-cli#3)
 - Reference living driver records (ticket ids, app actor ids) through a named-refs registry instead of hardcoding identifiers in skills and configs; embedded ids rot silently and require code edits to repoint. (registry#11)
+- Render local config files from committed `*.example` templates only when the target does not exist; overwriting an existing local config destroys machine-specific values on every bootstrap. (devartslab#39)

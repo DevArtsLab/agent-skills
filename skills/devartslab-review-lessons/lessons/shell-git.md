@@ -30,3 +30,4 @@
 - Escape `\`, `&`, and the chosen delimiter in sed substitution replacements fed from config or user values; an unescaped `&` expands to the whole match and an unescaped delimiter breaks the expression entirely. (agent-research-kit#13)
 - Escape for the sink's own metacharacters with a dedicated escaper per format (sed replacement, systemd unit `%` specifiers, shell double quotes); one generic escaper cannot cover every target format. (agent-research-kit#13)
 - Match scheduler or marker lines with a fixed string (`grep -qF "# $LABEL"`), not a regex; a pattern match hits false positives on substrings and metacharacters in the label. (agent-research-kit#13)
+- Extend PATH with the installer's default location before probing a just-installed tool (`export PATH="$HOME/.local/bin:$PATH"` then `command -v uv`); non-interactive shells lack that directory and the check false-negatives into reinstalls or spurious failures. (devartslab#39)
