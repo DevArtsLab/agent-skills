@@ -20,3 +20,4 @@
 - Strip surrounding quotes before dispatching on a value's scheme or ref prefix; detection that requires a literal `op://`-style prefix misses quoted values and exports the unresolved reference. (vault-cli#3)
 - Reference living driver records (ticket ids, app actor ids) through a named-refs registry instead of hardcoding identifiers in skills and configs; embedded ids rot silently and require code edits to repoint. (registry#11)
 - Render local config files from committed `*.example` templates only when the target does not exist; overwriting an existing local config destroys machine-specific values on every bootstrap. (devartslab#39)
+- Name config starter files by what they are: `*.tpl` for placeholder-bearing files a renderer substitutes, `*.example` for literal copy-and-edit samples; a misnamed file leads bootstraps to copy placeholders verbatim or render a file that has none. (vault#12)
