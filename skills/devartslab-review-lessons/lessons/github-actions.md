@@ -2,8 +2,8 @@
 
 - Pin every action ref to a full commit SHA. (tool-review-watch#2) (tool-universal-ai-config#21) (devarts-mail#35) (tool-readme-links#15) (city-scrapers-meetings-viewer#34) (career-tracker#28)
 - gh pr create needs a checkout of the pushed branch, or an explicit title and body. (devartslab#5)
-- Match head repository and branch name when checking for an existing PR; same-named fork branches must not satisfy the lookup. (devartslab#5)
-- Always pass --base and --limit (or paginate) to gh pr list in workflows; defaults silently filter to 30 results on the wrong base. (tool-github-export#15)
+- Match head repository and branch name when checking for an existing PR; same-named fork branches must not satisfy the lookup. (devartslab#5) (city-scrapers-meetings-viewer#35)
+- Always pass --base and --limit (or paginate) to gh pr list in workflows; defaults silently filter to 30 results on the wrong base. (tool-github-export#15) (city-scrapers-meetings-viewer#35)
 - Install Python dependencies in CI only from a committed lockfile with `uv sync --locked`; never resolve versions dynamically in CI. (project-blueprint#7) (tool-universal-ai-config#21)
 - Downscope GitHub App installation tokens with explicit `permission-*` inputs when creating them in workflows. (project-blueprint#7)
 - Skip branch-deletion push events before reading `github.event.head_commit`; deletion events have no head commit. (project-blueprint#7)
@@ -103,3 +103,4 @@
 - Write CI diagnostic artifacts (audit JSON, server logs) inside the workspace, not `/tmp`; artifact upload steps resolve relative paths against the workspace and cannot reach files outside it. (city-scrapers-meetings-viewer#4)
 - Prefer `corepack enable` over a versioned `pnpm/action-setup` step and run it before `setup-node`'s `cache: pnpm` config; corepack honors the manifest's `packageManager` pin, and the cache lookup needs the package manager to already exist. (city-scrapers-meetings-viewer#26)
 - Pass `--no-sync --no-build` to `uv run` in CI steps that follow `uv sync --locked`; a bare `uv run` re-syncs the environment or builds the project at step time, bypassing the locked install the pipeline verified. (tool-github-export#61)
+- Consume changed-file action outputs as structured JSON (`json: true`, `join(fromJSON(...), ' ')`, NUL-delimited `mapfile`) rather than interpolating the space-joined default; word-split expansion mangles paths containing spaces. (city-scrapers-meetings-viewer#35)
