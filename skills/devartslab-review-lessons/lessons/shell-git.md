@@ -31,3 +31,4 @@
 - Escape for the sink's own metacharacters with a dedicated escaper per format (sed replacement, systemd unit `%` specifiers, shell double quotes); one generic escaper cannot cover every target format. (agent-research-kit#13)
 - Match scheduler or marker lines with a fixed string (`grep -qF "# $LABEL"`), not a regex; a pattern match hits false positives on substrings and metacharacters in the label. (agent-research-kit#13)
 - Extend PATH with the installer's default location before probing a just-installed tool (`export PATH="$HOME/.local/bin:$PATH"` then `command -v uv`); non-interactive shells lack that directory and the check false-negatives into reinstalls or spurious failures. (devartslab#39)
+- Expand optional bash arrays as `${arr[@]+"${arr[@]}"}` in scripts that must run under `set -u` on bash 3.2 (stock macOS); `"${arr[@]}"` on an empty array aborts with 'unbound variable' there, breaking conditional flag lists. (sesame-voice-escort#14)
