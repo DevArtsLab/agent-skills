@@ -25,9 +25,7 @@ jobs:
           v=""
           if [ -z "$vf" ] && [ -f package.json ]; then
             eng=$(node -e 'console.log((require("./package.json").engines||{}).node||"")' 2>/dev/null || true)
-            major=$(printf '%s' "$eng" | grep -oE '[0-9]+' | head -1 || true)
-            runner_major=$(node -e 'console.log(process.versions.node.split(".")[0])')
-            if [ -n "$major" ] && [ "$major" -gt "$runner_major" ]; then v="$major"; fi
+            if [ -n "$eng" ]; then v="$eng"; fi
           fi
           echo "version-file=$vf" >> "$GITHUB_OUTPUT"
           echo "version=$v" >> "$GITHUB_OUTPUT"
