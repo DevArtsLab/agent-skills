@@ -1,6 +1,6 @@
 # Security
 
-- Resolve every discovered file path before reading it and reject targets outside the authorized workspace root. (session-voice#13) (drug-admet-predictor#28) (career-tracker#27)
+- Resolve every discovered file path before reading it and reject targets outside the authorized workspace root. (session-voice#13) (drug-admet-predictor#28) (career-tracker#27) (org-intelligence-revenue-system#20)
 - Protect state-changing loopback endpoints with a custom header or Origin allowlist in addition to loopback binding. (session-voice#13)
 - Allowlist the Host header on loopback-trusting servers; a DNS-rebound hostname cannot produce a trusted Host value even when the peer is 127.0.0.1. (session-voice#16)
 - Address secret-store entries by exact service and account; migrate exact legacy accounts before generating replacement credentials. (session-voice#13)
@@ -23,7 +23,7 @@
 - Reject argv elements that start with `-` or contain control characters before subprocess invocation; values parsed from refs (keychain://, op://) otherwise inject flags into the called CLI. (vault-cli#12)
 - Pass the reconstructed value built from validated segments to the downstream call, not the original input; validating parts then forwarding the raw string lets normalization differences bypass the check. (vault-cli#13)
 - Update every detection site (patterns, permission lists, tests) when adding a sibling sentinel or marker name; covering only the first name lets the second unlock path bypass the gate it mirrors. (devartslab#32)
-- Cover secret-bearing artifacts in .gitignore (`*.env*`, `.dev.vars*`, `*.pem`, `*.key`, `*.local.*`) with explicit `!*.example`-style negations for legitimate templates; bare env files committed by accident are leaked credentials in git history. (agent-skills#77)
+- Cover secret-bearing artifacts in .gitignore (`*.env*`, `.dev.vars*`, `*.pem`, `*.key`, `*.local.*`) with explicit `!*.example`-style negations for legitimate templates; bare env files committed by accident are leaked credentials in git history. (agent-skills#77) (city-scrapers-meetings-viewer#33)
 - Verify the supported-branch row in SECURITY.md matches the repository's actual default branch; a template value naming a nonexistent branch tells reporters the wrong target is maintained. (american-community-network#11)
 - Remove a credential's plaintext-at-rest inventory row when it migrates into the secret store; listing it in both places claims the secret still sits unprotected and hides that the migration happened. (registry#11)
 - Mirror permission-list entries (allow and deny) across every tool-name spelling a server exposes (e.g. snake_case `delete_comment` vs PascalCase `DeleteComment`); matching only one convention lets an upstream tool rename silently un-gate both allowed reads and denied writes. (devartslab#42)
@@ -47,3 +47,4 @@
 - Strip control characters and newlines from externally sourced values before logging them (`String(v).replace(/[\r\n]+/g, " ")`); raw values enable log forgery and terminal escape injection. (devarts-mail#35)
 - Log a generic confirmation instead of echoing API-derived identifiers (account names, org or account IDs); resolvable identifiers widen the enumeration surface every time setup output is shared or logged. (devarts-mail#36)
 - Resolve companion binaries from the running runtime's own directory (`join(dirname(process.execPath), "corepack")`) rather than a bare PATH name; PATH resolution can pick a stale or attacker-planted binary. (devarts-mail#36)
+- Validate every archive manifest member path and restore destination against the extraction root before copying (`is_relative_to` after resolve); a crafted manifest entry like `../escape.json` writes outside the intended tree. (org-intelligence-revenue-system#20)
