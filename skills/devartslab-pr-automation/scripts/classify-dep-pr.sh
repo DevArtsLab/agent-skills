@@ -2,6 +2,7 @@
 # Classify a pull request for the dependency-update hold.
 # Inputs (env): REPO PR TITLE BODY LABELS HEAD_BRANCH FILES
 # Output (stdout): not-dep | dep | dep-major | dep-hold (cannot rule out a major bump)
+# Removed files are excluded upstream, so deleting a manifest does not trip the hold.
 # dependabot.yml counts as a dep manifest for bot PRs; .github/workflows/ files count
 # only on renovate/* or dependabot/* branches, so unlabeled action bumps still hit the
 # hold; fleet-sync/* rollout branches are exempt because the lab app ships workflow PRs
