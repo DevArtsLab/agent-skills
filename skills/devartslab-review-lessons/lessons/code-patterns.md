@@ -8,7 +8,7 @@
 - Store a configuration fingerprint beside external resource IDs so later requested-setting changes are detectable; write updated cache metadata only after successful remote reconciliation. (session-voice#13)
 - Treat a missing fingerprint or baseline in an existing cache as unknown state; reconcile remote settings or record the baseline without marking requested settings applied. (session-voice#13)
 - Separate resource-load failures from post-load configuration failures; preserve recovery references after configuration errors. (session-voice#13)
-- Replace quantified whitespace adjacent to literal text in regexes with literal string operations; the ambiguity backtracks super-linearly under scanners like Sonar S8786. (session-voice#17)
+- Replace quantified whitespace adjacent to literal text in regexes with literal string operations; the ambiguity backtracks super-linearly under scanners like Sonar S8786. (session-voice#17) (devarts-mail#35)
 - Defer filesystem side effects (opening databases, creating directories) out of module top-level scope, or create the required directories first; module-evaluation side effects break build-time page-data collection and every tool that imports the module. (test-cinema#6)
 - Gate destructive cleanup such as pruning or retire sweeps behind a real-run check; dry-run mode must observe and report without mutating state. (tool-review-watch#12)
 - Type-check and safely parse values read from persisted state before acting on them; a malformed entry should reset or defer, not crash the loop or wedge a backoff gate permanently. (tool-review-watch#12)
@@ -38,3 +38,4 @@
 - Mark deliberately unawaited async calls with `void` (`void init()`, `void fetchResults(...)`); a bare call trips floating-promise lint and reads as a forgotten await to reviewers. (virtual-screener-ai-drug-discovery#34)
 - Regenerate checked-in derived artifacts (drift findings, generated schema, docs claims) in the same change that edits their sources; stale generated output fails the drift gate and contradicts the commands the docs now describe. (city-scrapers-meetings-viewer#26)
 - Hoist identical arguments repeated across sibling registrations (`figma.connect` example callbacks, test fixtures) into a named constant referenced at each call site; copy-pasted literals trip duplication gates and drift on the next edit. (city-scrapers-meetings-viewer#32)
+- Attach `.catch` (or await inside try/catch) to every fire-and-forget async call, including top-level IIFEs; an unhandled rejection silently drops the failure or crashes the caller. (devarts-mail#35)
