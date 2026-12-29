@@ -22,7 +22,7 @@ jobs:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app_token
         with:
-          client-id: ${{ vars.LAB_AUTOMATION_APP_ID }}
+          client-id: ${{ vars.LAB_AUTOMATION_CLIENT_ID }}
           private-key: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           permission-contents: write
@@ -316,7 +316,7 @@ jobs:
               fi
               if [ "$vis" = "public" ]; then
                 if repo_vars=$(gh variable list -R "$ORG/$repo" --json name --jq '.[].name' 2>/dev/null); then
-                  for v in LAB_AUTOMATION_APP_ID FLEET_OWNER TRUSTED_APPROVERS REQUIRED_APPROVING_REVIEW_COUNT AUTO_MERGE_DISMISS_REVIEWERS; do
+                  for v in LAB_AUTOMATION_CLIENT_ID FLEET_OWNER TRUSTED_APPROVERS REQUIRED_APPROVING_REVIEW_COUNT AUTO_MERGE_DISMISS_REVIEWERS; do
                     grep -qx "$v" <<< "$repo_vars" \
                       && echo "WARN  $repo: public repo-level variable $v shadows org config"
                   done
