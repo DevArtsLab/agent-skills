@@ -12,7 +12,7 @@
 - Create every label referenced in `dependabot.yml` in the repository; missing labels leave dependency PRs unlabeled and Dependabot reports a config error. (tool-review-watch#4)
 - Pass both `app-id` and `private-key` (from secrets) to `actions/create-github-app-token`; a missing private key only fails at job runtime. (devartslab#6)
 - Skip PR creation when the pushed branch has no commits ahead of base (already merged or up to date); compare refs before calling createPullRequest, which fails on empty diffs. (devartslab#7)
-- Apply workflow fixes to both the installed copy and the skill template source, or generate one from the other; drifted copies keep deploying the old bug. (agent-skills#13)
+- Apply workflow fixes to both the installed copy and the skill template source, or generate one from the other; drifted copies keep deploying the old bug. (agent-skills#13) (agent-skills#109)
 - Keep matrix versions on `*-latest` runners within the versions the current image ships; when the image rolls forward it drops old toolchains (Python 3.9 vanished on Ubuntu 26.04), so pin the runner image (e.g. `ubuntu-24.04`) for EOL or older toolchain tests. (tool-universal-ai-config#5)
 - Cap `macos-latest` matrix jobs with an explicit `timeout-minutes` and keep them few; macOS-hosted runners can sit queued tens of minutes past Linux jobs and get cancelled before running a single step. (tool-universal-ai-config#6)
 - Make install/build/test gate steps fail on error; `|| true` and `|| echo "continuing"` fallbacks let a broken dependency install pass the gate green. (vault-cli#6)
@@ -91,3 +91,4 @@
 - Evaluate ownership-coverage audits with the target system's real pattern semantics: CODEOWNERS `/*` matches only root-level files, never `/.github/*`; a check that treats any wildcard as a catch-all certifies guarded paths as owned when they are not. (agent-skills#105)
 - Default automated merges to the history-preserving method and gate squash behind an explicit opt-in sentinel file; unconditional `--squash` silently collapses a PR's commit provenance on every auto-merge. (agent-skills#105)
 - Read an external check's output text, not only its conclusion: a Netlify deploy-preview reports `pass` with the description "Deploy Preview canceled", so conclusion-only gating counts a canceled deploy as green. (voice-quote#27) (voice-quote#28)
+- Resolve the CI Node version from a version file (`.nvmrc`, `.node-version`) first and fall back to the `engines.node` major only when it exceeds the runner's default; unconditional setup-node on engines can downgrade the toolchain below the declared floor. (agent-skills#109)
