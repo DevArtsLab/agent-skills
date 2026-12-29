@@ -14,6 +14,27 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Select Node version
+        id: nodever
+        shell: bash
+        run: |
+          v=""
+          for f in .nvmrc .node-version; do
+            if [ -s "$f" ]; then v=$(tr -d '[:space:]' < "$f" | sed 's/^v//'); break; fi
+          done
+          if [ -z "$v" ] && [ -f package.json ]; then
+            eng=$(node -e 'console.log((require("./package.json").engines||{}).node||"")' 2>/dev/null || true)
+            major=$(printf '%s' "$eng" | grep -oE '[0-9]+' | head -1 || true)
+            runner_major=$(node -e 'console.log(process.versions.node.split(".")[0])')
+            if [ -n "$major" ] && [ "$major" -gt "$runner_major" ]; then v="$major"; fi
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.nodever.outputs.version != ''
+        with:
+          node-version: ${{ steps.nodever.outputs.version }}
+
       - name: Detect ecosystems
         id: detect
         shell: bash
