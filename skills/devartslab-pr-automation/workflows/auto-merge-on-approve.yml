@@ -64,7 +64,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app_token
         with:
           client-id: ${{ vars.LAB_AUTOMATION_CLIENT_ID }}
@@ -151,7 +151,7 @@ jobs:
             title=$(printf '%s' "$pr_json" | jq -r .title)
             body=$(printf '%s' "$pr_json" | jq -r '.body // ""')
             labels=$(printf '%s' "$pr_json" | jq -r '[.labels[].name] | join("\n")')
-            if ! files=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[].filename' 2>/dev/null); then
+            if ! files=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[] | select(.status != "removed") | .filename' 2>/dev/null); then
               echo "PR #$pr: file list lookup failed; cannot classify, holding"
               continue
             fi
@@ -317,7 +317,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app_token
         with:
           client-id: ${{ vars.LAB_AUTOMATION_CLIENT_ID }}
@@ -380,7 +380,7 @@ jobs:
           body=$(printf '%s' "$pr_json" | jq -r '.body // ""')
           head_branch=$(printf '%s' "$pr_json" | jq -r .headRefName)
           labels=$(printf '%s' "$pr_json" | jq -r '[.labels[].name] | join("\n")')
-          if ! files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' 2>/dev/null); then
+          if ! files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | select(.status != "removed") | .filename' 2>/dev/null); then
             echo "file list lookup failed; cannot classify, holding"
             exit 0
           fi
@@ -410,9 +410,4 @@ jobs:
               exit 0
               ;;
           esac
-          merge_method=merge
-          if gh api "repos/$REPO/contents/.github/allow-squash-merge" --jq .sha >/dev/null 2>&1; then
-            merge_method=squash
-            echo "allow-squash-merge sentinel present; using squash merge"
-          fi
-          gh pr merge -R "$REPO" "$PR" "--$merge_method" --delete-branch --match-head-commit "$APPROVED_SHA"
+          gh pr merge -R "$REPO" "$PR" --merge --delete-branch --match-head-commit "$APPROVED_SHA"
