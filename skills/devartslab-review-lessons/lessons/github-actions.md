@@ -1,6 +1,6 @@
 # GitHub Actions
 
-- Pin every action ref to a full commit SHA. (tool-review-watch#2) (tool-universal-ai-config#21) (devarts-mail#35) (tool-readme-links#15)
+- Pin every action ref to a full commit SHA. (tool-review-watch#2) (tool-universal-ai-config#21) (devarts-mail#35) (tool-readme-links#15) (city-scrapers-meetings-viewer#34)
 - gh pr create needs a checkout of the pushed branch, or an explicit title and body. (devartslab#5)
 - Match head repository and branch name when checking for an existing PR; same-named fork branches must not satisfy the lookup. (devartslab#5)
 - Always pass --base and --limit (or paginate) to gh pr list in workflows; defaults silently filter to 30 results on the wrong base. (tool-github-export#15)
@@ -102,3 +102,4 @@
 - Pass an explicit system binary path (`--chromedriver-path "$(command -v chromedriver)"`) to `pnpm dlx`-launched tools whose bundled binary comes from an install script; dlx skips lifecycle scripts, so the tool resolves a package-local path that was never downloaded. (city-scrapers-meetings-viewer#4)
 - Write CI diagnostic artifacts (audit JSON, server logs) inside the workspace, not `/tmp`; artifact upload steps resolve relative paths against the workspace and cannot reach files outside it. (city-scrapers-meetings-viewer#4)
 - Prefer `corepack enable` over a versioned `pnpm/action-setup` step and run it before `setup-node`'s `cache: pnpm` config; corepack honors the manifest's `packageManager` pin, and the cache lookup needs the package manager to already exist. (city-scrapers-meetings-viewer#26)
+- Pass `--no-sync --no-build` to `uv run` in CI steps that follow `uv sync --locked`; a bare `uv run` re-syncs the environment or builds the project at step time, bypassing the locked install the pipeline verified. (tool-github-export#61)
