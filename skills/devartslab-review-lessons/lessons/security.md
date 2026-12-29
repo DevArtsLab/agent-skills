@@ -1,6 +1,6 @@
 # Security
 
-- Resolve every discovered file path before reading it and reject targets outside the authorized workspace root. (session-voice#13) (drug-admet-predictor#28)
+- Resolve every discovered file path before reading it and reject targets outside the authorized workspace root. (session-voice#13) (drug-admet-predictor#28) (career-tracker#27)
 - Protect state-changing loopback endpoints with a custom header or Origin allowlist in addition to loopback binding. (session-voice#13)
 - Allowlist the Host header on loopback-trusting servers; a DNS-rebound hostname cannot produce a trusted Host value even when the peer is 127.0.0.1. (session-voice#16)
 - Address secret-store entries by exact service and account; migrate exact legacy accounts before generating replacement credentials. (session-voice#13)
@@ -42,3 +42,4 @@
 - Run container images as a created non-root system user (`USER appuser`): `--chown` copied files to that user and pre-create writable dirs (`uploads`, `data`) with matching ownership; a root-default image runs the app with full privileges and leaves runtime paths unwritable or root-owned. (virtual-screener-ai-drug-discovery#29)
 - Copy explicit source paths in Dockerfiles (`COPY app ./app`), never `COPY . .`; a blanket copy sweeps runtime artifacts, env files, and build junk into the image layer. (virtual-screener-ai-drug-discovery#29)
 - Serve frontends from an unprivileged base-image variant (e.g. `nginxinc/nginx-unprivileged`) listening above port 1024, updating `listen`, `EXPOSE`, and the published port mapping together; the default `nginx` image needs root just to bind port 80. (virtual-screener-ai-drug-discovery#31)
+- Percent-encode each path component built from an external identifier (`urllib.parse.quote(s, safe="")`) and verify the resolved path stays under its intended parent (`os.path.commonpath`) before writing; raw record IDs containing `/` or `..` escape the data directory. (career-tracker#27)
