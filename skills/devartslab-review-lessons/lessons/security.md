@@ -48,3 +48,4 @@
 - Log a generic confirmation instead of echoing API-derived identifiers (account names, org or account IDs); resolvable identifiers widen the enumeration surface every time setup output is shared or logged. (devarts-mail#36)
 - Resolve companion binaries from the running runtime's own directory (`join(dirname(process.execPath), "corepack")`) rather than a bare PATH name; PATH resolution can pick a stale or attacker-planted binary. (devarts-mail#36)
 - Validate every archive manifest member path and restore destination against the extraction root before copying (`is_relative_to` after resolve); a crafted manifest entry like `../escape.json` writes outside the intended tree. (org-intelligence-revenue-system#20)
+- Pass `--ignore-scripts` to `npm install` in setup and bootstrap scripts, then run needed install steps explicitly (`npx playwright install chromium`); blanket postinstall execution runs arbitrary dependency code on first setup. (tool-airtable-export#19)
