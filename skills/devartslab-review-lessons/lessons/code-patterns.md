@@ -26,3 +26,5 @@
 - Keep repo housekeeping tasks in portable entry points (e.g. a `make clean` target), not tool-specific config like `.claude/hooks.toml`; tool-locked hooks run only for users of that tool and silently rot for everyone else. (vault-cli#15)
 - Probe every install target for an existing entry before installing, not only the selected one; a same-label job left on another backend or location double-runs the work. (agent-research-kit#13)
 - Install a CLI meant to be invoked by name as a tool (`uv tool install .`), not with project sync (`uv sync`); syncing only builds the project venv and leaves the entry point off PATH. (vault-cli#17)
+- Send a descriptive User-Agent (client name/version, platform, contact URL) on API and device calls from scripts and CLIs; the generic `curl/x.y` default gives server operators no way to identify, allowlist, or rate-limit your client. (sesame-voice-escort#14)
+- Derive upload Content-Type from the file extension with `application/octet-stream` fallback, mapping container formats to their media type (e.g. `.opus` to `audio/ogg`); a missing or wrong type gets rejected or misrouted by ingestion endpoints. (sesame-voice-escort#14)
