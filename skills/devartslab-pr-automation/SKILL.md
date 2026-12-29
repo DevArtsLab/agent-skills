@@ -19,7 +19,7 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 
 ## Secrets and variables
 
-- Org-level, all-repo visibility: secret `LAB_AUTOMATION_PRIVATE_KEY` (app private key), variables `LAB_AUTOMATION_APP_ID` (the app id from `refs.pr_automation_app_actor_id`, passed to the `client-id` input), `TRUSTED_APPROVERS` (JSON array of logins allowed to trigger auto-merge), and `REQUIRED_APPROVING_REVIEW_COUNT` (`0` merges clean same-repo PRs without a trusted approval).
+- Org-level, all-repo visibility: secret `LAB_AUTOMATION_PRIVATE_KEY` (app private key), variables `LAB_AUTOMATION_CLIENT_ID` (the app's OAuth client ID, passed to the `client-id` input), `TRUSTED_APPROVERS` (JSON array of logins allowed to trigger auto-merge), and `REQUIRED_APPROVING_REVIEW_COUNT` (`0` merges clean same-repo PRs without a trusted approval).
 - GitHub Free does not expose org secrets/variables to private repos; private repos need repo-level copies until they go public.
 - Repo variable `AUTO_PR_SKIP_BRANCHES`: space-separated shell globs for branches whose owning automation opens PRs itself, for example `export-data-*`; matching branches skip `auto-pr` before the existing-PR lookup.
 - Repo variable `AUTO_MERGE_DISMISS_REVIEWERS`: JSON array of bot logins (for example `["devin-ai-integration[bot]"]`) whose stale `CHANGES_REQUESTED` reviews `auto-merge-on-approve` may dismiss. A review is stale only when the same bot submitted a newer review that is not `CHANGES_REQUESTED`; a bot's latest blocking review is never dismissed. Leave unset or `[]` to disable.
