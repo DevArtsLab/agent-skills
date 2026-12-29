@@ -35,3 +35,4 @@
 - Move blocking file reads off the async event loop (`asyncio.to_thread`) in lifespan/startup handlers; synchronous `open()` inside an async lifespan stalls every concurrent request during startup. (drug-admet-predictor#28)
 - Wrap the async lifespan `yield` in `try/finally` and put shutdown cleanup in the `finally` block; post-yield statements are skipped on cancellation or an exception during shutdown. (drug-admet-predictor#28)
 - Sort mixed or possibly non-string collections with an explicit comparator (`String(a).localeCompare(String(b))`), never bare `.sort()`; the default UTF-16 code-unit order diverges from intended collation and surprises on non-string elements. (career-tracker#27)
+- Mark deliberately unawaited async calls with `void` (`void init()`, `void fetchResults(...)`); a bare call trips floating-promise lint and reads as a forgotten await to reviewers. (virtual-screener-ai-drug-discovery#34)
