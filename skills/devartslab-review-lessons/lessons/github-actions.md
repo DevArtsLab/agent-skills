@@ -10,7 +10,7 @@
 - Gate jobs on config validity before parsing: check a variable is set, validate its JSON type, then check membership; substring contains on a JSON string authorizes unintended actors.
   - Fail closed. (tool-github-export#11)
 - Create every label referenced in `dependabot.yml` in the repository; missing labels leave dependency PRs unlabeled and Dependabot reports a config error. (tool-review-watch#4)
-- Pass both `app-id` and `private-key` (from secrets) to `actions/create-github-app-token`; a missing private key only fails at job runtime. (devartslab#6)
+- Pass both `client-id` and `private-key` (from secrets) to `actions/create-github-app-token`; a missing private key only fails at job runtime. (devartslab#6)
 - Skip PR creation when the pushed branch has no commits ahead of base (already merged or up to date); compare refs before calling createPullRequest, which fails on empty diffs. (devartslab#7)
 - Apply workflow fixes to both the installed copy and the skill template source, or generate one from the other; drifted copies keep deploying the old bug. (agent-skills#13) (agent-skills#109)
 - Keep matrix versions on `*-latest` runners within the versions the current image ships; when the image rolls forward it drops old toolchains (Python 3.9 vanished on Ubuntu 26.04), so pin the runner image (e.g. `ubuntu-24.04`) for EOL or older toolchain tests. (tool-universal-ai-config#5)
