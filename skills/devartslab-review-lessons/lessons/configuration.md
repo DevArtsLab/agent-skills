@@ -43,3 +43,4 @@
 - Bump a mirrored source's freshness marker (`synced_at` in sources.json) whenever re-syncing the mirror content; an unchanged marker makes a freshly synced copy report as stale. (city-scrapers-meetings-viewer#35)
 - Keep mirrored upstream files byte-faithful with no local normalization, typo fixes, or reformatting; drift checks fingerprint against upstream bytes, so any local edit re-flags the mirror forever. (city-scrapers-meetings-viewer#35)
 - Mute drift findings that can only be fixed upstream, recording the mute with an action pointer (re-sync mirror, update manifest); uneditable findings otherwise re-flag on every run as noise. (city-scrapers-meetings-viewer#35)
+- Maintain a manifest of internal-tooling paths excluded from an external handoff or fork (`lab_paths.json` listing CI automation, agent shims, gate files), requiring registration when each file is created; unlisted lab tooling ships to the downstream copy. (city-scrapers-meetings-viewer#37)
