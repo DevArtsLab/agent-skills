@@ -410,9 +410,9 @@ jobs:
               exit 0
               ;;
           esac
-          merge_method=squash
-          if gh api "repos/$REPO/contents/.github/allow-merge-commit" --jq .sha >/dev/null 2>&1; then
-            merge_method=merge
-            echo "allow-merge-commit sentinel present; using merge commit"
+          merge_method=merge
+          if gh api "repos/$REPO/contents/.github/allow-squash-merge" --jq .sha >/dev/null 2>&1; then
+            merge_method=squash
+            echo "allow-squash-merge sentinel present; using squash merge"
           fi
           gh pr merge -R "$REPO" "$PR" "--$merge_method" --delete-branch --match-head-commit "$APPROVED_SHA"

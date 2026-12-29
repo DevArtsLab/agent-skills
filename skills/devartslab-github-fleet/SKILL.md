@@ -20,7 +20,7 @@ description: Enforce lab GitHub repo hygiene across the org (default-branch prot
 - Targets `~DEFAULT_BRANCH`, so it follows whatever branch is default (main, master, v1, ...)
 - `--strict` is accepted for compatibility; the standard already includes PR and check rules
 
-- `apply` also sets `delete_branch_on_merge` and `allow_auto_merge` on the repo.
+- `apply` also sets `delete_branch_on_merge`, `allow_auto_merge`, `allow_merge_commit`, and `allow_squash_merge` on the repo.
 
 ## Operations
 
