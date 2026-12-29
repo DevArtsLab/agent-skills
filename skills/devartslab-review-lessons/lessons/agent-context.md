@@ -12,7 +12,7 @@
 - Treat secret redaction as adversarial: each pattern fix opens a new bypass, so cap the exposed surface (denylisted paths, exempted formats) instead of chasing cases across review rounds. (session-voice#13)
 - Bump the owning skill's `last_updated` metadata for every substantive package change, including scripts and references. (agent-skills#6)
 - Use distinct placeholder names in executable commands; never reuse one placeholder for different values in the same command. (agent-skills#6)
-- State the full diff scope in the PR title or body; a narrow-fix title on a change that also reschedules jobs or adds registries makes review automation flag an intent mismatch and misleads future readers. (agent-skills#20) (devartslab#41)
+- State the full diff scope in the PR title or body; a narrow-fix title on a change that also reschedules jobs or adds registries makes review automation flag an intent mismatch and misleads future readers. (agent-skills#20) (devartslab#41) (agent-skills#101)
 - Document operations agents must not perform in the repo's AGENTS.md; forbidden-command guidance belongs where agents read it, not only in user-facing docs. (tool-universal-ai-config#10)
 - Verify each fix the PR title announces is actually present in the diff; a title claiming a correction (e.g. a count fix) the diff does not make trips intent-mismatch review holds just like undisclosed extra changes do. (ai-starter-kits#12) (voice-quote#12)
 - Write ASCII-only punctuation in lesson/rule/docs files (semicolons, hyphens, colons; never em dashes or smart quotes); non-ASCII punctuation is garbled by parsers and violates repo conventions. (agent-skills#74)
