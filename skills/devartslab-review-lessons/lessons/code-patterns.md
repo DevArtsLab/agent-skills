@@ -41,3 +41,4 @@
 - Attach `.catch` (or await inside try/catch) to every fire-and-forget async call, including top-level IIFEs; an unhandled rejection silently drops the failure or crashes the caller. (devarts-mail#35)
 - Assert the round-tripped value's contents in serialization tests (`assert.equal(parsed.field, expected)`), not only that `JSON.parse(JSON.stringify(x))` succeeds; a serializability-only check passes while fields silently drop. (org-intelligence-revenue-system#20)
 - Call numeric parsers through `Number` (`Number.parseInt`, `Number.parseFloat`), not the global `parseInt`/`parseFloat` names; global lookups trip modern-JS lint rules and miss the namespace. (health-pulse#27) (voice-quote#36)
+- Split multi-condition matching into a broad extractor regex plus a separate semantic filter applied to each capture (e.g. `key[:=]` then test for `KEY|TOKEN|SECRET`); one pattern encoding both shape and keyword rules over-matches and resists audit. (tool-github-actions-audit#19)
