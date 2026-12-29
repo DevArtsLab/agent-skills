@@ -233,7 +233,7 @@ jobs:
               if [ "$has_codeowners" = 1 ]; then
                 fetch_file "$codeowners_path" || true
                 if [ "$lookup_failed" = 0 ] && ! printf '%s\n' "$FETCHED" \
-                    | grep -Eq '^[[:space:]]*(\*|/\*|/\.github/(\*|allow-\*))[[:space:]]'; then
+                    | grep -Eq '^[[:space:]]*(\*|/\.github/(\*|allow-\*))[[:space:]]'; then
                   codeowners_patch=("$codeowners_path")
                   codeowners_body=$FETCHED
                 fi
