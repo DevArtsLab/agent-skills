@@ -2,3 +2,4 @@
 
 - Choose fallback targets from explicit current context before positional ordering; treat sorted display order as display-only. (session-voice#13)
 - Keep information required before an action visible or operable by keyboard and touch, especially approve-and-send controls. (session-voice#13)
+- Build DOM nodes that carry configured or user-controlled strings through DOM APIs (`createElement`, `textContent`, `replaceChildren`), never `innerHTML` string interpolation; a hand-rolled `esc()` helper only escapes the call sites the author remembered, so configured names and addresses can still become markup. (devarts-mail#34)
