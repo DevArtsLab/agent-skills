@@ -7,3 +7,5 @@
 - Build click and drop targets on a real `<button type="button">`, never a clickable `div`, and keep secondary actions (remove, close) as sibling controls rather than nested inside it; clickable divs are unreachable by keyboard and nested interactives produce invalid markup. (virtual-screener-ai-drug-discovery#34)
 - Associate every `<label>` with its control via `htmlFor`/`id` and render descriptive text in a non-label element; an unassociated label is a WCAG violation and a label element naming nothing misleads assistive tech. (virtual-screener-ai-drug-discovery#34)
 - Give icon-only and placeholder-only form controls an accessible name (`aria-label`); placeholder text disappears on input and is not an accessible name. (devarts-mail#35)
+- Style decorative effects with normal cascade specificity, never `!important`; the flag blocks theme and dark-mode overrides and trips CSS lint for every later rule that must beat it. (voice-quote#36)
+- List a generic fallback family (`sans-serif`, `monospace`) after icon and specialty fonts in `font-family`; a lone icon-family declaration leaves no fallback when the webfont fails to load. (ai-starter-kits#19)
