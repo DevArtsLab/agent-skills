@@ -49,7 +49,7 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 ## Fleet sync (control plane)
 
 - `fleet-sync.yml` runs in agent-skills via workflow_dispatch; `apply` unchecked audits only. Enumeration: org repos minus forks, archives, and `.github/fleet-exclude.txt` entries. The audit pre-vets ci hard gates from a recursive tree scan: it provisions `.github/ci-allow-no-ecosystem` and `.github/ci-allow-unlocked-pyproject` sentinels where the gates require them, and warns on lockfile-less package.json files, declared lifecycle scripts or postinstall deps, and requirements/pyproject sources that cannot resolve to wheels.
-- Apply mode: per repo missing files, creates branch `fleet-sync/<run>`, commits the skill's workflow copies plus a generated `.github/CODEOWNERS` (`/.github/workflows/ @<FLEET_OWNER>`), and opens a PR through the app; human review and merge stay in the loop.
+- Apply mode: per repo missing files, creates branch `fleet-sync/<run>`, commits the skill's workflow copies plus a generated `.github/CODEOWNERS` (`/.github/workflows/ @<FLEET_OWNER>`), and opens a PR through the app; existing CODEOWNERS files gain a `/.github/allow-* @<FLEET_OWNER>` rule when absent; human review and merge stay in the loop.
 - Apply mode also sets `AUTO_MERGE_DISMISS_REVIEWERS` on each private repo (public repos read it from org config); needs the app granted Variables write, otherwise it warns and the variable is set manually.
 - `FLEET_OWNER` repo variable on the control plane: owner login written into generated CODEOWNERS files.
 

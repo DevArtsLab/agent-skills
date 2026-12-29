@@ -100,6 +100,7 @@ jobs:
             set -euo pipefail
             missing=()
             drifted=()
+            codeowners_patch=()
             lookup_failed=0
             repo_files=("${files[@]}")
             if [ "$repo" = "${GITHUB_REPOSITORY##*/}" ]; then
@@ -125,7 +126,7 @@ jobs:
               for p in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS; do
                 if remote_exists "$repo" "$p"; then rc=0; else rc=$?; fi
                 case $rc in
-                  0) has_codeowners=1; break ;;
+                  0) has_codeowners=1; codeowners_path=$p; break ;;
                   1) ;;
                   *) lookup_failed=1; break ;;
                 esac
@@ -229,6 +230,14 @@ jobs:
                 done
                 return 1
               }
+              if [ "$has_codeowners" = 1 ]; then
+                fetch_file "$codeowners_path" || true
+                if [ "$lookup_failed" = 0 ] && ! printf '%s\n' "$FETCHED" \
+                    | grep -Eq '^[[:space:]]*(\*|/\*|/\.github/(\*|allow-\*))[[:space:]]'; then
+                  codeowners_patch=("$codeowners_path")
+                  codeowners_body=$FETCHED
+                fi
+              fi
               if in_list no-ecosystem "${missing_sentinels[@]}"; then
                 if ! grep -qE '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|test_[^/]*\.py|[^/]*_test\.py)$' <<< "$tree_paths"; then
                   if grep -qE '(^|/)(go\.mod|Cargo\.toml|Gemfile|composer\.json|pom\.xml|[^/]*\.gradle(\.kts)?|Pipfile|[^/]*\.csproj|[^/]*\.sln|mix\.exs|deno\.jsonc?|pubspec\.yaml|Package\.swift)$' <<< "$tree_paths"; then
@@ -327,11 +336,14 @@ jobs:
               exit 0
             fi
 
-            if [ "${#missing[@]}" -eq 0 ] && [ "${#drifted[@]}" -eq 0 ]; then
+            if [ "${#missing[@]}" -eq 0 ] && [ "${#drifted[@]}" -eq 0 ] \
+                && [ "${#codeowners_patch[@]}" -eq 0 ]; then
               echo "PASS  $repo"
             else
               [ "${#missing[@]}" -eq 0 ] || echo "MISS  $repo: ${missing[*]}"
               [ "${#drifted[@]}" -eq 0 ] || echo "DRIFT $repo: ${drifted[*]}"
+              [ "${#codeowners_patch[@]}" -eq 0 ] \
+                || echo "MISS  $repo: ${codeowners_patch[*]} lacks a /.github/allow-* rule"
               [ "$APPLY" = "true" ] || exit 0
 
               def=$(gh api "repos/$ORG/$repo" --jq .default_branch)
@@ -369,6 +381,17 @@ jobs:
                   "${sha_arg[@]}" >/dev/null
               done
 
+              for p in ${codeowners_patch[@]+"${codeowners_patch[@]}"}; do
+                file_sha=$(gh api "repos/$ORG/$repo/contents/$p?ref=$branch" --jq .sha)
+                content=$(printf '%s\n/.github/allow-* @%s\n' \
+                  "$codeowners_body" "${OWNER:?set FLEET_OWNER repo variable}" | base64)
+                gh api -X PUT "repos/$ORG/$repo/contents/$p" \
+                  -f message="fleet-sync: update $p" \
+                  -f branch="$branch" \
+                  -f content="$content" \
+                  -f "sha=$file_sha" >/dev/null
+              done
+
               existing_pr=$(gh pr list -R "$ORG/$repo" --base "$def" \
                 --head "$ORG:$branch" --state open --limit 1 \
                 --json number --jq '.[0].number // empty' || true)
@@ -378,6 +401,7 @@ jobs:
                 pr_body="Syncs automation files from agent-skills $SKILL_DIR."
                 [ "${#missing[@]}" -eq 0 ] || pr_body="$pr_body"$'\n\n'"Added: ${missing[*]}"
                 [ "${#drifted[@]}" -eq 0 ] || pr_body="$pr_body"$'\n'"Updated: ${drifted[*]}"
+                [ "${#codeowners_patch[@]}" -eq 0 ] || pr_body="$pr_body"$'\n'"Updated: ${codeowners_patch[*]} (/.github/allow-* rule)"
                 if gh pr create -R "$ORG/$repo" --base "$def" --head "$branch" \
                   --title "fleet-sync: sync PR automation files" \
                   --body "$pr_body"; then
