@@ -410,4 +410,11 @@ jobs:
               exit 0
               ;;
           esac
-          gh pr merge -R "$REPO" "$PR" --merge --delete-branch --match-head-commit "$APPROVED_SHA"
+          delete_branch=()
+          case "$head_branch" in
+            "$DEFAULT_BRANCH"|dev|stage|staging|production|gh-pages|release/*)
+              echo "keeping long-lived branch $head_branch"
+              ;;
+            *) delete_branch=(--delete-branch) ;;
+          esac
+          gh pr merge -R "$REPO" "$PR" --merge "${delete_branch[@]}" --match-head-commit "$APPROVED_SHA"
