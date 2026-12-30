@@ -37,4 +37,4 @@
 - Reference optional environment variables as `${VAR:-}` in scripts running under `set -u`; `[ "$VAR" = x ]` on an unset variable aborts the script with 'unbound variable'. (tool-universal-ai-config#21)
 - Keep a required-but-empty directory tracked with `.gitkeep` and ignore its contents (`dir/*` + `!dir/.gitkeep`) when a Dockerfile `COPY` or mount references it; ignoring the whole directory removes it from the build context and breaks the copy on clean checkouts. (virtual-screener-ai-drug-discovery#29)
 - Use `[[ ... ]]` over `[ ... ]` in bash conditionals; the single-bracket builtin word-splits and glob-expands unquoted operands. (devarts-mail#35)
-- Gitignore tool-managed config files that a CLI rewrites per session (`.devin/config.json` mutating on agent lock/unlock) instead of tracking them; checked-in machine state churns every diff and invites spurious commits. (devartslab#50)
+- Gitignore tool-managed config files that a CLI rewrites per session (`.devin/config.json` mutating on agent lock/unlock) instead of tracking them; checked-in machine state churns every diff and invites spurious commits. (devartslab#50) (devartslab#56)
