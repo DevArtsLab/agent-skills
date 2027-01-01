@@ -20,7 +20,7 @@ description: Enforce lab GitHub repo hygiene across the org (default-branch prot
 - Targets `~DEFAULT_BRANCH`, so it follows whatever branch is default (main, master, v1, ...)
 - `--strict` is accepted for compatibility; the standard already includes PR and check rules
 
-- `apply` also sets `delete_branch_on_merge`, `allow_auto_merge`, `allow_merge_commit`, and `allow_squash_merge` on the repo.
+- `apply` also sets `delete_branch_on_merge`, `allow_auto_merge`, `allow_merge_commit` and disables squash and rebase merges on the repo; merge commits preserve commit signatures, squash and rebase do not.
 
 ## Operations
 
@@ -60,7 +60,7 @@ Standard write-back pattern (reference: tool-github-export `export.yml`):
 
 1. `permissions`: `contents: write` + `pull-requests: write`
 2. Commit to `some-prefix-${{ github.run_id }}`, push that branch
-3. `gh pr create`, then `gh pr merge --auto --squash --delete-branch`
+3. `gh pr create`, then `gh pr merge --auto --merge --delete-branch`
 
 - `--auto` is required, not optional: plain `gh pr merge` lands instantly and skips review and checks.
 - Auto-merge waits for the ruleset's required `test` check, which the blueprint `ci.yml` provides; `apply` enables the repo's Allow auto-merge setting.
