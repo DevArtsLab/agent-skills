@@ -89,7 +89,8 @@ check_one() {
         (if ($p.required_approving_review_count // -1) != '"$REQUIRED_APPROVING_REVIEW_COUNT"' then "approving-review-count" else empty end),
         (if ($p.require_last_push_approval // false) != '"$REQUIRE_LAST_PUSH_APPROVAL"' then "last-push-approval" else empty end),
         (if ($p.required_review_thread_resolution // false) != '"$REQUIRED_REVIEW_THREAD_RESOLUTION"' then "review-thread-resolution" else empty end),
-        (if ($p.require_extra_approval_for_unattributed_changes // false) != '"$REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES"' then "unattributed-changes-approval" else empty end)
+        (if ($p.require_extra_approval_for_unattributed_changes // false) != '"$REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES"' then "unattributed-changes-approval" else empty end),
+        (if (($p.allowed_merge_methods // []) | sort) != ["merge"] then "merge-methods" else empty end)
       ] | join(" ")' 2>/dev/null) || {
       echo "FAIL  $repo could not verify ruleset parameters"
       return 1
@@ -117,6 +118,9 @@ writeback_audit() { # repo rules -> warn on write-back workflows broken/ungated 
     printf '%s' "$c" | grep -q 'git push' || continue
     if printf '%s' "$c" | grep -q 'gh pr merge'; then
       merges=1
+      if printf '%s' "$c" | grep -qE 'gh pr merge .*(--squash|--rebase)'; then
+        echo "WARN  $repo $f: gh pr merge --squash/--rebase rejected on merge-only repos; use --merge"
+      fi
       if printf '%s' "$c" | grep -q 'pull_request_review' \
         && printf '%s' "$c" | grep -q 'gh pr merge .*--auto'; then
         echo "WARN  $repo $f: approval-triggered merge queues auto-merge; use synchronous merge with --match-head-commit"

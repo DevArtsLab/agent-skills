@@ -3,7 +3,7 @@ name: devartslab-github-fleet
 description: Enforce lab GitHub repo hygiene across the org (default-branch protection rulesets). Use when creating GitHub repos, auditing branch protection, checking ruleset drift, or questions about repo governance (force-push, deletion, PR requirements).
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-06 | last_updated: 2026-12-25 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-06 | last_updated: 2027-01-01 -->
 
 # GitHub Fleet Policy
 
@@ -67,7 +67,7 @@ Standard write-back pattern (reference: tool-github-export `export.yml`):
 - Approval-triggered merges must not queue native auto-merge: wait until the PR is mergeable, then run synchronous `gh pr merge --match-head-commit <approved sha>` so GitHub validates the head at merge time.
 - PR creation also needs a token allowed to merge: the lab automation GitHub App via `actions/create-github-app-token` when `GITHUB_TOKEN` is insufficient.
 
-- `check` audits this: on strict repos it warns when a workflow pushes to default without a PR (will fail GH013), queues auto-merge after an approval, merges instantly without `--match-head-commit`, or merges PRs while the ruleset lacks `required_status_checks` (nothing to wait for).
+- `check` audits this: on strict repos it warns when a workflow pushes to default without a PR (will fail GH013), queues auto-merge after an approval, merges instantly without `--match-head-commit`, merges with `--squash`/`--rebase` (rejected on merge-only repos), or merges PRs while the ruleset lacks `required_status_checks` (nothing to wait for).
 
 ## When to run
 
