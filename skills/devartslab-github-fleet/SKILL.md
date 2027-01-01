@@ -37,7 +37,7 @@ description: Enforce lab GitHub repo hygiene across the org (default-branch prot
 ```
 
 - `ORG` env var overrides the target org (default: identity manifest `github.org` via `scripts/identity/resolve.py`).
-- Org-wide enumeration skips fork and archived repos automatically; explicitly named repo arguments are never filtered. Repos exempt from PR automation (not governance) are excluded by fleet-sync, not here.
+- Org-wide enumeration skips fork and archived repos automatically; explicitly named repo arguments are never filtered. Repos exempt from PR automation (not governance) are excluded by the stub-seeder exclusion list in the tool-pr-automation hub, not here.
 
 - `sonar` mode flags `sonar-project.properties` files - SonarCloud automatic analysis ignores them; the config filename for autoscan is `.sonarcloud.properties`.
 - Repos with no sonar file report INFO (still analyzed with defaults; SonarCloud auto-provisions the project).

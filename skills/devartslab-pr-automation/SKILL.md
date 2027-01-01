@@ -1,15 +1,23 @@
 ---
 name: devartslab-pr-automation
-description: Lab PR automation chain - push opens a PR via the lab GitHub App, CI runs, a trusted approval auto-merges. Use when wiring PR automation into a repo, rolling the pattern to new repos, debugging merge/approval gates, or questions about the automation app, trusted approvers, ruleset bypass actors, or git-sync/git-sweep.
+description: Lab PR automation policy. The fleet consumes reusable workflows hosted in the DevArtsLab/tool-pr-automation hub repo via thin caller stubs; the hub also owns the stub-seeder control plane. Use when touching PR automation, workflow secrets, or the seeder.
+allowed-tools:
+  - read
+  - grep
+  - glob
+  - exec
 ---
 
-<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-13 | last_updated: 2026-12-29 -->
+<!-- author: Amir Olyaei | DevArts Lab (devartslab.com) | created: 2026-12-14 | last_updated: 2026-12-31 -->
 
 # Lab PR Automation
 
 - Org policy: `GITHUB_TOKEN` cannot create or approve PRs in any lab org repo.
 - PR creation and merging use the lab's PR-automation GitHub App (named `<brand.slug>-pr-automation`); conflict-watch label/comment sweeps use `GITHUB_TOKEN`.
-- Copy automation files only from `workflows/` and `scripts/` in this skill: `auto-pr.yml`, `auto-merge-on-approve.yml`, `ci.yml`, `conflict-watch.yml`, `scripts/classify-dep-pr.sh`; never copy a repo's checked-in files. `classify-dep-pr.sh` lands at `.github/scripts/classify-dep-pr.sh` and is the single source of the dependency-update classification used by both auto-merge jobs. `fleet-sync.yml` runs only in agent-skills as the control plane; it is never copied to another repo; the rollout list gains `workflows/fleet-sync.yml` for the control-plane repo only, so the installed copy cannot drift from this skill copy.
+- Fleet repos carry thin caller stubs under `.github/workflows/` that `uses:` the hub's reusable workflows pinned to `@v1` (canary cohort pins `@v1-canary`); each stub carries a `# stub-schema: N` marker the seeder uses to gate rewrites.
+- The hub repo `DevArtsLab/tool-pr-automation` is the only place automation logic lives; never copy a repo's checked-in workflow files to another repo.
+- `ci` is a composite action at `.github/actions/ci` (keeps the required `test` check name); `auto-pr`, `auto-merge-on-approve`, `conflict-watch` are reusable workflows.
+- `classify-dep-pr.sh` lives in the hub and is fetched by the merge path pinned to the caller's ref (parsed from `job.workflow_ref`) with a blob-sha check; per-repo copies are deleted by the seeder.
 
 ## The app
 
@@ -21,15 +29,31 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 
 - Org-level, all-repo visibility: secret `LAB_AUTOMATION_PRIVATE_KEY` (app private key), variables `LAB_AUTOMATION_CLIENT_ID` (the app's OAuth client ID, passed to the `client-id` input), `TRUSTED_APPROVERS` (JSON array of logins allowed to trigger auto-merge), and `REQUIRED_APPROVING_REVIEW_COUNT` (`0` merges clean same-repo PRs without a trusted approval).
 - GitHub Free does not expose org secrets/variables to private repos; private repos need repo-level copies until they go public.
+- Stubs pass exactly `LAB_AUTOMATION_PRIVATE_KEY` by name; `secrets: inherit` is banned (would forward every caller secret to the hub).
 - Repo variable `AUTO_PR_SKIP_BRANCHES`: space-separated shell globs for branches whose owning automation opens PRs itself, for example `export-data-*`; matching branches skip `auto-pr` before the existing-PR lookup.
 - Repo variable `AUTO_MERGE_DISMISS_REVIEWERS`: JSON array of bot logins (for example `["devin-ai-integration[bot]"]`) whose stale `CHANGES_REQUESTED` reviews `auto-merge-on-approve` may dismiss. A review is stale only when the same bot submitted a newer review that is not `CHANGES_REQUESTED`; a bot's latest blocking review is never dismissed. Leave unset or `[]` to disable.
 
 ## The chain (in order)
 
-- `auto-pr.yml` (push to feature branch): opens a PR via the app; skips renovate, dependabot, factory branches plus branches matching `AUTO_PR_SKIP_BRANCHES`; checks for an existing open PR before minting the app token, treats a missing branch as benign, then skips branches with no commits ahead through URL-encoded compare refs.
-- `ci.yml`: detects Node and Python ecosystems recursively, installs locked dependencies, and runs declared build/test scripts (the default npm placeholder test script is skipped); repos with no recognized ecosystem fail closed unless they carry an empty `.github/ci-allow-no-ecosystem` sentinel; a `[project]` pyproject without `uv.lock` fails unless the repo root or package dir carries an empty `.github/ci-allow-unlocked-pyproject` sentinel, which falls back to installing `requirements*.txt` only; a `package.json` without a lockfile fails until one is committed. Dependency lifecycle scripts are always skipped at install; requirements files install wheel-only. Node version follows `.nvmrc`/`.node-version`, else the root `engines.node` range resolved by `setup-node`.
-- `auto-merge-on-approve.yml` (pull_request_review submitted, check_run or workflow_run completed): job runs for same-repo PRs when `TRUSTED_APPROVERS` is set or `REQUIRED_APPROVING_REVIEW_COUNT` is `0`; approval mode validates the JSON array, exact-matches the reviewer, resolves the latest trusted approval on check completion, refuses a missing or stale review commit, and requires `reviewDecision: APPROVED`; zero-approval mode uses the current head as the expected merge SHA. Both modes hold on `CHANGES_REQUESTED`. Both modes wait for a mergeable state, then a per-PR merge job revalidates the head and runs a synchronous merge with `gh pr merge --match-head-commit <sha>`; it never queues native auto-merge. The merge deletes the head branch except for long-lived branches (the default branch, `dev`, `stage`, `staging`, `production`, `gh-pages`, `release/*`), which are kept. Merge method is always `--merge`, preserving every commit; squash merges are not used. Both jobs classify dependency PRs through `.github/scripts/classify-dep-pr.sh` fetched from the default branch via the contents API with a blob-sha check; major updates and updates not provably non-major (single-version or version-less titles without minor/patch metadata) hold for a human merge.
-- `conflict-watch.yml` (push to default branch, same-repo PR lifecycle events, daily cron, manual): labels and comments on open PRs that conflict with the default branch via `GITHUB_TOKEN`; removes the `merge-conflict` label once mergeable again; retries once when `mergeable` reports UNKNOWN.
+- `auto-pr` stub (push to feature branch): reusable `auto-pr` opens a PR via the app; skips renovate, dependabot, factory branches plus branches matching `AUTO_PR_SKIP_BRANCHES`; checks for an existing open PR before minting the app token, treats a missing branch as benign, then skips branches with no commits ahead through URL-encoded compare refs.
+- `ci` stub: the composite action detects Node and Python ecosystems recursively, installs locked dependencies, and runs declared build/test scripts (the default npm placeholder test script is skipped); repos with no recognized ecosystem fail closed unless they carry an empty `.github/ci-allow-no-ecosystem` sentinel; a `[project]` pyproject without `uv.lock` fails unless the package dir carries an empty `.github/ci-allow-unlocked-pyproject` sentinel, which falls back to installing `requirements*.txt` only; a `package.json` without a lockfile fails until one is committed. Dependency lifecycle scripts are always skipped at install; requirements files install wheel-only. Node version follows `.nvmrc`/`.node-version`, else the root `engines.node` range resolved by `setup-node`.
+- `auto-merge-on-approve` stub (`pull_request_review` submitted, `check_run` or `workflow_run` completed): the reusable file's resolve job runs for same-repo PRs when `TRUSTED_APPROVERS` is set or `REQUIRED_APPROVING_REVIEW_COUNT` is `0`; approval mode validates the JSON array, exact-matches the reviewer, resolves the latest trusted approval on check completion, refuses a missing or stale review commit, and requires `reviewDecision: APPROVED`; zero-approval mode uses the current head as the expected merge SHA. Both modes hold on `CHANGES_REQUESTED`. Both modes wait for a mergeable state, then a per-PR merge job revalidates the head and runs a synchronous merge with `gh pr merge --match-head-commit <sha>` plus `--delete-branch`, except when the head branch is long-lived (`$DEFAULT_BRANCH`, `main`, `master`, `develop`, `dev`, `stage`, `staging`, `production`, `gh-pages`, `release/*`), which the merge keeps; it never queues native auto-merge. Merge method is always `--merge`, preserving every commit; squash merges are not used. Both jobs classify dependency PRs through the hub's `classify-dep-pr.sh`; major updates and updates not provably non-major (single-version or version-less titles without minor/patch metadata) hold for a human merge.
+- `conflict-watch` stub (push to default branch, same-repo PR lifecycle events, daily cron, manual): labels and comments on open PRs that conflict with the default branch via `GITHUB_TOKEN`; removes the `merge-conflict` label once mergeable again; retries once when `mergeable` reports UNKNOWN.
+- Reusable `uses:` jobs report checks as `<caller> / <called>` (`watch / watch`, `open-pr / open-pr`); that is cosmetic and acceptable for non-required checks.
+
+## Releases
+
+- Two moving tags: `v1-canary` moves on every hub merge to `main`; `v1` promotes only after the canary bake (one green end-to-end cycle per canary repo or 7 days clean).
+- The canary cohort is `.github/canary-repos.txt` in the hub; members must pin `@v1-canary`, everyone else `@v1` - the seeder audits wrong pins as DRIFT.
+- Rollback: repoint `v1` to the previous sha; no per-repo PRs needed.
+
+## Seeder (control plane)
+
+- `.github/workflows/stub-seeder.yml` in the hub; `workflow_dispatch` (`apply` unchecked audits only; `repo` input scopes to one repo) plus a weekly schedule that applies.
+- Per repo: installs missing stubs, upgrades stubs only when the `stub-schema` marker bumps (same-schema content drift is reported, never rewritten), replaces legacy full-copy workflows, deletes `fleet-sync.yml` and `.github/scripts/classify-dep-pr.sh`, provisions CODEOWNERS (`/.github/*allow-*` rule) and `ci-allow-*` sentinels, audits org-shadowing repo vars/secrets, and opens the rollout PR through the app.
+- Fetched files that start with the git-crypt magic skip content vets with an explicit NOTE; ciphertext never reaches jq/grep parses.
+- `.github/fleet-exclude.txt` in the hub lists repos out of scope; the hub skips itself.
+- git-crypt repos must keep `.github/**` and any file the automation reads on the encryption allowlist; runners can never decrypt.
 
 ## Ruleset
 
@@ -46,17 +70,11 @@ description: Lab PR automation chain - push opens a PR via the lab GitHub App, C
 - `git sweep`: lists stale branches (remote gone or merged), y/N confirm per branch.
 - Source of truth: the workspace `scripts/git-sync/` and `scripts/git-sweep/` dirs; installed copies in `~/.local/bin/`.
 
-## Fleet sync (control plane)
-
-- `fleet-sync.yml` runs in agent-skills via workflow_dispatch; `apply` unchecked audits only. Enumeration: org repos minus forks, archives, and `.github/fleet-exclude.txt` entries. The audit pre-vets ci hard gates from a recursive tree scan: it provisions `.github/ci-allow-no-ecosystem` and `.github/ci-allow-unlocked-pyproject` sentinels where the gates require them, and warns on lockfile-less package.json files, declared lifecycle scripts or postinstall deps, and requirements/pyproject sources that cannot resolve to wheels.
-- Apply mode: per repo missing files, creates branch `fleet-sync/<run>`, commits the skill's workflow copies plus a generated `.github/CODEOWNERS` (`/.github/workflows/ @<FLEET_OWNER>`), and opens a PR through the app; existing CODEOWNERS files gain a `/.github/allow-* @<FLEET_OWNER>` rule when absent; human review and merge stay in the loop.
-- Apply mode also sets `AUTO_MERGE_DISMISS_REVIEWERS` on each private repo (public repos read it from org config); needs the app granted Variables write, otherwise it warns and the variable is set manually.
-- `FLEET_OWNER` repo variable on the control plane: owner login written into generated CODEOWNERS files.
-
 ## Rollout to a new repo (in order)
 
-- Preferred: run `fleet-sync` with `apply` checked; it opens a PR carrying the current skill copies. Manual fallback: copy `workflows/auto-pr.yml`, `auto-merge-on-approve.yml`, `ci.yml`, and `conflict-watch.yml` into the repo's `.github/workflows/` and `scripts/classify-dep-pr.sh` into `.github/scripts/`; the pinned app-token SHA is already in place. Repos with no recognized manifest need an empty `.github/ci-allow-no-ecosystem` file or the gate fails closed.
-- Extend `ci.yml` only when the repo needs checks beyond install plus declared build/test scripts; whatever runs must emit the ruleset's required `test` check.
+- Preferred: repos generated from `project-blueprint`/`lab-blueprint` already ship the stubs; existing repos get them by running `stub-seeder` in the hub with `apply` checked (or `repo=<name>` to scope).
+- Manual fallback: copy the four files from `stubs/` in the hub repo into `.github/workflows/`; stubs pin `@v1`.
+- Repos with no recognized manifest need an empty `.github/ci-allow-no-ecosystem` file or the gate fails closed; a pyproject package without `uv.lock` needs `.github/ci-allow-unlocked-pyproject` in that package's `.github/` dir.
 - Secrets/variables come from the org level; repo-level copies only while the repo is private.
 - Set `AUTO_PR_SKIP_BRANCHES` when automation-managed branches open their own PRs; leave unset when none.
 - Set `AUTO_MERGE_DISMISS_REVIEWERS` to `["devin-ai-integration[bot]"]` when Devin Review is used; leave unset otherwise.
