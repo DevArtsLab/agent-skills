@@ -126,20 +126,19 @@ def retire(args, root, store_root, env_dir, slug):
     """Inverse of scaffold: remove all slug-keyed artifacts.
     Repo dir and Linear issue are listed, never deleted."""
     store = store_root / "projects" / slug
-    registry = store_root / "registry.json"
     removed = []
     for p in (store, env_dir):
         if p.exists():
             shutil.rmtree(p)
             removed.append(str(p))
-    if registry.is_file():
-        reg = json.loads(registry.read_text())
-        before = len(reg.get("secrets", {}))
-        reg["secrets"] = {k: v for k, v in reg.get("secrets", {}).items()
-                          if v.get("owner") != f"projects/{slug}"}
-        if len(reg["secrets"]) != before:
-            registry.write_text(json.dumps(reg, indent=2) + "\n")
-            removed.append(f"registry: {before - len(reg['secrets'])} entries")
+    for org_reg in sorted((root / "registry" / "orgs").glob("*/registry.json")):
+        reg = json.loads(org_reg.read_text())
+        secrets = reg.get("secrets", {})
+        kept = {k: v for k, v in secrets.items() if v.get("owner") != slug}
+        if len(kept) != len(secrets):
+            reg["secrets"] = kept
+            org_reg.write_text(json.dumps(reg, indent=2) + "\n")
+            removed.append(f"{org_reg.relative_to(root)}: {len(secrets) - len(kept)} entries")
     lab_index = root / "LAB_INDEX.md"
     if lab_index.is_file() and slug in lab_index.read_text():
         removed.append(f"LAB_INDEX.md contains '{slug}' rows: remove manually")
@@ -177,7 +176,7 @@ def plan_and_apply(args):
         print("RETIRE PLAN" if not args.apply else "RETIRING")
         print(f"  remove store dirs  -> {store}/")
         print(f"  remove env dir     -> {env_dir}/")
-        print(f"  prune registry     -> owner=projects/{slug} entries")
+        print(f"  prune org registry -> owner={slug} entries in registry/orgs/*/registry.json")
         print("  manual only        -> repo dir, LAB_INDEX rows, Linear issue")
         if not args.apply:
             print("\ndry-run. rerun with --apply to execute.")
@@ -207,7 +206,7 @@ def plan_and_apply(args):
     src = blueprint_source(args.blueprint, manifest)
 
     store = store_root / "projects" / slug
-    registry = store_root / "registry.json"
+    org_registry = root / "registry" / "orgs" / vault_org / "registry.json"
 
     steps = [
         f"copier copy         -> {src} -> {dest}",
@@ -216,7 +215,7 @@ def plan_and_apply(args):
         f"create store dirs    -> {store}/{{secrets,config,data}}",
         f"create env dir       -> {env_dir}/",
         f"render .env.local    -> {env_dir}/.env.local (keychain:// refs only)",
-        f"update registry      -> {registry} ({len(secrets)} entries)",
+        f"update org registry  -> {org_registry} ({len(secrets)} entries)",
         "git init             -> new repo (no commits)",
     ]
     if args.remote:
@@ -250,14 +249,24 @@ def plan_and_apply(args):
     env_dir.mkdir(parents=True, exist_ok=True)
     render_env_local(dest / ".dev.vars.example", env_dir / ".env.local", slug, vault_org)
 
-    reg = json.loads(registry.read_text()) if registry.is_file() else {"schema": 1, "secrets": {}}
-    for s in secrets:
-        reg.setdefault("secrets", {}).setdefault(s, {
-            "owner": f"projects/{slug}",
-            "consumers": [f"projects/{slug}"],
-            "registered": str(date.today()),
-        })
-    registry.write_text(json.dumps(reg, indent=2) + "\n")
+    if org_registry.is_file():
+        reg = json.loads(org_registry.read_text())
+        try:
+            store_rel = store_root.relative_to(root)
+        except ValueError:
+            store_rel = store_root
+        for s in secrets:
+            platform, env_name, var = s.split("/")
+            key = f"{slug}/{platform}-{env_name}-{var.lower().replace('_', '-')}"
+            reg.setdefault("secrets", {}).setdefault(key, {
+                "owner": slug,
+                "scope": f"{platform}:{env_name}",
+                "consumers": [f"{store_rel}/projects/{slug}/{env_key}/.env.local"],
+                "created": str(date.today()),
+            })
+        org_registry.write_text(json.dumps(reg, indent=2) + "\n")
+    else:
+        print(f"warn: no org registry at {org_registry}; add secrets entries manually")
 
     if not (dest / ".git").exists():
         subprocess.run(["git", "init", "-q"], cwd=dest, check=True)
