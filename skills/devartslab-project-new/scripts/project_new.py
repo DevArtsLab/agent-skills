@@ -251,13 +251,17 @@ def plan_and_apply(args):
 
     if org_registry.is_file():
         reg = json.loads(org_registry.read_text())
+        try:
+            store_rel = store_root.relative_to(root)
+        except ValueError:
+            store_rel = store_root
         for s in secrets:
             platform, env_name, var = s.split("/")
             key = f"{slug}/{platform}-{env_name}-{var.lower().replace('_', '-')}"
             reg.setdefault("secrets", {}).setdefault(key, {
                 "owner": slug,
                 "scope": f"{platform}:{env_name}",
-                "consumers": [f"{store_root.relative_to(root)}/projects/{slug}/{env_key}/.env.local"],
+                "consumers": [f"{store_rel}/projects/{slug}/{env_key}/.env.local"],
                 "created": str(date.today()),
             })
         org_registry.write_text(json.dumps(reg, indent=2) + "\n")
