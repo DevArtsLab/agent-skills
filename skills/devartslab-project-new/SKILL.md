@@ -17,7 +17,7 @@ description: Scaffold a new project from the project-blueprint copier template a
 - `config/identity/identity.schema.json` - the identity contract (D12): grouped sections (legal, brand, contact, github, workspace), `x-copier-var` annotations are the only name map.
   - New fields go through the schema, never ad hoc.
 - `config/identity/<brand>.json` - manifest per brand; the wrapper flattens it via the schema into copier answers.
-- This script - wrapper: root/marker resolution, store dirs, env render, registry, git init.
+- This script - wrapper: root/marker resolution, store dirs, env render, org registry, git init.
 - `.copier-answers.yml` in each generated repo - replay record; enables `copier update` once the template is committed.
 - Generated repos self-enforce the secret contract via `make check`/`make run` (see `project-blueprint` template).
 
@@ -55,7 +55,7 @@ copier update <project-dir> --defaults
 ## Retire
 
 - Inverse of scaffold, same gate.
-- `--slug <slug> --retire` prints the footprint; `--retire --apply` removes `<store>/projects/<slug>/` (env files live inside the entity dir, `<axis>/<slug>/env/`), and `owner=projects/<slug>` registry entries.
+- `--slug <slug> --retire` prints the footprint; `--retire --apply` removes `<store>/projects/<slug>/` (env files live inside the entity dir, `<axis>/<slug>/env/`), and `owner=<slug>` entries in `registry/orgs/*/registry.json`.
 - Repo dir, `LAB_INDEX.md` rows, and the Linear issue are listed, never deleted - those stay human.
 
 ## What stays human
