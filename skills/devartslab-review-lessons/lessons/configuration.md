@@ -61,3 +61,4 @@
 - Keep machine-local facts (host paths, human auth locations, backup locations) in the untracked local config store, not the shared tracked registry; committing per-machine state drifts on every host and leaks local layout. (registry#19)
 - Validate that a namespaced data file's declared identity field matches its container name (`orgs/<slug>/registry.json` must declare `org=<slug>`), not only that it parses; a file copied between namespaces passes the parse check while misdeclaring its owner. (devartslab#61)
 - Warn and skip rather than fabricating the file when a namespaced target (`orgs/<slug>/registry.json`) is absent; auto-creating it hides that the namespace was never provisioned. (agent-skills#178)
+- Model location classification as a constrained enum field with required companions (`checkout: workspace|external|none` with `repo` required when external), not free-text notes; a note describing placement is unvalidatable and silently optional. (registry#20)
