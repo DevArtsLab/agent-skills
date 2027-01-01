@@ -59,3 +59,4 @@
 - Bump the declared schema version in the same change that restructures a versioned data file; consumers keyed to the old version silently misread the new shape. (registry#19)
 - Stamp a machine-read inventory with a `verified` date recording when entries were last checked against live state; an undated inventory cannot distinguish stale claims from current ones. (registry#19)
 - Keep machine-local facts (host paths, human auth locations, backup locations) in the untracked local config store, not the shared tracked registry; committing per-machine state drifts on every host and leaks local layout. (registry#19)
+- Validate that a namespaced data file's declared identity field matches its container name (`orgs/<slug>/registry.json` must declare `org=<slug>`), not only that it parses; a file copied between namespaces passes the parse check while misdeclaring its owner. (devartslab#61)
