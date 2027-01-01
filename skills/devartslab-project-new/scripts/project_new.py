@@ -253,10 +253,11 @@ def plan_and_apply(args):
         reg = json.loads(org_registry.read_text())
         for s in secrets:
             platform, env_name, var = s.split("/")
-            reg.setdefault("secrets", {}).setdefault(f"{slug}/{var.lower().replace('_', '-')}", {
+            key = f"{slug}/{platform}-{env_name}-{var.lower().replace('_', '-')}"
+            reg.setdefault("secrets", {}).setdefault(key, {
                 "owner": slug,
                 "scope": f"{platform}:{env_name}",
-                "consumers": [f"config/projects/{slug}/{env_key}/.env.local"],
+                "consumers": [f"{store_root.relative_to(root)}/projects/{slug}/{env_key}/.env.local"],
                 "created": str(date.today()),
             })
         org_registry.write_text(json.dumps(reg, indent=2) + "\n")
