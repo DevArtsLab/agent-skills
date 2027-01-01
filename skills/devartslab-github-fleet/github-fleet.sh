@@ -40,7 +40,7 @@ ruleset_json() {
 {"name":"$RULESET_NAME","target":"branch","enforcement":"active",
  "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
  "rules":[{"type":"deletion"},{"type":"non_fast_forward"},
-  {"type":"pull_request","parameters":{"required_approving_review_count":$REQUIRED_APPROVING_REVIEW_COUNT,"dismiss_stale_reviews_on_push":true,"required_reviewers":[],"require_code_owner_review":false,"dismissal_restriction":{"enabled":false,"allowed_actors":[]},"require_last_push_approval":$REQUIRE_LAST_PUSH_APPROVAL,"required_review_thread_resolution":$REQUIRED_REVIEW_THREAD_RESOLUTION,"require_extra_approval_for_unattributed_changes":$REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES,"allowed_merge_methods":["merge","squash","rebase"]}},
+  {"type":"pull_request","parameters":{"required_approving_review_count":$REQUIRED_APPROVING_REVIEW_COUNT,"dismiss_stale_reviews_on_push":true,"required_reviewers":[],"require_code_owner_review":false,"dismissal_restriction":{"enabled":false,"allowed_actors":[]},"require_last_push_approval":$REQUIRE_LAST_PUSH_APPROVAL,"required_review_thread_resolution":$REQUIRED_REVIEW_THREAD_RESOLUTION,"require_extra_approval_for_unattributed_changes":$REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES,"allowed_merge_methods":["merge"]}},
   {"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"test"}],"strict_required_status_checks_policy":false,"do_not_enforce_on_create":false}}],
  "bypass_actors":[$actors]}
 EOF
@@ -89,7 +89,8 @@ check_one() {
         (if ($p.required_approving_review_count // -1) != '"$REQUIRED_APPROVING_REVIEW_COUNT"' then "approving-review-count" else empty end),
         (if ($p.require_last_push_approval // false) != '"$REQUIRE_LAST_PUSH_APPROVAL"' then "last-push-approval" else empty end),
         (if ($p.required_review_thread_resolution // false) != '"$REQUIRED_REVIEW_THREAD_RESOLUTION"' then "review-thread-resolution" else empty end),
-        (if ($p.require_extra_approval_for_unattributed_changes // false) != '"$REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES"' then "unattributed-changes-approval" else empty end)
+        (if ($p.require_extra_approval_for_unattributed_changes // false) != '"$REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_CHANGES"' then "unattributed-changes-approval" else empty end),
+        (if (($p.allowed_merge_methods // []) | sort) != ["merge"] then "merge-methods" else empty end)
       ] | join(" ")' 2>/dev/null) || {
       echo "FAIL  $repo could not verify ruleset parameters"
       return 1
@@ -117,6 +118,9 @@ writeback_audit() { # repo rules -> warn on write-back workflows broken/ungated 
     printf '%s' "$c" | grep -q 'git push' || continue
     if printf '%s' "$c" | grep -q 'gh pr merge'; then
       merges=1
+      if printf '%s' "$c" | grep -qE 'gh pr merge .*(--squash|--rebase)'; then
+        echo "WARN  $repo $f: gh pr merge --squash/--rebase rejected on merge-only repos; use --merge"
+      fi
       if printf '%s' "$c" | grep -q 'pull_request_review' \
         && printf '%s' "$c" | grep -q 'gh pr merge .*--auto'; then
         echo "WARN  $repo $f: approval-triggered merge queues auto-merge; use synchronous merge with --match-head-commit"
@@ -137,7 +141,7 @@ apply_one() {
   local repo="$1" id
   gh api -X PATCH "repos/$ORG/$repo" \
     -F delete_branch_on_merge=true -F allow_auto_merge=true \
-    -F allow_merge_commit=true -F allow_squash_merge=true >/dev/null \
+    -F allow_merge_commit=true -F allow_squash_merge=false -F allow_rebase_merge=false >/dev/null \
     || echo "WARN  $repo repo settings patch failed"
   if is_private "$repo"; then
     echo "SKIP  $repo private (rulesets inactive on free plan)"
