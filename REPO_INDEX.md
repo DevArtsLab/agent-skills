@@ -3,7 +3,7 @@
 > Single source of truth for what lives in this repository.
 > Regenerate when files or folders are added, removed, or substantially rewritten.
 >
-> **Last updated:** 2026-12-27
+> **Last updated:** 2026-12-31
 
 ## Top-level
 
@@ -16,4 +16,4 @@
 | `SECURITY.md`   | Disclosure contact, supported versions                                     |
 | `skills/`       | Skill packages (`<name>/SKILL.md` + scripts), source of truth for installs |
 | `.agents/`      | Agent-facing config                                                        |
-| `.github/`      | CI, PR automation, fleet-sync workflows                                    |
+| `.github/`      | CI, PR automation caller stubs                                             |
