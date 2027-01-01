@@ -40,3 +40,4 @@
 - Gitignore tool-managed config files that a CLI rewrites per session (`.devin/config.json` mutating on agent lock/unlock) instead of tracking them; checked-in machine state churns every diff and invites spurious commits. (devartslab#50) (devartslab#56)
 - Root-anchor ignore patterns for agent/runtime output dirs (`/data/`, `/notes/`) when a same-named source or package dir exists elsewhere in the tree; an unanchored name pattern also excludes the tracked source directory. (drug-admet-predictor#30)
 - Anchor secret-ref extraction to assignment lines (`KEY=value`) when scanning env or store files; an unscoped match also picks up references embedded in comments and prose. (devartslab#61)
+- Strip shell-assignment prefixes (`export`) before extracting variable names from env files; a bare `KEY=` match reads `export` as the variable name or misses the assignment entirely. (devartslab#62)
