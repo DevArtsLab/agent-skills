@@ -38,3 +38,4 @@
 - Keep a required-but-empty directory tracked with `.gitkeep` and ignore its contents (`dir/*` + `!dir/.gitkeep`) when a Dockerfile `COPY` or mount references it; ignoring the whole directory removes it from the build context and breaks the copy on clean checkouts. (virtual-screener-ai-drug-discovery#29)
 - Use `[[ ... ]]` over `[ ... ]` in bash conditionals; the single-bracket builtin word-splits and glob-expands unquoted operands. (devarts-mail#35)
 - Gitignore tool-managed config files that a CLI rewrites per session (`.devin/config.json` mutating on agent lock/unlock) instead of tracking them; checked-in machine state churns every diff and invites spurious commits. (devartslab#50) (devartslab#56)
+- Root-anchor ignore patterns for agent/runtime output dirs (`/data/`, `/notes/`) when a same-named source or package dir exists elsewhere in the tree; an unanchored name pattern also excludes the tracked source directory. (drug-admet-predictor#30)
