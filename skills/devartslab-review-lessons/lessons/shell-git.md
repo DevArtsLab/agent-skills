@@ -43,3 +43,4 @@
 - Strip shell-assignment prefixes (`export`) before extracting variable names from env files; a bare `KEY=` match reads `export` as the variable name or misses the assignment entirely. (devartslab#62)
 - Match paths in a tree listing against literal filenames with `grep -qxF`; without `-F` every metachar in the filename (`.`, `[`) is regex, so `-x` still under-matches or false-matches fixed paths. (tool-pr-automation#10)
 - Expand possibly-empty arrays in `for` loops with the quoted form `"${arr[@]+"${arr[@]}"}"`; the unquoted `${arr[@]+"${arr[@]}"}` idiom word-splits elements containing spaces and mangles paths. (tool-pr-automation#10)
+- Launch a backgrounded handoff via `exec` inside its setup subshell (`(cd dir && exec nohup cmd) &`) and check `kill -0 "$pid"` after a grace delay before recording success; without `exec`, `$!` binds a shell wrapper that exits 0 even when the real command never launched (bad cd, missing binary). (devartslab#65)

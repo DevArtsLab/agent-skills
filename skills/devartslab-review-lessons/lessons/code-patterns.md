@@ -1,7 +1,7 @@
 # Code Patterns
 
 - Paginate every GraphQL/list connection with pageInfo cursors; a truncated first page silently drops newer items behind resolved history. (tool-review-watch#1)
-- Mark handled only the IDs actually dispatched; a "largest id" dedupe marker marks unsent work as done. (tool-review-watch#1)
+- Mark handled only the IDs actually dispatched; a "largest id" dedupe marker marks unsent work as done. (tool-review-watch#1) (devartslab#65)
 - Gate provider- and target-dependent capabilities on the selected pair; omit unsupported automatic features and reject explicit unsupported combinations with a client error. (session-voice#13)
 - Apply selective filters before result limits; when normalized matching requires application-side filtering, paginate source rows until enough matches or exhaustion. (session-voice#13)
 - Treat exited subprocesses as absent in connection registries; register replacements only after successful initialization and close candidates after failure. (session-voice#13)
@@ -13,7 +13,7 @@
 - Gate destructive cleanup such as pruning or retire sweeps behind a real-run check; dry-run mode must observe and report without mutating state. (tool-review-watch#12)
 - Type-check and safely parse values read from persisted state before acting on them; a malformed entry should reset or defer, not crash the loop or wedge a backoff gate permanently. (tool-review-watch#12) (city-scrapers-meetings-viewer#35)
 - Check the remote's declared state (merge readiness, check rollup) via API before paying for local git work; gate clones, merges, and agent dispatches behind the cheap precheck. (tool-review-watch#13)
-- Include the target head SHA in retry and dedupe keys and clear superseded keys sharing the prefix; otherwise a fresh push inherits a stale backoff and is never retried. (tool-review-watch#13)
+- Include the target head SHA in retry and dedupe keys and clear superseded keys sharing the prefix; otherwise a fresh push inherits a stale backoff and is never retried. (tool-review-watch#13) (devartslab#65)
 - Use neutral placeholder values in test fixtures rather than real product, model, or vendor names; fixtures named after real offerings imply a supported default and rot when the product name changes. (tool-universal-ai-config#10)
 - Verify a claimed removal, rename, or dedup leaves zero remaining occurrences across every file in the diff; a restructure that moves a fact but leaves a stale copy contradicts the stated intent. (devarts-business#1)
 - Create a file-backed store's parent directory before opening it; SQLite and similar stores throw on a missing directory, so `mkdirSync(dir, { recursive: true })` belongs before `new Database(...)`. (test-cinema#7)
