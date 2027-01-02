@@ -32,11 +32,17 @@ for flag in REQUIRE_LAST_PUSH_APPROVAL REQUIRE_EXTRA_APPROVAL_FOR_UNATTRIBUTED_C
   esac
 done
 
-sonar_bound() { # repo -> 0 when the SonarCloud check-run is observed on a recent PR head
-  local repo="$1" sha
-  for sha in $(gh api "repos/$ORG/$repo/pulls?state=all&per_page=5" --jq '.[].head.sha' 2>/dev/null); do
-    if gh api "repos/$ORG/$repo/commits/$sha/check-runs?check_name=SonarCloud%20Code%20Analysis" \
-        --jq '.total_count' 2>/dev/null | grep -qE '^[1-9]'; then
+sonar_bound() { # repo -> 0 check observed, 1 not observed, 2 gh api failed
+  local repo="$1" shas sha total
+  if ! shas=$(gh api "repos/$ORG/$repo/pulls?state=all&per_page=5" --jq '.[].head.sha' 2>/dev/null); then
+    return 2
+  fi
+  for sha in $shas; do
+    if ! total=$(gh api "repos/$ORG/$repo/commits/$sha/check-runs?check_name=SonarCloud%20Code%20Analysis" \
+        --jq '.total_count' 2>/dev/null); then
+      return 2
+    fi
+    if printf '%s\n' "$total" | grep -qE '^[1-9]'; then
       return 0
     fi
   done
@@ -47,12 +53,18 @@ ruleset_json() {
   local repo="$1" actors="" checks='[{"context":"test"}]'
   [[ -n "${APP_ACTOR_ID:-}" ]] && actors='{"actor_id":'"$APP_ACTOR_ID"',"actor_type":"Integration","bypass_mode":"pull_request"}'
   [[ -n "${OWNER_ACTOR_ID:-}" ]] && actors="${actors:+$actors,}{\"actor_id\":$OWNER_ACTOR_ID,\"actor_type\":\"User\",\"bypass_mode\":\"pull_request\"}"
-  if sonar_bound "$repo"; then
-    checks='[{"context":"test"},{"context":"SonarCloud Code Analysis"}]'
-    echo "INFO  $repo sonar check observed; requiring it" >&2
-  else
-    echo "INFO  $repo no sonar check observed; test only" >&2
-  fi
+  local sonar
+  sonar_bound "$repo"; sonar=$?
+  case "$sonar" in
+    0)
+      checks='[{"context":"test"},{"context":"SonarCloud Code Analysis"}]'
+      echo "INFO  $repo sonar check observed; requiring it" >&2 ;;
+    1)
+      echo "INFO  $repo no sonar check observed; test only" >&2 ;;
+    *)
+      echo "FAIL  $repo sonar check state unverifiable (gh api failed); ruleset left unchanged" >&2
+      return 1 ;;
+  esac
   cat <<EOF
 {"name":"$RULESET_NAME","target":"branch","enforcement":"active",
  "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
@@ -165,11 +177,13 @@ apply_one() {
     return 0
   fi
   id=$(ruleset_id "$repo")
+  local body
+  body=$(ruleset_json "$repo") || return 1
   if [[ -n "$id" ]]; then
-    gh api -X PUT "repos/$ORG/$repo/rulesets/$id" --input <(ruleset_json "$repo") >/dev/null \
+    gh api -X PUT "repos/$ORG/$repo/rulesets/$id" --input - <<<"$body" >/dev/null \
       && echo "UPD   $repo" || echo "FAIL  $repo update failed"
   else
-    gh api -X POST "repos/$ORG/$repo/rulesets" --input <(ruleset_json "$repo") >/dev/null 2>/tmp/ghfleet.err \
+    gh api -X POST "repos/$ORG/$repo/rulesets" --input - <<<"$body" >/dev/null 2>/tmp/ghfleet.err \
       && echo "SET   $repo" || { echo "FAIL  $repo $(head -c 120 /tmp/ghfleet.err | tr '\n' ' ')"; return 1; }
   fi
 }
