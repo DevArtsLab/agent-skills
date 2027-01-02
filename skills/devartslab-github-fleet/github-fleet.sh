@@ -39,8 +39,12 @@ sonar_bound() { # repo -> 0 check observed, 1 not observed, 2 gh api failed
   fi
   for sha in $shas; do
     if ! total=$(gh api "repos/$ORG/$repo/commits/$sha/check-runs?check_name=SonarCloud%20Code%20Analysis" \
-        --jq '.total_count' 2>/dev/null); then
-      return 2
+        --jq '.total_count' 2>&1); then
+      # fork-PR and stale head SHAs 404/422 on the base repo; skip them
+      case "$total" in
+        *404*|*422*) continue ;;
+        *) return 2 ;;
+      esac
     fi
     if printf '%s\n' "$total" | grep -qE '^[1-9]'; then
       return 0
